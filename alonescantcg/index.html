@@ -264,7 +264,7 @@ const FR_NAMES = {
   // séries
   "scarletviolet":"Écarlate et Violet","swordshield":"Épée et Bouclier","sunmoon":"Soleil et Lune","megaevolution":"Méga-Évolution","blackwhite":"Noir & Blanc","diamondpearl":"Diamant & Perle","heartgoldsoulsilver":"HeartGold SoulSilver","platinum":"Platine",
   // Méga-Évolution
-  "phantasmalflames":"Flammes Fantasmagoriques","ascendedheroes":"Héros Transcendants","perfectorder":"Équilibre Parfait","megaevolutionenergies":"Énergies Méga-Évolution","megaevolutionblackstarpromos":"Promos Méga-Évolution","mepblackstarpromos":"Promos Méga-Évolution",
+  "phantasmalflames":"Flammes Fantasmagoriques","chaosrising":"Chaos Ascendant","pitchblack":"Nuit Noire","30thcelebration":"30e Anniversaire","deltarising":"Règne Delta","ascendedheroes":"Héros Transcendants","perfectorder":"Équilibre Parfait","megaevolutionenergies":"Énergies Méga-Évolution","megaevolutionblackstarpromos":"Promos Méga-Évolution","mepblackstarpromos":"Promos Méga-Évolution",
   // Écarlate et Violet
   "paldeaevolved":"Évolutions à Paldea","obsidianflames":"Flammes Obsidiennes","151":"Pokémon 151","paradoxrift":"Faille Paradoxe","paldeanfates":"Destinées de Paldea","temporalforces":"Forces Temporelles","twilightmasquerade":"Mascarade Crépusculaire","shroudedfable":"Fable Nébuleuse","stellarcrown":"Couronne Stellaire","surgingsparks":"Étincelles Déferlantes","prismaticevolutions":"Évolutions Prismatiques","journeytogether":"Aventures Ensemble","destinedrivals":"Rivalités Destinées","blackbolt":"Foudre Noire","whiteflare":"Flamme Blanche","myfirstbattle":"Mon premier combat","scarletvioletenergies":"Énergies Écarlate et Violet","scarletvioletblackstarpromos":"Promos Écarlate et Violet","svpblackstarpromos":"Promos Écarlate et Violet",
   // Épée et Bouclier
@@ -506,7 +506,8 @@ async function renderSets(){
   const spy = new IntersectionObserver(es => {
     for (const e of es) if (e.isIntersecting){
       chipsEl.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-current", String(c.dataset.s === e.target.dataset.id)));
-      const cur = chipsEl.querySelector(`[aria-current="true"]`); if (cur) cur.scrollIntoView({block:"nearest", inline:"center"});
+      // on fait défiler seulement la barre d'onglets, jamais la page (sinon l'écran saute)
+      const cur = chipsEl.querySelector(`[aria-current="true"]`); if (cur) chipsEl.scrollTo({left: cur.offsetLeft - (chipsEl.clientWidth - cur.offsetWidth) / 2});
     }
   }, {rootMargin: "-160px 0px -60% 0px"});
   view.querySelectorAll(".serie").forEach(sec => spy.observe(sec));
