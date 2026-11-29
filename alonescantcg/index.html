@@ -162,6 +162,9 @@ h2{font-size:18px}
   background:linear-gradient(var(--cover-2) 70%, transparent)}
 .back{border:0;background:none;padding:0;font:700 12px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:rgb(244 245 247 / .8);display:inline-flex;align-items:center;gap:4px}
 .stats{display:flex;gap:18px;flex-wrap:wrap}
+.frnm{font:700 10px var(--f-mono);background:var(--accent);color:#fff;padding:1px 4px;border-radius:2px;letter-spacing:.06em}
+.myprice{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.myprice .field{max-width:140px;flex:none}
 .setlogo{display:block;max-width:min(260px,70vw);max-height:84px;object-fit:contain;margin-bottom:12px;filter:drop-shadow(0 3px 8px rgb(0 0 0 / .45))}
 .stat small{display:block;font:700 10px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.7}
 .stat b{font:700 18px var(--f-mono)}
@@ -266,24 +269,40 @@ async function getJSON(path, ttl){
   return d;
 }
 const getSets = () => getJSON("/sets", DAY);
-// Logos officiels des séries : version de la langue choisie, sinon version anglaise (plus complète)
+// Logos officiels des séries. Sources, dans l'ordre : TCGdex (langue choisie, puis anglais),
+// puis la base pokemontcg.io (logos officiels des éditions anglaises).
+// main[id] = URL du logo à afficher ; alt[id] = logo de secours ; ptcg[id] = identifiant pokemontcg.io
+async function cachedFetch(url, key, ttl){
+  let d = LS.get(key, null);
+  if (d && Date.now() - d.t < ttl) return d.d;
+  try { const r = await fetch(url); if (r.ok){ const j = await r.json(); LS.set(key, {t: Date.now(), d: j}); return j; } } catch(e){}
+  return d ? d.d : null;
+}
+const ptcgIdFromTcgdex = id => id.toLowerCase().replace(/\.5$/, "pt5").replace(/([a-z])0+(\d)/g, "$1$2");
 let logoMapP = null;
 function getLogos(){
   if (!logoMapP) logoMapP = (async () => {
-    const map = {};
-    const langs = lang === "en" ? ["en"] : ["en", lang];
-    for (const l of langs){
-      try {
-        const url = "https://api.tcgdex.net/v2/" + l + "/sets", key = "cs_c:" + url;
-        let d = LS.get(key, null);
-        if (!d || Date.now() - d.t > DAY){ const r = await fetch(url); if (r.ok){ d = {t: Date.now(), d: await r.json()}; LS.set(key, d); } }
-        if (d && d.d) for (const s of d.d) if (s.logo) map[s.id] = s.logo;
-      } catch(e){}
+    const main = {}, alt = {}, ptcg = {};
+    const [en, cur, pt] = await Promise.all([
+      cachedFetch("https://api.tcgdex.net/v2/en/sets", "cs_c:https://api.tcgdex.net/v2/en/sets", DAY),
+      lang === "en" ? null : cachedFetch("https://api.tcgdex.net/v2/" + lang + "/sets", "cs_c:https://api.tcgdex.net/v2/" + lang + "/sets", DAY),
+      cachedFetch("https://api.pokemontcg.io/v2/sets?pageSize=250&select=id,name,images", "cs_ptcg_sets", 7 * DAY)
+    ]);
+    const ptList = (pt && pt.data) || [];
+    const ptById = Object.fromEntries(ptList.map(p => [p.id, p]));
+    const ptByName = {}; for (const p of ptList) ptByName[norm(p.name)] = ptByName[norm(p.name)] || p;
+    for (const s of (en || [])){
+      if (s.logo) main[s.id] = s.logo + ".webp";
+      const p = ptById[ptcgIdFromTcgdex(s.id)] || ptByName[norm(s.name)];
+      if (p){ ptcg[s.id] = p.id; if (p.images && p.images.logo){ if (main[s.id]) alt[s.id] = p.images.logo; else main[s.id] = p.images.logo; } }
     }
-    return map;
+    for (const s of (cur || [])) if (s.logo){ if (main[s.id] && main[s.id] !== s.logo + ".webp") alt[s.id] = alt[s.id] || main[s.id]; main[s.id] = s.logo + ".webp"; }
+    return {main, alt, ptcg};
   })();
   return logoMapP;
 }
+// Prix retenu pour une carte de la collection : ta cote FR NM si tu l'as notée, sinon la cote Cardmarket
+const valueOf = e => (typeof e.myPrice === "number" ? e.myPrice : e.price) || 0;
 const getSet = id => getJSON("/sets/" + encodeURIComponent(id), 7 * DAY);
 
 // Fiches cartes (pour le prix) : file d'attente, 6 requêtes en parallèle, cache 24 h
@@ -333,7 +352,7 @@ function toast(msg){
   document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
 }
 function renderWorth(){
-  let s = 0; for (const id in coll){ const e = coll[id]; if (e.price) s += e.price * e.qty; }
+  let s = 0; for (const id in coll){ const e = coll[id]; s += valueOf(e) * e.qty; }
   document.getElementById("worth").textContent = eur(s);
 }
 
@@ -404,7 +423,7 @@ async function renderSets(){
     </div>`;
   ["fr","en"].forEach(l => document.getElementById("lang-"+l).onclick = () => { lang = l; LS.set("cs_lang", l); mem.clear(); logoMapP = null; renderSets(); });
   let sets;
-  let logos = {};
+  let logos = {main:{}, alt:{}, ptcg:{}};
   try { [sets, logos] = await Promise.all([getSets().then(x => x.slice().reverse()), getLogos()]); }
   catch(e){ document.getElementById("setlist").innerHTML = `<div class="empty">Impossible de charger les séries. Vérifie ta connexion internet puis réessaie.<button class="btn" id="retry">Réessayer</button></div>`; document.getElementById("retry").onclick = renderSets; return; }
   const ownedBySet = {};
@@ -422,10 +441,10 @@ async function renderSets(){
       const own = ownedBySet[s.id] || 0;
       const pct = tot ? Math.min(100, own / tot * 100) : 0;
       let h = 0; for (const ch of s.id) h = (h * 31 + ch.charCodeAt(0)) % 360;
-      const logo = s.logo || logos[s.id];
+      const logo = s.logo ? s.logo + ".webp" : logos.main[s.id];
       return `<button class="binder" data-id="${esc(s.id)}" style="--h:${h}">
         <div class="cover">
-          <div class="art">${logo ? `<img loading="lazy" src="${esc(logo)}.webp" alt="Logo ${esc(s.name)}">` : `<span class="spin"></span>`}</div>
+          <div class="art">${logo ? `<img loading="lazy" src="${esc(logo)}" alt="Logo ${esc(s.name)}">` : `<span class="spin"></span>`}</div>
           <div class="label"><span class="tape">${esc(s.id)}</span></div>
         </div>
         <div class="nm">${esc(s.name)}</div>
@@ -438,8 +457,15 @@ async function renderSets(){
         if (!en.isIntersecting) continue;
         io.unobserve(en.target);
         const el = en.target, s = byId[el.dataset.id], img = el.querySelector(".art img");
-        if (img) img.onerror = () => useCardCover(el, s); else useCardCover(el, s);
-        if (img && img.complete && !img.naturalWidth) useCardCover(el, s);
+        // logo cassé : on essaie le logo de secours, puis une vraie carte de la série
+        if (!img){ useCardCover(el, s); continue; }
+        const fallback = () => {
+          const a = logos.alt[s.id];
+          if (a && img.dataset.tried !== "1"){ img.dataset.tried = "1"; img.src = a; }
+          else useCardCover(el, s);
+        };
+        img.onerror = fallback;
+        if (img.complete && !img.naturalWidth) fallback();
       }
     }, {rootMargin: "400px"});
     box.querySelectorAll(".binder").forEach(b => { b.onclick = () => go("set", b.dataset.id); io.observe(b); });
@@ -458,12 +484,15 @@ async function renderSet(id){
   catch(e){ view.innerHTML = `<div class="empty on-cover">Impossible de charger cette série.<button class="btn" id="b">Retour à l'étagère</button></div>`; document.getElementById("b").onclick = () => go("sets"); return; }
   const cards = set.cards || [];
   const official = set.cardCount && set.cardCount.official;
-  const setLogo = set.logo || (await getLogos().catch(() => ({})))[set.id];
+  const lg = await getLogos().catch(() => ({main:{}, alt:{}, ptcg:{}}));
+  const setLogo = set.logo ? set.logo + ".webp" : lg.main[set.id];
+  const setLogoAlt = lg.alt[set.id] || "";
+  set.ptcg = lg.ptcg[set.id] || "";
   view.innerHTML = `
     <div class="stack on-cover">
       <button class="back" id="back">‹ Étagère</button>
       <div class="row" style="justify-content:space-between;align-items:flex-end">
-        <div>${setLogo ? `<img class="setlogo" src="${esc(setLogo)}.webp" alt="Logo ${esc(set.name)}" onerror="this.remove()">` : ""}<span class="tape">${esc(set.id)}</span><h1 style="margin-top:8px">${esc(set.name)}</h1><div class="sub" style="margin-top:4px">${esc(set.serie ? set.serie.name : "")}${set.releaseDate ? " · sortie le " + esc(set.releaseDate.split("-").reverse().join("/")) : ""}</div></div>
+        <div>${setLogo ? `<img class="setlogo" src="${esc(setLogo)}" data-alt="${esc(setLogoAlt)}" alt="Logo ${esc(set.name)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.remove()}">` : ""}<span class="tape">${esc(set.id)}</span><h1 style="margin-top:8px">${esc(set.name)}</h1><div class="sub" style="margin-top:4px">${esc(set.serie ? set.serie.name : "")}${set.releaseDate ? " · sortie le " + esc(set.releaseDate.split("-").reverse().join("/")) : ""}</div></div>
         <div class="stats">
           <div class="stat"><small>Possédées</small><b id="s-own">0/${cards.length}</b></div>
           <div class="stat"><small>Ma valeur</small><b id="s-val" style="color:#f2c14e">0 €</b></div>
@@ -491,7 +520,7 @@ async function renderSet(id){
   };
   const stats = () => {
     let own = 0, val = 0;
-    for (const c of cards){ const e = coll[c.id]; if (e){ own++; const p = e.price ?? (priceCache[c.id] && priceCache[c.id].p); if (p) val += p * e.qty; } }
+    for (const c of cards){ const e = coll[c.id]; if (e){ own++; val += (typeof e.myPrice === "number" ? e.myPrice : (e.price ?? (priceCache[c.id] && priceCache[c.id].p) ?? 0)) * e.qty; } }
     document.getElementById("s-own").textContent = own + "/" + cards.length;
     document.getElementById("s-val").textContent = eur(val);
   };
@@ -503,7 +532,7 @@ async function renderSet(id){
         <span class="tick">✓</span><span class="qty"></span>
       </button>
       <button class="info" aria-label="Fiche de ${esc(c.name)}">i</button>
-      <div class="cap"><span class="n">${esc(c.localId)}${official ? "/" + official : ""}</span><span class="p" data-p>…</span></div>
+      <div class="cap"><span class="n">${esc(c.localId)}${official ? "/" + official : ""}</span><span class="p" data-p>${coll[c.id] && typeof coll[c.id].myPrice === "number" ? eur(coll[c.id].myPrice) : "…"}</span></div>
     </div>`;
   const layout = () => {
     if (io) io.disconnect();
@@ -527,7 +556,7 @@ async function renderSet(id){
         addCard(c, set, coll[c.id] ? -coll[c.id].qty : 1);
         refreshTile(el); stats();
       };
-      el.querySelector(".info").onclick = () => openSheet(el.dataset.id, set, () => { refreshTile(el); stats(); });
+      el.querySelector(".info").onclick = () => openSheet(el.dataset.id, set, () => { refreshTile(el); stats(); const e = coll[el.dataset.id]; el.querySelector("[data-p]").textContent = eur(e && typeof e.myPrice === "number" ? e.myPrice : (priceCache[el.dataset.id] || {}).p); });
     });
     // Prix chargés quand la pochette arrive à l'écran
     io = new IntersectionObserver(entries => {
@@ -535,7 +564,7 @@ async function renderSet(id){
         if (!en.isIntersecting) continue;
         io.unobserve(en.target);
         const el = en.target, pe = el.querySelector("[data-p]");
-        priceFor(el.dataset.id).then(p => { pe.textContent = eur(p); if (coll[el.dataset.id]) stats(); })
+        priceFor(el.dataset.id).then(p => { const e = coll[el.dataset.id]; pe.textContent = eur(e && typeof e.myPrice === "number" ? e.myPrice : p); if (e) stats(); })
           .catch(() => { pe.textContent = "—"; });
       }
     }, {rootMargin: "300px"});
@@ -559,6 +588,11 @@ async function openSheet(id, set, onChange){
   const p = pickPrice(card); storePrice(id, {p, t: Date.now()});
   const cm = (card.pricing && card.pricing.cardmarket) || {};
   const s = set || card.set || {};
+  const lg = await getLogos().catch(() => ({ptcg:{}}));
+  const ptcgSet = (set && set.ptcg) || lg.ptcg[s.id] || "";
+  const cmLink = ptcgSet && /^\d+$/.test(String(card.localId))
+    ? "https://prices.pokemontcg.io/cardmarket/" + ptcgSet + "-" + parseInt(card.localId, 10)
+    : "https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=" + encodeURIComponent(card.name);
   const draw = () => {
     const e = coll[id];
     const box = (lbl, v, cls) => `<div class="${cls||""}"><small>${lbl}</small><b>${eur(typeof v === "number" && v > 0 ? v : null)}</b></div>`;
@@ -577,17 +611,33 @@ async function openSheet(id, set, onChange){
         </div>
       </div>
       <div class="prices">
-        ${box("Cote Cardmarket (tendance)", p, "main")}
-        ${box("Prix moyen", cm.avg)}
-        ${box("Prix le plus bas", cm.low)}
-        ${box("Moyenne 30 jours", cm.avg30)}
-        ${holo ? box("Version holo / reverse (tendance)", cm["trend-holo"] || cm["avg-holo"]) : ""}
+        ${e && typeof e.myPrice === "number" ? `<div class="main"><small>Ma cote FR NM</small><b>${eur(e.myPrice)}</b></div>` : box("Cote Cardmarket · tendance", p, "main")}
+        ${box("À partir de", cm.low)}
+        ${box("Prix moyen 30 jours", cm.avg30)}
+        ${box("Prix moyen 7 jours", cm.avg7)}
+        ${e && typeof e.myPrice === "number" ? box("Cardmarket · tendance", p) : box("Prix moyen", cm.avg)}
+        ${holo ? box("Reverse · tendance", cm["trend-holo"] || cm["avg-holo"]) : ""}
       </div>
+      ${e ? `<div class="stack" style="gap:6px">
+        <div class="myprice">
+          <label class="field"><input id="mp" inputmode="decimal" placeholder="ex. 12,50" value="${typeof e.myPrice === "number" ? String(e.myPrice).replace(".", ",") : ""}" aria-label="Ma cote FR NM en euros"><span>€</span></label>
+          <button class="btn small primary" id="mpsave">Enregistrer ma cote FR NM</button>
+          ${typeof e.myPrice === "number" ? `<button class="btn small" id="mpclear">Revenir à Cardmarket</button>` : ""}
+        </div>
+        <div class="sub">Cardmarket ne publie pas de cote par langue ni par état. Ouvre la carte sur Cardmarket, filtre <b>Langue : Français</b> et <b>État : Near Mint</b>, puis note le prix ici : c'est lui qui comptera dans la valeur de ton classeur.</div>
+      </div>` : `<div class="sub">Ajoute la carte à ton classeur pour pouvoir noter ta cote FR NM.</div>`}
       <div class="sub">${cm.updated ? "Cotes mises à jour le " + new Date(cm.updated).toLocaleDateString("fr-FR") + ". " : ""}${p == null ? "Pas de cote Cardmarket disponible pour cette carte. " : ""}Source : TCGdex / Cardmarket.</div>
-      <div class="row"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=${encodeURIComponent(card.name)}">Voir sur Cardmarket</a><button class="btn" id="cl">Fermer</button></div>`;
+      <div class="row"><a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(cmLink)}">Voir la carte sur Cardmarket</a><button class="btn" id="cl">Fermer</button></div>`;
     const pl = sh.querySelector("#pl"), m = sh.querySelector("#m");
     if (pl) pl.onclick = () => { addCard(card, set, 1); draw(); onChange && onChange(); };
     if (m) m.onclick = () => { addCard(card, set, -1); draw(); onChange && onChange(); };
+    const mps = sh.querySelector("#mpsave"), mpc = sh.querySelector("#mpclear");
+    if (mps) mps.onclick = () => {
+      const v = parseFloat(String(sh.querySelector("#mp").value).replace(",", ".").replace(/[^\d.]/g, ""));
+      if (!(v >= 0)){ toast("Entre un prix, par exemple 12,50"); return; }
+      coll[id].myPrice = Math.round(v * 100) / 100; saveColl(); toast("Cote FR NM enregistrée"); draw(); onChange && onChange();
+    };
+    if (mpc) mpc.onclick = () => { delete coll[id].myPrice; saveColl(); draw(); onChange && onChange(); };
     sh.querySelector("#cl").onclick = close;
   };
   if (coll[id]){ coll[id].price = p; saveColl(); }
@@ -777,7 +827,7 @@ let collSort = "value";
 function renderColl(){
   const ids = Object.keys(coll);
   let total = 0, n = 0;
-  for (const id of ids){ n += coll[id].qty; if (coll[id].price) total += coll[id].price * coll[id].qty; }
+  for (const id of ids){ n += coll[id].qty; total += valueOf(coll[id]) * coll[id].qty; }
   view.innerHTML = `
     <div class="stack">
       <div class="on-cover"><span class="tape">Mon classeur</span></div>
@@ -814,15 +864,15 @@ function renderColl(){
     document.getElementById("toscan").onclick = () => go("scan"); return;
   }
   const sorted = ids.map(id => [id, coll[id]]).sort((a, b) =>
-    collSort === "value" ? (b[1].price || 0) * b[1].qty - (a[1].price || 0) * a[1].qty :
+    collSort === "value" ? valueOf(b[1]) * b[1].qty - valueOf(a[1]) * a[1].qty :
     collSort === "set" ? (a[1].set || "").localeCompare(b[1].set || "") || (parseInt(a[1].localId) - parseInt(b[1].localId)) :
     (a[1].name || "").localeCompare(b[1].name || ""));
   list.innerHTML = sorted.map(([id, e]) => `
     <div class="res" data-id="${esc(id)}">
       <img src="${esc(imgUrl(e.img))}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="t"><b>${esc(e.name)}</b><span>${esc(e.set)} · <span class="num">${esc(e.localId)}</span> · ${eur(e.price)} l'unité</span></div>
+      <div class="t"><b>${esc(e.name)}</b><span>${esc(e.set)} · <span class="num">${esc(e.localId)}</span> · ${typeof e.myPrice === "number" ? `<b class="frnm">FR NM</b> ${eur(e.myPrice)}` : `Cardmarket ${eur(e.price)}`} l'unité</span></div>
       <div class="qtyctl"><button data-m aria-label="Retirer un exemplaire">−</button><span class="num">${e.qty}</span><button data-pl aria-label="Ajouter un exemplaire">+</button></div>
-      <span class="p">${eur(e.price ? e.price * e.qty : null)}</span>
+      <span class="p">${valueOf(e) ? eur(valueOf(e) * e.qty) : "—"}</span>
     </div>`).join("");
   list.querySelectorAll(".res").forEach(el => {
     const id = el.dataset.id;
