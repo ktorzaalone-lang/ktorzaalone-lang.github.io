@@ -135,7 +135,7 @@ h2{font-size:21px;font-weight:700}
 .card .i{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgb(6 10 20 / .7);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
 .card .cap{display:flex;justify-content:space-between;gap:4px;margin-top:5px;font-size:12px}
 .card .cap .n{color:var(--muted)}
-.card .cap .p{color:var(--gold);font-weight:600}
+.card .cap .p{color:var(--gold);font-weight:600;border:0;background:none;padding:2px 0 2px 6px;font-size:12px;text-decoration:underline dotted rgb(255 209 102 / .5);text-underline-offset:3px;cursor:pointer}
 
 /* Divers */
 .field{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line-2);border-radius:14px;padding:0 14px;height:46px}
@@ -336,7 +336,10 @@ const frName = (frObj, enObj) => {
   const n = norm(enObj && enObj.name);
   return FR_NAMES[n] || FR_NAMES[n.replace(/^pokemon(tcg)?/, "")] || FR_NAMES[n.replace(/(tcg|set|expansion)$/, "")] || (enObj && enObj.name) || "";
 };
-const SKIP_SERIES = new Set(["tcgp"]); // JCC Pokémon Pocket (jeu mobile), pas des cartes physiques
+const SKIP_SERIES = new Set(["tcgp"]);
+// extensions retirées de la liste (les tiennes + « Collection Classique », qui fait doublon)
+const hiddenSets = LS.get("cs_hidden", {});
+const isHiddenSet = s => hiddenSets[s.id] || /collectionclassique|classiccollection/.test(norm(s.name)); // JCC Pokémon Pocket (jeu mobile), pas des cartes physiques
 
 async function getSeriesList(){
   const [fr, en] = await Promise.all([tryJSON("/series", DAY, "fr"), tryJSON("/series", DAY, "en")]);
@@ -531,6 +534,48 @@ async function priceFor(id){
 }
 // valeur retenue : ta cote FR NM si tu l'as notée, sinon la cote Cardmarket
 const valueOf = e => (typeof e.myPrice === "number" ? e.myPrice : e.price) || 0;
+// Mes prix : le prix que tu choisis pour une carte, possédée ou non (prioritaire sur l'estimation)
+const myP = LS.get("cs_myprice", {});
+for (const id in coll) if (typeof coll[id].myPrice === "number" && myP[id] == null) myP[id] = coll[id].myPrice;
+function setMyPrice(id, v){
+  if (v == null){ delete myP[id]; if (coll[id]) delete coll[id].myPrice; }
+  else { myP[id] = v; if (coll[id]) coll[id].myPrice = v; }
+  LS.set("cs_myprice", myP); saveColl();
+}
+const cmSearch = name => "https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=" + encodeURIComponent(name || "");
+// petite fenêtre « prix » : choisir son prix ou ouvrir Cardmarket
+function openPrice(id, name, onChange){
+  const sh = document.createElement("div"); sh.className = "sheet";
+  const est = (priceCache[id] || {}).p, mine = myP[id];
+  sh.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-label="Prix de ${esc(name)}">
+    <h2>${esc(name)}</h2>
+    <div class="prices">
+      <div class="main"><small>${typeof mine === "number" ? "Mon prix" : "Estimation"}</small><b>${eur(typeof mine === "number" ? mine : est)}</b></div>
+      ${typeof mine === "number" ? `<div><small>Estimation</small><b>${eur(est)}</b></div>` : ""}
+    </div>
+    <div class="myprice">
+      <label class="field"><input id="pp" inputmode="decimal" placeholder="ex. 12,50" value="${typeof mine === "number" ? String(mine).replace(".", ",") : ""}" aria-label="Mon prix en euros"><span>€</span></label>
+      <button class="btn primary" id="pps">Mettre ce prix</button>
+      ${typeof mine === "number" ? `<button class="btn small" id="ppc">Revenir à l'estimation</button>` : ""}
+    </div>
+    <a class="btn" target="_blank" rel="noopener" href="${esc(cmSearch(name))}">Voir le prix sur Cardmarket</a>
+    <button class="btn" id="ppx">Fermer</button>
+  </div>`;
+  document.body.appendChild(sh);
+  const close = () => sh.remove();
+  sh.addEventListener("click", e => { if (e.target === sh) close(); });
+  sh.querySelector("#ppx").onclick = close;
+  const inp = sh.querySelector("#pp");
+  const save = () => {
+    const v = parseFloat(String(inp.value).replace(",", ".").replace(/[^\d.]/g, ""));
+    if (!(v >= 0)){ toast("Entre un prix, par exemple 12,50"); return; }
+    setMyPrice(id, Math.round(v * 100) / 100); toast("Prix enregistré"); close(); onChange && onChange();
+  };
+  sh.querySelector("#pps").onclick = save;
+  inp.onkeydown = e => { if (e.key === "Enter") save(); };
+  const c = sh.querySelector("#ppc"); if (c) c.onclick = () => { setMyPrice(id, null); close(); onChange && onChange(); };
+  setTimeout(() => inp.focus(), 50);
+}
 
 function toast(msg){ const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2300); }
 function renderWorth(){ let s = 0; for (const id in coll) s += valueOf(coll[id]) * coll[id].qty; document.getElementById("worth").textContent = eur(s); }
@@ -539,6 +584,7 @@ function addCard(card, set, delta){
   const s = set || card.set || {};
   const im = cardImg(card, set && set.serie ? set : null);
   const e = coll[id] || {qty:0, name:card.name, img: im.src || "", imgAlt: im.alt || "", set:s.name || "", setId:s.id || "", localId:card.localId, price: priceCache[id] ? priceCache[id].p : null};
+  if (typeof myP[id] === "number") e.myPrice = myP[id];
   e.qty = Math.max(0, e.qty + delta);
   if (e.qty === 0) delete coll[id]; else coll[id] = e;
   saveColl();
@@ -578,6 +624,7 @@ async function renderSets(){
 
   const serieLogo = s => PP[norm(s.name)] || (s.logo ? s.logo + ".webp" : "");
   chipsEl.innerHTML = series.map(s => { const l = serieLogo(s); return `<button class="chip" data-s="${esc(s.id)}" aria-label="${esc(s.name)}">${l ? `<img src="${esc(l)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.parentNode.getAttribute('aria-label')}))">` : `<span>${esc(s.name)}</span>`}</button>`; }).join("");
+  const restore = Object.keys(hiddenSets).length ? `<div class="empty"><button class="btn small" id="unhide">Réafficher les extensions retirées (${Object.keys(hiddenSets).length})</button></div>` : "";
   view.innerHTML = searchBar + series.map((s, i) => {
     const open = openState[s.id] ?? (i < 3);
     return `<section class="serie" id="serie-${esc(s.id)}" data-id="${esc(s.id)}" data-open="${open}">
@@ -591,6 +638,7 @@ async function renderSets(){
     </section>`;
   }).join("");
 
+  if (restore){ view.insertAdjacentHTML("beforeend", restore); document.getElementById("unhide").onclick = () => { for (const k in hiddenSets) delete hiddenSets[k]; LS.set("cs_hidden", hiddenSets); renderSets(); }; }
   document.getElementById("gs").onsubmit = ev => { ev.preventDefault(); const v = document.getElementById("gq").value.trim(); if (!v) return; go("scan"); document.getElementById("manual").value = v; lookup(parseNum(v), parseNum(v) ? "" : v); };
   // onglets de séries
   chipsEl.querySelectorAll(".chip").forEach(c => c.onclick = () => {
@@ -635,7 +683,7 @@ async function renderSets(){
     let d;
     try { d = await getSerie(sec.dataset.id); }
     catch(e){ sec.querySelector(".grid").innerHTML = `<div class="empty" style="grid-column:1/-1">Impossible de charger cette série.</div>`; delete sec.dataset.filled; return; }
-    const sets = (d.sets || []).slice().reverse();
+    const sets = (d.sets || []).slice().reverse().filter(s => !isHiddenSet(s));
     let tot = 0, own = 0;
     for (const s of sets){ tot += (s.cardCount && (s.cardCount.total || s.cardCount.official)) || 0; own += owned[s.id] || 0; }
     const y1 = d.firstSet && d.firstSet.releaseDate, y2 = d.lastSet && d.lastSet.releaseDate;
@@ -665,8 +713,9 @@ async function renderSets(){
   view.querySelectorAll(".serie").forEach(sec => fillIO.observe(sec));
   // compteurs des séries fermées
   view.querySelectorAll('.serie[data-open="false"]').forEach(sec => getSerie(sec.dataset.id).then(d => {
-    const n = (d.sets || []).length; let tot = 0, own = 0;
-    for (const s of d.sets || []){ tot += (s.cardCount && (s.cardCount.total || s.cardCount.official)) || 0; own += owned[s.id] || 0; }
+    const vis = (d.sets || []).filter(s => !isHiddenSet(s));
+    const n = vis.length; let tot = 0, own = 0;
+    for (const s of vis){ tot += (s.cardCount && (s.cardCount.total || s.cardCount.official)) || 0; own += owned[s.id] || 0; }
     if (!sec.dataset.filled){
       sec.querySelector("[data-count]").textContent = `${n} extension${n > 1 ? "s" : ""}`;
       sec.querySelector(".serie-prog .bar").classList.toggle("zero", !own);
@@ -700,6 +749,7 @@ async function renderSet(id){
           <div class="stat"><small>Valeur</small><b id="s-val" style="color:var(--gold)">0 €</b></div>
         </div>
         <div class="bar" id="s-bar"><i style="width:0%"></i></div>
+        <button class="btn small" id="hide">Retirer cette extension de la liste</button>
       </div>
     </div>
     <div class="toolbar">
@@ -713,12 +763,13 @@ async function renderSet(id){
     <div class="sub" style="margin-bottom:10px">Touche une carte pour la cocher · <b>i</b> pour sa fiche</div>
     <div class="cards" id="grid"></div>`;
   document.getElementById("back").onclick = () => go("sets");
+  document.getElementById("hide").onclick = () => { hiddenSets[set.id] = set.name; LS.set("cs_hidden", hiddenSets); toast("Extension retirée de la liste"); go("sets"); };
   const byId = Object.fromEntries(cards.map(c => [c.id, c]));
   const grid = document.getElementById("grid");
   let io = null;
   // texte de prix sous la carte : « ≈ » quand il n'y a pas assez de ventes pour être sûr
-  const capText = id => { const e = coll[id]; if (e && typeof e.myPrice === "number") return eur(e.myPrice); const c = priceCache[id] || {}; const v = shown(id); return v == null ? "—" : (c.r === false ? "≈ " + eur(v) : eur(v)); };
-  const shown = id => { const e = coll[id]; return e && typeof e.myPrice === "number" ? e.myPrice : (e && e.price != null ? e.price : (priceCache[id] || {}).p); };
+  const capText = id => { if (typeof myP[id] === "number") return eur(myP[id]); const c = priceCache[id] || {}; const v = shown(id); return v == null ? "—" : (c.r === false ? "≈ " + eur(v) : eur(v)); };
+  const shown = id => { const e = coll[id]; return typeof myP[id] === "number" ? myP[id] : (e && e.price != null ? e.price : (priceCache[id] || {}).p); };
   const refreshTile = el => {
     const e = coll[el.dataset.id];
     el.classList.toggle("owned", !!e);
@@ -752,11 +803,12 @@ async function renderSet(id){
           <span class="tick">✓</span><span class="qty"></span>
         </button>
         <button class="i" aria-label="Fiche de ${esc(c.name)}">i</button>
-        <div class="cap"><span class="n">${esc(c.localId)}${official ? "/" + official : ""}</span><span class="p" data-p>…</span></div>
+        <div class="cap"><span class="n">${esc(c.localId)}${official ? "/" + official : ""}</span><button class="p" data-p aria-label="Prix de ${esc(c.name)} : choisir mon prix ou voir Cardmarket">…</button></div>
       </div>`).join("");
     grid.querySelectorAll(".card").forEach(el => {
       refreshTile(el);
       el.querySelector(".slot").onclick = () => { const c = byId[el.dataset.id]; addCard(c, set, coll[c.id] ? -coll[c.id].qty : 1); refreshTile(el); stats(); };
+      el.querySelector("[data-p]").onclick = () => openPrice(el.dataset.id, byId[el.dataset.id].name, () => { el.querySelector("[data-p]").textContent = capText(el.dataset.id); stats(); });
       el.querySelector(".i").onclick = () => openSheet(el.dataset.id, set, () => { refreshTile(el); stats(); el.querySelector("[data-p]").textContent = capText(el.dataset.id); });
     });
     io = new IntersectionObserver(es => {
@@ -833,9 +885,9 @@ async function openSheet(id, set, onChange){
     if (mps) mps.onclick = () => {
       const v = parseFloat(String(sh.querySelector("#mp").value).replace(",", ".").replace(/[^\d.]/g, ""));
       if (!(v >= 0)){ toast("Entre un prix, par exemple 12,50"); return; }
-      coll[id].myPrice = Math.round(v * 100) / 100; saveColl(); toast("Cote FR NM enregistrée"); draw(); onChange && onChange();
+      setMyPrice(id, Math.round(v * 100) / 100); toast("Prix enregistré"); draw(); onChange && onChange();
     };
-    if (mpc) mpc.onclick = () => { delete coll[id].myPrice; saveColl(); draw(); onChange && onChange(); };
+    if (mpc) mpc.onclick = () => { setMyPrice(id, null); draw(); onChange && onChange(); };
     sh.querySelector("#cl").onclick = close;
   };
   if (coll[id]){ coll[id].price = p; saveColl(); }
