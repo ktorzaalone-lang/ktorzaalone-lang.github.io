@@ -244,8 +244,8 @@ const eur = v => v == null ? "—" : v.toLocaleString("fr-FR", {style:"currency"
 const monthYear = d => { if (!d) return ""; const x = new Date(d); return isNaN(x) ? "" : x.toLocaleDateString("fr-FR", {month:"short", year:"numeric"}); };
 
 // requêtes : petites listes gardées 24 h dans le téléphone, le reste seulement en mémoire
-async function getJSON(path, ttl){
-  const url = API + path;
+async function getJSON(path, ttl, lang){
+  const url = "https://api.tcgdex.net/v2/" + (lang || LANG) + path;
   if (mem.has(url)) return mem.get(url);
   const key = "cs_c:" + url;
   if (ttl){ const c = LS.get(key, null); if (c && Date.now() - c.t < ttl){ mem.set(url, c.d); return c.d; } }
@@ -256,10 +256,59 @@ async function getJSON(path, ttl){
   if (ttl) LS.set(key, {t: Date.now(), d});
   return d;
 }
-const getSeriesList = () => getJSON("/series", DAY);
-const getSerie = id => getJSON("/series/" + encodeURIComponent(id), DAY);
-const getSets = () => getJSON("/sets", DAY);
-const getSet = id => getJSON("/sets/" + encodeURIComponent(id), 0);
+const tryJSON = (path, ttl, lang) => getJSON(path, ttl, lang).catch(() => null);
+
+// La base française de TCGdex est incomplète : on part de la base anglaise (complète)
+// et on garde le nom / logo français quand il existe, sinon on traduit le nom.
+const FR_NAMES = {
+  // séries
+  "scarletviolet":"Écarlate et Violet","swordshield":"Épée et Bouclier","sunmoon":"Soleil et Lune","megaevolution":"Méga-Évolution","blackwhite":"Noir & Blanc","diamondpearl":"Diamant & Perle","heartgoldsoulsilver":"HeartGold SoulSilver","platinum":"Platine",
+  // Méga-Évolution
+  "phantasmalflames":"Flammes Fantasmagoriques","ascendedheroes":"Héros Transcendants","perfectorder":"Équilibre Parfait","megaevolutionenergies":"Énergies Méga-Évolution","megaevolutionblackstarpromos":"Promos Méga-Évolution","mepblackstarpromos":"Promos Méga-Évolution",
+  // Écarlate et Violet
+  "paldeaevolved":"Évolutions à Paldea","obsidianflames":"Flammes Obsidiennes","151":"Pokémon 151","paradoxrift":"Faille Paradoxe","paldeanfates":"Destinées de Paldea","temporalforces":"Forces Temporelles","twilightmasquerade":"Mascarade Crépusculaire","shroudedfable":"Fable Nébuleuse","stellarcrown":"Couronne Stellaire","surgingsparks":"Étincelles Déferlantes","prismaticevolutions":"Évolutions Prismatiques","journeytogether":"Aventures Ensemble","destinedrivals":"Rivalités Destinées","blackbolt":"Foudre Noire","whiteflare":"Flamme Blanche","myfirstbattle":"Mon premier combat","scarletvioletenergies":"Énergies Écarlate et Violet","scarletvioletblackstarpromos":"Promos Écarlate et Violet","svpblackstarpromos":"Promos Écarlate et Violet",
+  // Épée et Bouclier
+  "rebelclash":"Clash des Rebelles","darknessablaze":"Ténèbres Embrasées","championspath":"La Voie du Maître","vividvoltage":"Voltage Éclatant","shiningfates":"Destinées Radieuses","battlestyles":"Styles de Combat","chillingreign":"Règne de Glace","evolvingskies":"Évolution Céleste","celebrations":"Célébrations","fusionstrike":"Poing de Fusion","brilliantstars":"Stars Étincelantes","astralradiance":"Astres Radieux","pokemongo":"Pokémon GO","lostorigin":"Origine Perdue","silvertempest":"Tempête Argentée","crownzenith":"Zénith Suprême","swshblackstarpromos":"Promos Épée et Bouclier","swordshieldenergies":"Énergies Épée et Bouclier",
+  // Soleil et Lune
+  "guardiansrising":"Gardiens Ascendants","burningshadows":"Ombres Ardentes","shininglegends":"Légendes Brillantes","crimsoninvasion":"Invasion Carmin","ultraprism":"Ultra-Prisme","forbiddenlight":"Lumière Interdite","celestialstorm":"Tempête Céleste","dragonmajesty":"Majesté des Dragons","lostthunder":"Tonnerre Perdu","teamup":"Duo de Choc","detectivepikachu":"Détective Pikachu","unbrokenbonds":"Alliance Infaillible","unifiedminds":"Harmonie des Esprits","hiddenfates":"Destinées Occultes","cosmiceclipse":"Éclipse Cosmique","smblackstarpromos":"Promos Soleil et Lune"
+};
+const frName = (frObj, enObj) => (frObj && frObj.name) || FR_NAMES[norm(enObj && enObj.name)] || (enObj && enObj.name) || "";
+const SKIP_SERIES = new Set(["tcgp"]); // JCC Pokémon Pocket (jeu mobile), pas des cartes physiques
+
+async function getSeriesList(){
+  const [fr, en] = await Promise.all([tryJSON("/series", DAY, "fr"), tryJSON("/series", DAY, "en")]);
+  if (!fr && !en) throw new Error("réseau");
+  const frById = Object.fromEntries((fr || []).map(s => [s.id, s]));
+  const out = (en || fr).filter(s => !SKIP_SERIES.has(s.id)).map(s => ({id: s.id, name: frName(frById[s.id], s), logo: frById[s.id] && frById[s.id].logo}));
+  for (const s of fr || []) if (!out.some(o => o.id === s.id) && !SKIP_SERIES.has(s.id)) out.push(s);
+  return out;
+}
+async function getSerie(id){
+  const [fr, en] = await Promise.all([tryJSON("/series/" + encodeURIComponent(id), DAY, "fr"), tryJSON("/series/" + encodeURIComponent(id), DAY, "en")]);
+  if (!fr && !en) throw new Error("réseau");
+  const frSets = Object.fromEntries(((fr && fr.sets) || []).map(s => [s.id, s]));
+  const base = (en && en.sets && en.sets.length >= ((fr && fr.sets) || []).length) ? en.sets : ((fr && fr.sets) || []);
+  const sets = base.map(s => { const f = frSets[s.id]; return {id: s.id, name: frName(f, s), logo: f && f.logo, cardCount: (f && f.cardCount) || s.cardCount, symbol: s.symbol || (f && f.symbol)}; });
+  for (const s of (fr && fr.sets) || []) if (!sets.some(x => x.id === s.id)) sets.push(s);
+  const ref = en || fr;
+  return {id, name: frName(fr, en), firstSet: ref.firstSet, lastSet: ref.lastSet, sets};
+}
+async function getSets(){
+  const [fr, en] = await Promise.all([tryJSON("/sets", DAY, "fr"), tryJSON("/sets", DAY, "en")]);
+  if (!fr && !en) throw new Error("réseau");
+  const frById = Object.fromEntries((fr || []).map(s => [s.id, s]));
+  const out = (en || []).map(s => { const f = frById[s.id]; return {...s, ...(f || {}), name: frName(f, s), cardCount: (f && f.cardCount) || s.cardCount, symbol: s.symbol || (f && f.symbol)}; });
+  for (const s of fr || []) if (!out.some(x => x.id === s.id)) out.push(s);
+  return out;
+}
+// une extension : version française si elle existe avec ses cartes, sinon version anglaise (noms traduits)
+async function getSet(id){
+  const p = "/sets/" + encodeURIComponent(id);
+  const fr = await tryJSON(p, 0, "fr");
+  if (fr && fr.cards && fr.cards.length) return fr;
+  const en = await getJSON(p, 0, "en");
+  return {...en, name: frName(fr, en), logo: fr && fr.logo, serie: en.serie ? {...en.serie, name: FR_NAMES[norm(en.serie.name)] || en.serie.name} : en.serie, _en: true};
+}
 
 // petites infos par extension (date de sortie, code officiel, série) gardées 7 jours
 const meta = LS.get("cs_meta", {});
@@ -349,11 +398,13 @@ const priceCache = LS.get("cs_prices", {});
 let priceTimer = null;
 function storePrice(id, entry){ priceCache[id] = entry; clearTimeout(priceTimer); priceTimer = setTimeout(() => LS.set("cs_prices", priceCache), 800); }
 const queue = []; let running = 0;
-function getCard(id){
-  const url = API + "/cards/" + encodeURIComponent(id);
+function fetchCard(lang, id){
+  const url = "https://api.tcgdex.net/v2/" + lang + "/cards/" + encodeURIComponent(id);
   if (mem.has(url)) return Promise.resolve(mem.get(url));
   return new Promise((res, rej) => { queue.push({url, res, rej}); pump(); });
 }
+// fiche d'une carte : française, sinon anglaise (les cotes Cardmarket sont les mêmes)
+const getCard = id => fetchCard("fr", id).catch(() => fetchCard("en", id));
 function pump(){
   while (running < 6 && queue.length){
     const job = queue.shift(); running++;
