@@ -188,6 +188,33 @@ h2{font-size:21px;font-weight:700}
 .myprice .field{max-width:150px;flex:none}
 .rar{align-self:flex-start;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line-2);color:var(--muted)}
 .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 26px);transform:translateX(-50%);z-index:70;background:var(--text);color:var(--bg);font-weight:600;font-size:14px;padding:10px 16px;border-radius:14px;max-width:calc(100% - 32px)}
+/* Filtres de rareté, tri, bouton « je l'ai », visionneuse */
+.filters{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:2px 0 6px}
+.rchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.rchips::-webkit-scrollbar{display:none}
+.rchip{flex:none;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line-2);background:var(--panel);font-weight:700;font-size:13px;color:var(--muted)}
+.rchip[aria-pressed="true"]{color:#fff;border-color:transparent;background:linear-gradient(135deg, rgb(34 225 255 / .25), rgb(166 107 255 / .3));box-shadow:inset 0 0 0 1px rgb(34 225 255 / .45)}
+.sortsel{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.sortsel select{height:34px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel);color:var(--text);padding:0 10px;font:inherit;font-size:13px}
+.card .own{position:absolute;left:6px;bottom:30px;width:30px;height:30px;border-radius:50%;border:2px solid rgb(255 255 255 / .65);background:rgb(5 8 18 / .65);display:grid;place-items:center;color:transparent;padding:0}
+.card .own svg{width:16px;height:16px}
+.card .own[aria-pressed="true"]{border-color:transparent;background:linear-gradient(135deg,#22e1ff,#3dffa8);color:#03140c;box-shadow:0 0 12px rgb(34 225 255 / .5)}
+.viewer{position:fixed;inset:0;z-index:65;background:rgb(3 5 12 / .94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:calc(env(safe-area-inset-top,0px) + 54px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 20px) max(16px,env(safe-area-inset-left,0px))}
+.viewer .vimg{flex:1;min-height:0;display:grid;place-items:center;width:100%}
+.viewer .vimg{position:relative}
+.viewer .vimg img{position:absolute;inset:0;margin:auto;height:100%;width:100%;max-width:460px;object-fit:contain;filter:drop-shadow(0 0 30px rgb(34 225 255 / .25))}
+.viewer .vinfo{width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
+.viewer .vtitle{display:flex;flex-direction:column;gap:2px}
+.viewer .vtitle b{font-family:var(--f-disp);font-size:22px}
+.viewer .vtitle span{color:var(--muted);font-size:14px}
+.viewer .vrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.viewer .vprice{color:var(--gold);font-weight:700}
+.viewer .vx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:max(16px,env(safe-area-inset-right,0px));width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);background:var(--panel);font-size:18px}
+.viewer .vnav{position:absolute;top:40%;width:44px;height:64px;border-radius:14px;border:1px solid var(--line-2);background:rgb(10 14 30 / .7);font-size:30px;line-height:1}
+.viewer .vprev{left:max(8px,env(safe-area-inset-left,0px))}
+.viewer .vnext{right:max(8px,env(safe-area-inset-right,0px))}
+
 /* ===== Style futuriste : verre, néon cyan/violet, grille holographique ===== */
 :root{
   --bg:#05070f; --bg-2:rgb(14 20 40 / .62); --panel:rgb(18 26 52 / .72); --panel-top:rgb(6 10 24 / .85);
@@ -523,10 +550,11 @@ function isReliable(cm){
   if (!ok(s.d7) || !ok(s.d30)) return false;
   return s.d7 < s.d30 * 2.5 && s.d7 > s.d30 / 2.5;
 }
-async function priceFor(id){
+async function priceFor(id, needRarity){
   const c = priceCache[id];
-  if (c && Date.now() - c.t < DAY) return c.p;
+  if (c && Date.now() - c.t < DAY && (!needRarity || (typeof rarCache !== "undefined" && rarCache[id]))) return c.p;
   const card = await getCard(id), cm = card && card.pricing && card.pricing.cardmarket;
+  if (card && card.rarity) storeRar(id, card.rarity);
   const p = pickPrice(card);
   storePrice(id, {p, r: isReliable(cm), t: Date.now()});
   if (coll[id]){ coll[id].price = p; coll[id].priceAt = Date.now(); saveColl(); }
@@ -726,7 +754,29 @@ async function renderSets(){
 }
 
 /* ============ Une extension ============ */
-let setShow = "all";
+let setShow = "all", setRar = "all", setSort = "num";
+// rareté de chaque carte (gardée dans le téléphone, petite liste)
+const rarCache = LS.get("cs_rar", {});
+let rarTimer = null;
+function storeRar(id, r){ if (!r || rarCache[id] === r) return; rarCache[id] = r; clearTimeout(rarTimer); rarTimer = setTimeout(() => LS.set("cs_rar", rarCache), 800); }
+const RAR_FILTERS = [
+  {k:"all", label:"Toutes"},
+  {k:"ex", label:"ex"},
+  {k:"ar", label:"AR"},
+  {k:"sar", label:"Alt / SAR"},
+  {k:"ultra", label:"Full Art"},
+  {k:"gold", label:"Gold"}
+];
+function rarClass(r){
+  const n = norm(r);
+  if (!n) return "";
+  if (n.includes("specialillustration") || n.includes("illustrationspeciale")) return "sar";
+  if (n.includes("illustrationrare") || n === "illustration") return "ar";
+  if (n.includes("hyperrare") || n.includes("secretrare") || n.includes("goldrare")) return "gold";
+  if (n.includes("ultrarare")) return "ultra";
+  return "other";
+}
+const isEx = name => /\bex\b/i.test(name || "") || /-?\bEX\b/.test(name || "");
 async function renderSet(id){
   view.innerHTML = `<div class="empty"><span class="spin"></span>Chargement de l'extension…</div>`;
   let set;
@@ -760,20 +810,29 @@ async function renderSet(id){
       </div>
       <label class="field search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cq" inputmode="search" placeholder="N° (ex. 25) ou nom de carte" aria-label="Chercher une carte dans l'extension"></label>
     </div>
-    <div class="sub" style="margin-bottom:10px">Touche une carte pour la cocher · <b>i</b> pour sa fiche</div>
+    <div class="filters">
+      <div class="rchips" role="group" aria-label="Rareté">${RAR_FILTERS.map(f => `<button class="rchip" data-r="${f.k}" aria-pressed="${setRar === f.k}">${f.label}</button>`).join("")}</div>
+      <label class="sortsel"><span>Trier</span><select id="sort" aria-label="Trier les cartes">
+        <option value="num">Par numéro</option><option value="pdesc">Prix décroissant</option><option value="pasc">Prix croissant</option><option value="name">Par nom</option>
+      </select></label>
+    </div>
+    <div class="sub" id="hint" style="margin:4px 0 10px">Touche une carte pour la voir en grand · le rond pour la cocher · le prix pour le modifier</div>
     <div class="cards" id="grid"></div>`;
   document.getElementById("back").onclick = () => go("sets");
   document.getElementById("hide").onclick = () => { hiddenSets[set.id] = set.name; LS.set("cs_hidden", hiddenSets); toast("Extension retirée de la liste"); go("sets"); };
+  document.getElementById("sort").value = setSort;
   const byId = Object.fromEntries(cards.map(c => [c.id, c]));
-  const grid = document.getElementById("grid");
-  let io = null;
+  const grid = document.getElementById("grid"), hint = document.getElementById("hint");
+  let io = null, current = [];
+  const shown = id => { const e = coll[id]; return typeof myP[id] === "number" ? myP[id] : (e && e.price != null ? e.price : (priceCache[id] || {}).p); };
   // texte de prix sous la carte : « ≈ » quand il n'y a pas assez de ventes pour être sûr
   const capText = id => { if (typeof myP[id] === "number") return eur(myP[id]); const c = priceCache[id] || {}; const v = shown(id); return v == null ? "—" : (c.r === false ? "≈ " + eur(v) : eur(v)); };
-  const shown = id => { const e = coll[id]; return typeof myP[id] === "number" ? myP[id] : (e && e.price != null ? e.price : (priceCache[id] || {}).p); };
   const refreshTile = el => {
     const e = coll[el.dataset.id];
     el.classList.toggle("owned", !!e);
+    el.querySelector(".own").setAttribute("aria-pressed", String(!!e));
     const q = el.querySelector(".qty"); q.textContent = e ? "×" + e.qty : ""; q.classList.toggle("show", !!e && e.qty > 1);
+    el.querySelector("[data-p]").textContent = capText(el.dataset.id);
   };
   const stats = () => {
     let own = 0, val = 0;
@@ -782,34 +841,56 @@ async function renderSet(id){
     document.getElementById("s-val").textContent = eur(val);
     const b = document.getElementById("s-bar"); b.classList.toggle("zero", !own); b.querySelector("i").style.width = (cards.length ? own / cards.length * 100 : 0) + "%";
   };
-  const layout = () => {
+  // raretés et prix de toute l'extension (nécessaires pour filtrer AR / Alt et trier par prix)
+  let detailsDone = false;
+  async function loadAllDetails(){
+    if (detailsDone) return;
+    const todo = cards.filter(c => !rarCache[c.id] || !priceCache[c.id]);
+    let n = cards.length - todo.length;
+    hint.innerHTML = `<span class="spin" style="width:14px;height:14px;border-width:2px;vertical-align:-2px"></span> Chargement des raretés et des prix… ${n}/${cards.length}`;
+    await Promise.all(todo.map(c => priceFor(c.id, true).catch(() => null).then(() => { n++; if (n % 5 === 0 || n === cards.length) hint.textContent = `Chargement des raretés et des prix… ${n}/${cards.length}`; })));
+    detailsDone = true;
+    hint.textContent = "Touche une carte pour la voir en grand · le rond pour la cocher · le prix pour le modifier";
+  }
+  const needDetails = () => (setRar !== "all" && setRar !== "ex") || setSort === "pdesc" || setSort === "pasc";
+  const layout = async () => {
+    if (needDetails() && !detailsDone){ grid.innerHTML = ""; await loadAllDetails(); }
     if (io) io.disconnect();
     const q = (document.getElementById("cq") || {}).value || "";
     const qn = q.trim().match(/^0*(\d+)\s*(?:\/\s*\d+)?$/), qt = norm(q);
-    const list = cards.filter(c => {
+    let list = cards.filter(c => {
       const o = !!coll[c.id];
       if (!(setShow === "all" || (setShow === "own" ? o : !o))) return false;
+      if (setRar === "ex" && !isEx(c.name)) return false;
+      if (setRar !== "all" && setRar !== "ex" && rarClass(rarCache[c.id]) !== setRar) return false;
       if (qn) return String(parseInt(c.localId, 10)).startsWith(qn[1]) || norm(c.localId).startsWith(norm(q));
       if (qt) return norm(c.name).includes(qt) || norm(c.localId).includes(qt);
       return true;
     });
-    if (!list.length && (document.getElementById("cq") || {}).value){ grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Aucune carte ne correspond à « ${esc(document.getElementById("cq").value)} ».</div>`; return; }
-    if (!list.length){ grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${setShow === "own" ? "Aucune carte de cette extension dans ta collection pour l'instant." : "Bravo, il ne te manque aucune carte de cette extension !"}</div>`; return; }
-    grid.innerHTML = list.map(c => `
-      <div class="card${coll[c.id] ? " owned" : ""}" data-id="${esc(c.id)}">
-        <button class="slot" aria-label="${esc(c.name)} n°${esc(c.localId)}">
-          <span class="ghost">${esc(c.localId)}</span>
-          ${imgTag(c, set, "low", 'style="position:relative"')}
-          <span class="tick">✓</span><span class="qty"></span>
+    const num = c => { const v = parseInt(c.localId, 10); return isNaN(v) ? 1e6 : v; };
+    if (setSort === "pdesc") list.sort((a, b) => (shown(b.id) || 0) - (shown(a.id) || 0));
+    else if (setSort === "pasc") list.sort((a, b) => (shown(a.id) ?? 1e9) - (shown(b.id) ?? 1e9));
+    else if (setSort === "name") list.sort((a, b) => (a.name || "").localeCompare(b.name || "", "fr"));
+    else list.sort((a, b) => num(a) - num(b) || String(a.localId).localeCompare(String(b.localId)));
+    current = list;
+    if (!list.length){
+      const why = q ? `Aucune carte ne correspond à « ${esc(q)} ».` : setRar !== "all" ? "Aucune carte de cette rareté dans cette extension." : setShow === "own" ? "Aucune carte de cette extension dans ta collection pour l'instant." : "Bravo, il ne te manque aucune carte de cette extension !";
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1">${why}</div>`; return;
+    }
+    grid.innerHTML = list.map((c, i) => `
+      <div class="card${coll[c.id] ? " owned" : ""}" data-id="${esc(c.id)}" data-i="${i}">
+        <button class="slot" aria-label="Voir ${esc(c.name)} n°${esc(c.localId)} en grand">
+          ${imgTag(c, set, "low") || `<span class="ghost">${esc(c.localId)}</span>`}
+          <span class="qty"></span>
         </button>
-        <button class="i" aria-label="Fiche de ${esc(c.name)}">i</button>
+        <button class="own" aria-pressed="false" aria-label="${esc(c.name)} : je l'ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></button>
         <div class="cap"><span class="n">${esc(c.localId)}${official ? "/" + official : ""}</span><button class="p" data-p aria-label="Prix de ${esc(c.name)} : choisir mon prix ou voir Cardmarket">…</button></div>
       </div>`).join("");
     grid.querySelectorAll(".card").forEach(el => {
       refreshTile(el);
-      el.querySelector(".slot").onclick = () => { const c = byId[el.dataset.id]; addCard(c, set, coll[c.id] ? -coll[c.id].qty : 1); refreshTile(el); stats(); };
-      el.querySelector("[data-p]").onclick = () => openPrice(el.dataset.id, byId[el.dataset.id].name, () => { el.querySelector("[data-p]").textContent = capText(el.dataset.id); stats(); });
-      el.querySelector(".i").onclick = () => openSheet(el.dataset.id, set, () => { refreshTile(el); stats(); el.querySelector("[data-p]").textContent = capText(el.dataset.id); });
+      el.querySelector(".slot").onclick = () => openViewer(+el.dataset.i);
+      el.querySelector(".own").onclick = () => { const c = byId[el.dataset.id]; addCard(c, set, coll[c.id] ? -coll[c.id].qty : 1); refreshTile(el); stats(); };
+      el.querySelector("[data-p]").onclick = () => openPrice(el.dataset.id, byId[el.dataset.id].name, () => { refreshTile(el); stats(); });
     });
     io = new IntersectionObserver(es => {
       for (const en of es){ if (!en.isIntersecting) continue; io.unobserve(en.target); const el = en.target;
@@ -818,11 +899,60 @@ async function renderSet(id){
     }, {rootMargin: "300px"});
     grid.querySelectorAll(".card").forEach(el => io.observe(el));
   };
+
+  // ---- la carte en grand, avec carte précédente / suivante ----
+  function openViewer(i){
+    const ov = document.createElement("div"); ov.className = "viewer"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    document.body.appendChild(ov);
+    const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = e => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") move(1); if (e.key === "ArrowLeft") move(-1); };
+    document.addEventListener("keydown", onKey);
+    const move = d => { if (!current.length) return; i = (i + d + current.length) % current.length; draw(); };
+    const tileOf = id => grid.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+    function draw(){
+      const c = current[i], e = coll[c.id], r = rarCache[c.id];
+      ov.innerHTML = `
+        <button class="vx" aria-label="Fermer">✕</button>
+        <div class="vimg">${imgTag(c, set, "high")}</div>
+        <div class="vinfo">
+          <div class="vtitle"><b>${esc(c.name)}</b><span>${esc(c.localId)}${official ? "/" + official : ""}${r ? " · " + esc(r) : ""}</span></div>
+          <div class="vrow">
+            <button class="btn ${e ? "" : "primary"}" id="vown">${e ? "✓ Dans ma collection" : "Je l'ai"}</button>
+            ${e ? `<div class="qtyctl"><button id="vm" aria-label="Retirer un exemplaire">−</button><span>${e.qty}</span><button id="vp" aria-label="Ajouter un exemplaire">+</button></div>` : ""}
+            <button class="btn vprice" id="vpr">${capText(c.id)}</button>
+          </div>
+          <div class="vrow"><button class="btn small" id="vfiche">Fiche et détail des prix</button></div>
+        </div>
+        <button class="vnav vprev" aria-label="Carte précédente">‹</button>
+        <button class="vnav vnext" aria-label="Carte suivante">›</button>`;
+      const refresh = () => { const t = tileOf(c.id); if (t) refreshTile(t); stats(); draw(); };
+      ov.querySelector(".vx").onclick = close;
+      ov.querySelector(".vprev").onclick = () => move(-1);
+      ov.querySelector(".vnext").onclick = () => move(1);
+      ov.querySelector("#vown").onclick = () => { addCard(c, set, coll[c.id] ? -coll[c.id].qty : 1); refresh(); };
+      const vm = ov.querySelector("#vm"), vp = ov.querySelector("#vp");
+      if (vm) vm.onclick = () => { addCard(c, set, -1); refresh(); };
+      if (vp) vp.onclick = () => { addCard(c, set, 1); refresh(); };
+      ov.querySelector("#vpr").onclick = () => openPrice(c.id, c.name, refresh);
+      ov.querySelector("#vfiche").onclick = () => openSheet(c.id, set, refresh);
+      if (!priceCache[c.id]) priceFor(c.id).then(() => { if (current[i] === c) ov.querySelector("#vpr").textContent = capText(c.id); }).catch(() => {});
+    }
+    // glisser à gauche / à droite pour changer de carte
+    let x0 = null;
+    ov.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive: true});
+    ov.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) move(dx < 0 ? 1 : -1); x0 = null; });
+    ov.addEventListener("click", e => { if (e.target === ov) close(); });
+    draw();
+  }
+
   view.querySelectorAll(".toolbar .seg button").forEach(b => b.onclick = () => { setShow = b.dataset.f; view.querySelectorAll(".toolbar .seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); layout(); });
+  view.querySelectorAll(".rchip").forEach(b => b.onclick = () => { setRar = b.dataset.r; view.querySelectorAll(".rchip").forEach(x => x.setAttribute("aria-pressed", String(x === b))); layout(); });
+  document.getElementById("sort").onchange = e => { setSort = e.target.value; layout(); };
   let qt = null;
   document.getElementById("cq").oninput = () => { clearTimeout(qt); qt = setTimeout(layout, 150); };
   layout(); stats();
 }
+
 
 /* ============ Fiche d'une carte ============ */
 async function openSheet(id, set, onChange){
@@ -837,6 +967,7 @@ async function openSheet(id, set, onChange){
   try { card = await getCard(id); }
   catch(e){ sh.querySelector(".box").innerHTML = `<div class="empty">Impossible de charger la fiche.<button class="btn" id="cl">Fermer</button></div>`; sh.querySelector("#cl").onclick = close; return; }
   if (!set && card.set){ try { set = await getSet(card.set.id); } catch(e){} }
+  if (card.rarity) storeRar(id, card.rarity);
   const p = pickPrice(card);
   const reliable = isReliable(card.pricing && card.pricing.cardmarket);
   storePrice(id, {p, r: reliable, t: Date.now()});
