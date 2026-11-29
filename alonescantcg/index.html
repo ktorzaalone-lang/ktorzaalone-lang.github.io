@@ -394,6 +394,7 @@ function imgTag(c, set, q, extra){
 }
 
 /* ============ Prix Cardmarket ============ */
+if (LS.get("cs_price_v", 0) !== 2){ try { localStorage.removeItem("cs_prices"); } catch(e){} LS.set("cs_price_v", 2); for (const id in coll) coll[id].priceAt = 0; }
 const priceCache = LS.get("cs_prices", {});
 let priceTimer = null;
 function storePrice(id, entry){ priceCache[id] = entry; clearTimeout(priceTimer); priceTimer = setTimeout(() => LS.set("cs_prices", priceCache), 800); }
@@ -413,12 +414,29 @@ function pump(){
       .finally(() => { running--; pump(); });
   }
 }
-function pickPrice(card){
-  const cm = card && card.pricing && card.pricing.cardmarket;
+// Estimation AloneScan : calculée sur les ventes réelles récentes de Cardmarket
+// (moyenne des ventes de la veille, des 7 et des 30 derniers jours), pas sur la « tendance ».
+function salesOf(cm){
+  const ok = v => typeof v === "number" && v > 0;
+  const pick = sfx => ({d1: cm["avg1" + sfx], d7: cm["avg7" + sfx], d30: cm["avg30" + sfx], trend: cm["trend" + sfx], avg: cm["avg" + sfx], low: cm["low" + sfx]});
+  let s = pick("");
+  if (![s.d1, s.d7, s.d30, s.trend, s.avg].some(ok)) s = pick("-holo"); // carte qui n'existe qu'en version brillante
+  return s;
+}
+function estimate(cm){
   if (!cm) return null;
-  for (const k of ["trend","avg","trend-holo","avg-holo","avg30","avg30-holo","low","low-holo"]){ const v = cm[k]; if (typeof v === "number" && v > 0) return v; }
+  const ok = v => typeof v === "number" && v > 0;
+  const s = salesOf(cm);
+  const parts = [];
+  if (ok(s.d7)) parts.push([s.d7, .45]);
+  if (ok(s.d30)) parts.push([s.d30, .35]);
+  // la veille : une seule vente peut fausser, on l'ignore si elle s'écarte trop du mois
+  if (ok(s.d1) && (!ok(s.d30) || (s.d1 < s.d30 * 2 && s.d1 > s.d30 / 2))) parts.push([s.d1, .20]);
+  if (parts.length){ const w = parts.reduce((a, [, x]) => a + x, 0); return Math.round(parts.reduce((a, [v, x]) => a + v * x, 0) / w * 100) / 100; }
+  for (const v of [s.trend, s.avg, s.low]) if (ok(v)) return v;
   return null;
 }
+const pickPrice = card => estimate(card && card.pricing && card.pricing.cardmarket);
 async function priceFor(id){
   const c = priceCache[id];
   if (c && Date.now() - c.t < DAY) return c.p;
@@ -669,6 +687,7 @@ async function openSheet(id, set, onChange){
   if (!set && card.set){ try { set = await getSet(card.set.id); } catch(e){} }
   const p = pickPrice(card); storePrice(id, {p, t: Date.now()});
   const cm = (card.pricing && card.pricing.cardmarket) || {};
+  const sv = salesOf(cm);
   const s = set || card.set || {};
   const cmLink = `https://www.cardmarket.com/fr/Pokemon/Products/Search?searchString=${encodeURIComponent(card.name)}`;
   const draw = () => {
@@ -688,12 +707,12 @@ async function openSheet(id, set, onChange){
         </div>
       </div>
       <div class="prices">
-        ${mine ? `<div class="main"><small>Ma cote FR NM</small><b>${eur(e.myPrice)}</b></div>` : box("Cote Cardmarket · tendance", p, "main")}
-        ${box("À partir de", cm.low)}
-        ${box("Prix moyen 30 jours", cm.avg30)}
-        ${box("Prix moyen 7 jours", cm.avg7)}
-        ${mine ? box("Cardmarket · tendance", p) : box("Prix moyen", cm.avg)}
-        ${cm["trend-holo"] ? box("Reverse · tendance", cm["trend-holo"]) : ""}
+        ${mine ? `<div class="main"><small>Ma cote FR NM</small><b>${eur(e.myPrice)}</b></div>` : box("Estimation AloneScan", p, "main")}
+        ${mine ? box("Estimation AloneScan", p) : box("À partir de", sv.low)}
+        ${box("Ventes d'hier (moyenne)", sv.d1)}
+        ${box("Ventes 7 jours (moyenne)", sv.d7)}
+        ${box("Ventes 30 jours (moyenne)", sv.d30)}
+        ${box("Tendance Cardmarket", sv.trend)}
       </div>
       ${e ? `<div class="stack" style="gap:8px">
         <div class="myprice">
@@ -703,7 +722,7 @@ async function openSheet(id, set, onChange){
         </div>
         <div class="sub">La cote Cardmarket mélange toutes les langues et tous les états. Ouvre la carte sur Cardmarket, filtre <b>Français</b> et <b>Near Mint</b>, puis note le prix ici : c'est lui qui comptera dans ta collection.</div>
       </div>` : `<div class="sub">Ajoute la carte à ta collection pour noter ta cote FR NM.</div>`}
-      <div class="sub">${cm.updated ? "Cotes Cardmarket du " + new Date(cm.updated).toLocaleDateString("fr-FR") + ". " : ""}${p == null ? "Pas de cote Cardmarket disponible pour cette carte." : ""}</div>
+      <div class="sub">${p == null ? "Pas encore de ventes connues pour cette carte." : "Estimation calculée sur les ventes réelles Cardmarket des 7 et 30 derniers jours et de la veille, toutes langues et tous états confondus : une carte française Near Mint peut se vendre plus cher."}${cm.updated ? " Données du " + new Date(cm.updated).toLocaleDateString("fr-FR") + "." : ""}</div>
       <div class="row"><a class="btn" target="_blank" rel="noopener" href="${esc(cmLink)}">Voir sur Cardmarket</a><button class="btn" id="cl">Fermer</button></div>`;
     const pl = sh.querySelector("#pl"), m = sh.querySelector("#m");
     if (pl) pl.onclick = () => { addCard(card, set, 1); draw(); onChange && onChange(); };
