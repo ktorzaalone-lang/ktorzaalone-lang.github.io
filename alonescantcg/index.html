@@ -282,8 +282,52 @@ function pumpMeta(){
   }
 }
 
-// logos : logo français officiel ; s'il manque dans la liste, on tente l'adresse française directe
-const frLogo = (setId, serieId, logo) => logo ? logo + ".webp" : (serieId ? `${ASSETS}/fr/${serieId}/${setId}/logo.webp` : "");
+// Logos français : d'abord Poképédia (wiki Pokémon français, ~150 logos FR officiels),
+// puis TCGdex en français. Jamais de logo anglais.
+let ppP = null;
+function getPokepediaLogos(){
+  if (!ppP) ppP = (async () => {
+    const c = LS.get("cs_pp", null);
+    if (c && Date.now() - c.t < 7 * DAY && c.d && Object.keys(c.d).length) return c.d;
+    const out = {};
+    let cont = {};
+    for (let i = 0; i < 12; i++){
+      const q = new URLSearchParams({action:"query", generator:"categorymembers", gcmtitle:"Catégorie:Logo d'extension du JCC", gcmtype:"file", gcmlimit:"max",
+        prop:"imageinfo", iiprop:"url", iiurlwidth:"400", format:"json", origin:"*", ...cont});
+      let j;
+      try { const r = await fetch("https://www.pokepedia.fr/api.php?" + q); if (!r.ok) break; j = await r.json(); } catch(e){ break; }
+      for (const pg of Object.values((j.query && j.query.pages) || {})){
+        const ii = pg.imageinfo && pg.imageinfo[0]; if (!ii) continue;
+        const name = pg.title.replace(/^Fichier:/, "").replace(/^Logo /, "").replace(/ JCC\.\w+$/, "").replace(/\.\w+$/, "");
+        out[norm(name)] = ii.thumburl || ii.url;
+      }
+      if (!j.continue) break;
+      cont = j.continue;
+    }
+    if (Object.keys(out).length) LS.set("cs_pp", {t: Date.now(), d: out});
+    return out;
+  })().catch(() => ({}));
+  return ppP;
+}
+let PP = {};
+// trouve le logo Poképédia d'une extension (« Écarlate et Violet Flamme Blanche », « Évolutions Prismatiques »…)
+function ppLogo(name, serieName){
+  const n = norm(name), sn = norm(serieName);
+  if (!n) return "";
+  if (PP[n]) return PP[n];
+  if (sn && PP[sn + n]) return PP[sn + n];
+  if (sn && n.includes(sn)){ const rest = n.replace(sn, ""); if (rest && PP[sn + rest]) return PP[sn + rest]; }
+  if (n.length >= 3){
+    // d'abord parmi les logos de la même série, puis partout (nom assez long pour éviter les confusions)
+    for (const pass of [k => sn && k.startsWith(sn), k => n.length >= 8]){
+      let best = "", bestLen = 1e9;
+      for (const k in PP) if (pass(k) && k.endsWith(n) && k.length < bestLen){ best = PP[k]; bestLen = k.length; }
+      if (best) return best;
+    }
+  }
+  return "";
+}
+const frLogo = (setId, serieId, logo, name, serieName) => ppLogo(name, serieName) || (logo ? logo + ".webp" : (serieId ? `${ASSETS}/fr/${serieId}/${setId}/logo.webp` : ""));
 function logoImg(src, name, cls){
   return src ? `<img ${cls ? `class="${cls}"` : ""} loading="lazy" src="${esc(src)}" alt="${esc(name)}" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:this.alt}))">` : `<div class="ph">${esc(name)}</div>`;
 }
@@ -372,18 +416,19 @@ const openState = LS.get("cs_open", {});
 async function renderSets(){
   view.innerHTML = `<div class="empty"><span class="spin"></span>Chargement des extensions…</div>`;
   let series, allSets;
-  try { [series, allSets] = await Promise.all([getSeriesList(), getSets()]); }
+  try { [series, allSets, PP] = await Promise.all([getSeriesList(), getSets(), getPokepediaLogos()]); }
   catch(e){ view.innerHTML = `<div class="empty">Impossible de charger les extensions. Vérifie ta connexion internet.<button class="btn" id="retry">Réessayer</button></div>`; document.getElementById("retry").onclick = renderSets; return; }
   series = series.slice().reverse();
   const setBrief = Object.fromEntries(allSets.map(s => [s.id, s]));
   const owned = ownedBySet();
 
-  chipsEl.innerHTML = series.map(s => `<button class="chip" data-s="${esc(s.id)}" aria-label="${esc(s.name)}">${s.logo ? `<img src="${esc(s.logo)}.webp" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.parentNode.getAttribute('aria-label')}))">` : `<span>${esc(s.name)}</span>`}</button>`).join("");
+  const serieLogo = s => PP[norm(s.name)] || (s.logo ? s.logo + ".webp" : "");
+  chipsEl.innerHTML = series.map(s => { const l = serieLogo(s); return `<button class="chip" data-s="${esc(s.id)}" aria-label="${esc(s.name)}">${l ? `<img src="${esc(l)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.parentNode.getAttribute('aria-label')}))">` : `<span>${esc(s.name)}</span>`}</button>`; }).join("");
   view.innerHTML = series.map((s, i) => {
     const open = openState[s.id] ?? (i < 3);
     return `<section class="serie" id="serie-${esc(s.id)}" data-id="${esc(s.id)}" data-open="${open}">
       <button class="serie-head" aria-expanded="${open}">
-        <div class="slogo">${s.logo ? `<img src="${esc(s.logo)}.webp" alt="" onerror="this.remove()">` : ""}</div>
+        <div class="slogo">${serieLogo(s) ? `<img src="${esc(serieLogo(s))}" alt="" onerror="this.remove()">` : ""}</div>
         <div><h2>${esc(s.name)}</h2><div class="sub" data-count>…</div></div>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
       </button>
@@ -448,7 +493,7 @@ async function renderSets(){
       const t = (b.cardCount && (b.cardCount.total || b.cardCount.official)) || 0;
       const o = owned[s.id] || 0;
       return `<button class="ext" data-id="${esc(s.id)}">
-        <div class="logo">${logoImg(frLogo(s.id, d.id, s.logo || b.logo), s.name)}</div>
+        <div class="logo">${logoImg(frLogo(s.id, d.id, s.logo || b.logo, s.name, d.name), s.name)}</div>
         <div class="body">
           <div class="nm">${esc(s.name)}</div>
           ${o ? `<div class="bar"><i style="width:${Math.min(100, o / t * 100)}%"></i></div>` : ""}
@@ -485,7 +530,8 @@ async function renderSet(id){
   const cards = set.cards || [];
   const official = set.cardCount && set.cardCount.official;
   const ab = set.abbreviation && (set.abbreviation.official || set.abbreviation.localized);
-  const logo = frLogo(set.id, set.serie && set.serie.id, set.logo);
+  if (!Object.keys(PP).length) PP = await getPokepediaLogos();
+  const logo = frLogo(set.id, set.serie && set.serie.id, set.logo, set.name, set.serie && set.serie.name);
   view.innerHTML = `
     <div class="stack">
       <button class="back" id="back">‹ Extensions</button>
