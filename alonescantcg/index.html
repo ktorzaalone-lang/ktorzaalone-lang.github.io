@@ -941,7 +941,8 @@ async function renderSet(id){
   const grid = document.getElementById("grid"), hint = document.getElementById("hint");
   let io = null, current = [];
   let FRNM = {};
-  const frOf = id => { const c = byId[id]; const x = c && FRNM[numOf(c.localId)]; return x && typeof x.nm === "number" ? x : null; };
+  // premier prix FR NM ; on ignore une annonce farfelue (ex. une seule offre à 10 000 €) quand elle dépasse 6× la cote Cardmarket
+  const frOf = id => { const c = byId[id]; const x = c && FRNM[numOf(c.localId)]; if (!x || typeof x.nm !== "number") return null; const t = (priceCache[id] || {}).p; if (typeof t === "number" && t > 0 && x.nm > t * 6 && (x.offers || 0) <= 2) return null; if (x.nm > 5000) return null; return x; };
   // cocher une carte en gardant son premier prix FR NM pour la valeur de la collection
   const addOwn = (c, delta) => { addCard(c, set, delta); if (coll[c.id]){ const f = frOf(c.id); coll[c.id].fr = f ? f.nm : undefined; saveColl(); } };
   const shown = id => { const e = coll[id]; if (typeof myP[id] === "number") return myP[id]; const f = frOf(id); if (f) return f.nm; return e && e.price != null ? e.price : (priceCache[id] || {}).p; };
