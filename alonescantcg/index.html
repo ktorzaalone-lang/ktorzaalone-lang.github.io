@@ -561,7 +561,23 @@ async function priceFor(id, needRarity){
   return p;
 }
 // valeur retenue : ta cote FR NM si tu l'as notée, sinon la cote Cardmarket
-const valueOf = e => (typeof e.myPrice === "number" ? e.myPrice : e.price) || 0;
+const valueOf = e => (typeof e.myPrice === "number" ? e.myPrice : (typeof e.fr === "number" ? e.fr : e.price)) || 0;
+// Premier prix FR Near Mint, d'après les offres CardTrader (via le serveur AloneScanTCG sur Vercel)
+const PRICE_API = "https://cotescan-ktorzaalone-2968.vercel.app/api/prices";
+async function getFrNm(set){
+  const key = "cs_frnm:" + set.id, c = LS.get(key, null);
+  if (c && Date.now() - c.t < 6 * 3600e3) return c.d;
+  const en = await tryJSON("/sets/" + encodeURIComponent(set.id), 0, "en");
+  const ab = set.abbreviation && (set.abbreviation.official || set.abbreviation.localized) || "";
+  const q = new URLSearchParams({name: (en && en.name) || set.name, alt: set.name, code: ab});
+  const r = await fetch(PRICE_API + "?" + q, {credentials: "omit"});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const d = await r.json();
+  if (!d || !d.prices) throw new Error("réponse vide");
+  LS.set(key, {t: Date.now(), d});
+  return d;
+}
+const numOf = localId => { const m = String(localId || "").match(/^\s*0*(\d+)/); return m ? m[1] : String(localId || "").toLowerCase(); };
 // Mes prix : le prix que tu choisis pour une carte, possédée ou non (prioritaire sur l'estimation)
 const myP = LS.get("cs_myprice", {});
 for (const id in coll) if (typeof coll[id].myPrice === "number" && myP[id] == null) myP[id] = coll[id].myPrice;
@@ -824,9 +840,13 @@ async function renderSet(id){
   const byId = Object.fromEntries(cards.map(c => [c.id, c]));
   const grid = document.getElementById("grid"), hint = document.getElementById("hint");
   let io = null, current = [];
-  const shown = id => { const e = coll[id]; return typeof myP[id] === "number" ? myP[id] : (e && e.price != null ? e.price : (priceCache[id] || {}).p); };
-  // texte de prix sous la carte : « ≈ » quand il n'y a pas assez de ventes pour être sûr
-  const capText = id => { if (typeof myP[id] === "number") return eur(myP[id]); const c = priceCache[id] || {}; const v = shown(id); return v == null ? "—" : (c.r === false ? "≈ " + eur(v) : eur(v)); };
+  let FRNM = {};
+  const frOf = id => { const c = byId[id]; const x = c && FRNM[numOf(c.localId)]; return x && typeof x.nm === "number" ? x : null; };
+  // cocher une carte en gardant son premier prix FR NM pour la valeur de la collection
+  const addOwn = (c, delta) => { addCard(c, set, delta); if (coll[c.id]){ const f = frOf(c.id); coll[c.id].fr = f ? f.nm : undefined; saveColl(); } };
+  const shown = id => { const e = coll[id]; if (typeof myP[id] === "number") return myP[id]; const f = frOf(id); if (f) return f.nm; return e && e.price != null ? e.price : (priceCache[id] || {}).p; };
+  // texte de prix sous la carte : « FR » = premier prix français Near Mint ; « ≈ » = estimation peu fiable
+  const capText = id => { if (typeof myP[id] === "number") return eur(myP[id]); const f = frOf(id); if (f) return "FR " + eur(f.nm); const c = priceCache[id] || {}; const v = shown(id); return v == null ? "—" : (c.r === false ? "≈ " + eur(v) : eur(v)); };
   const refreshTile = el => {
     const e = coll[el.dataset.id];
     el.classList.toggle("owned", !!e);
@@ -889,7 +909,7 @@ async function renderSet(id){
     grid.querySelectorAll(".card").forEach(el => {
       refreshTile(el);
       el.querySelector(".slot").onclick = () => openViewer(+el.dataset.i);
-      el.querySelector(".own").onclick = () => { const c = byId[el.dataset.id]; addCard(c, set, coll[c.id] ? -coll[c.id].qty : 1); refreshTile(el); stats(); };
+      el.querySelector(".own").onclick = () => { const c = byId[el.dataset.id]; addOwn(c, coll[c.id] ? -coll[c.id].qty : 1); refreshTile(el); stats(); };
       el.querySelector("[data-p]").onclick = () => openPrice(el.dataset.id, byId[el.dataset.id].name, () => { refreshTile(el); stats(); });
     });
     io = new IntersectionObserver(es => {
@@ -921,7 +941,7 @@ async function renderSet(id){
             ${e ? `<div class="qtyctl"><button id="vm" aria-label="Retirer un exemplaire">−</button><span>${e.qty}</span><button id="vp" aria-label="Ajouter un exemplaire">+</button></div>` : ""}
             <button class="btn vprice" id="vpr">${capText(c.id)}</button>
           </div>
-          <div class="vrow"><button class="btn small" id="vfiche">Fiche et détail des prix</button></div>
+          <div class="vrow"><button class="btn small" id="vfiche">Fiche et détail des prix</button>${frOf(c.id) ? `<a class="btn small" target="_blank" rel="noopener" href="https://www.cardtrader.com/cards/${encodeURIComponent(frOf(c.id).bp)}">Voir les offres FR (${frOf(c.id).offers})</a>` : ""}</div>
         </div>
         <button class="vnav vprev" aria-label="Carte précédente">‹</button>
         <button class="vnav vnext" aria-label="Carte suivante">›</button>`;
@@ -929,10 +949,10 @@ async function renderSet(id){
       ov.querySelector(".vx").onclick = close;
       ov.querySelector(".vprev").onclick = () => move(-1);
       ov.querySelector(".vnext").onclick = () => move(1);
-      ov.querySelector("#vown").onclick = () => { addCard(c, set, coll[c.id] ? -coll[c.id].qty : 1); refresh(); };
+      ov.querySelector("#vown").onclick = () => { addOwn(c, coll[c.id] ? -coll[c.id].qty : 1); refresh(); };
       const vm = ov.querySelector("#vm"), vp = ov.querySelector("#vp");
-      if (vm) vm.onclick = () => { addCard(c, set, -1); refresh(); };
-      if (vp) vp.onclick = () => { addCard(c, set, 1); refresh(); };
+      if (vm) vm.onclick = () => { addOwn(c, -1); refresh(); };
+      if (vp) vp.onclick = () => { addOwn(c, 1); refresh(); };
       ov.querySelector("#vpr").onclick = () => openPrice(c.id, c.name, refresh);
       ov.querySelector("#vfiche").onclick = () => openSheet(c.id, set, refresh);
       if (!priceCache[c.id]) priceFor(c.id).then(() => { if (current[i] === c) ov.querySelector("#vpr").textContent = capText(c.id); }).catch(() => {});
@@ -951,6 +971,17 @@ async function renderSet(id){
   let qt = null;
   document.getElementById("cq").oninput = () => { clearTimeout(qt); qt = setTimeout(layout, 150); };
   layout(); stats();
+  // premiers prix FR NM : on les ajoute dès qu'ils arrivent
+  getFrNm(set).then(d => {
+    FRNM = d.prices || {};
+    let changed = false;
+    for (const c of cards){ const f = frOf(c.id); if (coll[c.id]){ const v = f ? f.nm : undefined; if (coll[c.id].fr !== v){ coll[c.id].fr = v; changed = true; } } }
+    if (changed) saveColl();
+    grid.querySelectorAll(".card").forEach(el => { el.querySelector("[data-p]").textContent = capText(el.dataset.id); });
+    stats();
+    const n = Object.values(FRNM).filter(x => typeof x.nm === "number").length;
+    hint.textContent = n ? `Prix « FR » = premier prix français Near Mint en vente sur CardTrader (${n} cartes trouvées). Touche une carte pour la voir en grand.` : "Pas d'offre française Near Mint trouvée sur CardTrader pour cette extension : prix estimés.";
+  }).catch(() => {});
 }
 
 
