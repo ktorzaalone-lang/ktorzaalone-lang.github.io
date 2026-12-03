@@ -148,6 +148,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
+const APP_VER='6.1';
 
 // =====================================================================  données
 function parse(src){
@@ -526,7 +527,7 @@ menu(){return`<div class="wrap"><div style="height:38vh"></div>
   <button data-a="newM">Nouvelle carrière manager</button>
   <button class="ghost" data-a="go" data-v="help">Comment jouer</button>
   <div class="row"><button class="ghost" data-a="snd">${AU.on?'🔊 Son activé':'🔇 Son coupé'}</button></div>
-  <p class="small dim" style="text-align:center">${cloudLine()}</p></div></div>`},
+  <p class="small dim" style="text-align:center">${cloudLine()}</p><p class="small" style="text-align:center;color:var(--gold);font-weight:700">Version ${APP_VER} · arcade 5 contre 5 en temps réel</p></div></div>`},
 help(){return`<div class="wrap">${top('Comment jouer','menu')}<div class="card stack">
   <h3>Les matchs</h3><p>Du 5 contre 5 en temps réel sur un petit terrain avec bandes : le ballon rebondit, ça ne s'arrête jamais. Un match dure 3 minutes.</p>
   <h3>Commandes</h3><p><b>Joystick</b> (pouce gauche, n'importe où à gauche) : déplace ton joueur. <b>SPRINT</b> : cours plus vite tant que ta jauge tient.</p>
@@ -2289,6 +2290,9 @@ function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(loopFn===actionTick||loopFn===arcLoop){PERF.t+=dt;PERF.n++;if(PERF.n>=90){const avg=PERF.t/PERF.n;PERF.t=PERF.n=0;if(avg>.027&&DPRMAX>1){DPRMAX=Math.max(1,DPRMAX-.3);resize()}}}if(loopFn)try{loopFn(dt)}catch(err){console.error(err)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 load();render();setTimeout(cloudInit,50);
+// mise à jour automatique : si une version plus récente est en ligne, on recharge
+if(/^https?:/.test(location.protocol))fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j&&j.v&&j.v!==APP_VER){let n=0;try{n=+sessionStorage.getItem('fc_upd')||0}catch(e){}if(n<2){try{sessionStorage.setItem('fc_upd',n+1)}catch(e){}toast('Mise à jour du jeu…');
+  Promise.resolve(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.update()))):0).then(()=>caches&&caches.keys?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).finally(()=>location.replace(location.pathname+'?v='+j.v))}}}).catch(()=>{});
 {const q=new URLSearchParams(location.search).get('duel');if(q)openDuel(q)}
 // debug/tests
 window.__FC={netHandle:(...a)=>netHandle(...a),get GM(){return GM},arcStep:(d)=>arcStep(d),INP,get NET(){return NET},set NET(v){NET=v},netMatch:(...a)=>netMatch(...a),netSnap:()=>netSnap(),netApply:(...a)=>netApply(...a),setPiece:(...a)=>setPiece(...a),defSetPiece:(...a)=>defSetPiece(...a),CAMP_L,openDefense,startMatch,CAMP,proj:(x,z)=>proj(x,0,z),sk:()=>sk(),maxLen,trimPath,crossing,get K(){return K},set K(v){K=v},go,act,get AC(){return AC},launch,evaluate,smooth,genAction,openAction,get S(){return S}};
