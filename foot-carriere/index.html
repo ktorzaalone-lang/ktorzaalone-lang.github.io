@@ -179,7 +179,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='8.0';
+const APP_VER='8.1';
 
 // =====================================================================  données
 function parse(src){
@@ -562,7 +562,7 @@ menu(){return`<div class="wrap"><div style="height:38vh"></div>
 help(){return`<div class="wrap">${top('Comment jouer','menu')}<div class="card stack">
   <h3>Les matchs</h3><p>En temps réel, en <b>11 contre 11</b> sur un vrai terrain (touches, corners, sorties de but, coups francs) ou en <b>5 contre 5</b> sur petit terrain avec bandes. Choisis le format dans le menu.</p>
   <h3>Commandes</h3><p><b>Joystick</b> (pouce gauche) : bouger. <b>SPRINT</b> : accélérer (le ballon part devant ton pied, attention à ne pas le perdre).</p>
-  <p><b>PASSE</b> : passe vers le joystick (maintenir = lob). Sans ballon : <b>CHANGER</b> de joueur.</p>
+  <p><b>PASSE</b> : en mode <b>passes auto</b> (par défaut), le ballon part tout seul vers le meilleur coéquipier démarqué ; pousse le joystick vers un côté pour choisir la zone. Maintenir = passe en l'air. Sans ballon : <b>CHANGER</b> de joueur.</p>
   <p><b>TIR</b> : maintenir pour la puissance. Sans ballon : <b>TACLE</b> (de près = tacle debout, de loin = tacle glissé ; par derrière = faute !). Quand le ballon arrive en l'air : <b>REPRISE</b> → tête, volée ou <b>retourné</b> selon la hauteur.</p>
   <p><b>CENTRE</b> : ballon aérien vers la surface. <b>DRIBBLE</b> : geste technique (roulette, crochet, petit pont…) pour éliminer un défenseur.</p>
   <p><b>Sur ordinateur :</b> flèches/ZQSD bouger, <b>Espace</b> passe, <b>C</b> tir/tacle/reprise, <b>X</b> centre, <b>V</b> dribble, <b>Maj</b> sprint, <b>Échap</b> pause.</p>
@@ -1815,6 +1815,7 @@ menu(){const C=KC||K;return`<div class="wrap"><div style="height:2vh"></div>
   <div class="row"><button class="mode" data-a="go" data-v="wc"><b>🏆 Coupe du Monde</b><span>16 sélections</span></button><button class="mode" data-a="go" data-v="pens"><b>🥅 Penaltys</b><span>duel rapide</span></button></div>
   <button class="mode online" data-a="go" data-v="online"><b>🌐 En ligne</b><span>défi du jour · défie un pote · 1 contre 1</span></button>
   <div class="dim small">Commandes</div><div class="row"><button class="chip ${isDesk()?'':'sel'}" data-a="devSet" data-v="mob">📱 Mobile</button><button class="chip ${isDesk()?'sel':''}" data-a="devSet" data-v="pc">💻 Ordinateur</button></div>
+  <div class="dim small">Passes</div><div class="row"><button class="chip ${passAuto()?'sel':''}" data-a="passSet" data-v="auto">Auto (conseillé)</button><button class="chip ${passAuto()?'':'sel'}" data-a="passSet" data-v="manu">Manuelles</button></div>
   <div class="dim small">Format des matchs</div><div class="row">${[['11','11 contre 11'],['5','5 contre 5']].map(([f,l])=>`<button class="chip ${fmtPref()===f?'sel':''}" data-a="fmtSet" data-v="${f}">${l}</button>`).join('')}</div>
   <div class="dim small">Vitesse du jeu</div><div class="row">${SPEEDS.map((x,i)=>`<button class="chip ${spdIdx()===i?'sel':''}" data-a="spd" data-v="${i}">${x[0]}</button>`).join('')}</div>
   <div class="row"><button class="ghost" data-a="go" data-v="help">Comment jouer</button><button class="ghost" data-a="snd">${AU.on?'🔊 Son':'🔇 Muet'}</button></div>
@@ -1976,6 +1977,7 @@ Object.assign(ACT,{
   devSet(v){try{localStorage.setItem('fc_dev',v)}catch(e){}go('menu')},
   qlv(v){S.qlv=+v;try{localStorage.setItem('fc_lvl',v)}catch(e){}render()},
   qdur(v){S.qdur=+v;render()},
+  passSet(v){try{localStorage.setItem('fc_pass',v)}catch(e){}keepScroll()},
   fmtSet(v){try{localStorage.setItem('fc_fmt',v)}catch(e){}keepScroll()},
   qgo(){const me=clubByShort(S.qme||'OM'),op=clubByShort(S.qop||'PSG');if(me===op){toast('Choisis deux équipes différentes');return}const lv=S.qlv!=null?S.qlv:lvlPref(),dur=S.qdur||180;
     leaveTemp();enterTemp(tempCareer('quick',me,{lvl:lv}));const keep={qme:me.short,qop:op.short,qlv:lv,qdur:dur};
@@ -1995,6 +1997,7 @@ const ARC_F=[{r:'G',x:-18.9,z:0},{r:'D',x:-10.5,z:0},{r:'M',x:-4.5,z:-6.5},{r:'M
 let GM=null,NET=null;
 const r2=v=>Math.round(v*100)/100;
 const fwd=p=>({x:Math.sin(p.face),z:-Math.cos(p.face)});
+const passAuto=()=>{try{return localStorage.getItem('fc_pass')!=='manu'}catch(e){return true}};
 const fmtPref=()=>{try{return localStorage.getItem('fc_fmt')||'11'}catch(e){return'11'}};
 function pickFive(xi,noMe){
   const pool=noMe?xi.filter(x=>!x.me):xi.slice(),used=new Set();
@@ -2006,8 +2009,8 @@ function pickFive(xi,noMe){
 function pickXI(club,xi,noMe){if(!noMe)return xi.slice();const out=xi.slice(),k=out.findIndex(p=>p.me);if(k<0)return out;
   const pos=out[k].p,sub=club.players.filter(p=>!out.includes(p)).sort((a,b)=>(b.p===pos)-(a.p===pos)||b.r-a.r)[0];if(sub)out[k]=sub;return out}
 function arcSk(p){
-  if(p.me&&K&&K.me){const[t,pa,d]=K.me.st,f=(K.me.en!=null&&K.me.en<45)?.93:1;return{spd:(6.1+(d-60)*.04)*f,shot:clamp((t-40)/55,.15,1),pass:clamp((pa-40)/55,.15,1),tack:clamp((d-40)/55,.15,1),drib:clamp((d-40)/55,.15,1),gk:.5}}
-  const r=p.r||70;const q=clamp((r-45)/50,.15,1);return{spd:5.8+(r-60)*.045,shot:q,pass:q,tack:q,drib:q,gk:clamp((r-50)/45,.2,1)}}
+  if(p.me&&K&&K.me){const[t,pa,d]=K.me.st,f=(K.me.en!=null&&K.me.en<45)?.93:1;return{spd:(5.5+(d-60)*.035)*f,shot:clamp((t-40)/55,.15,1),pass:clamp((pa-40)/55,.15,1),tack:clamp((d-40)/55,.15,1),drib:clamp((d-40)/55,.15,1),gk:.5}}
+  const r=p.r||70;const q=clamp((r-45)/50,.15,1);return{spd:5.1+(r-60)*.038,shot:q,pass:q,tack:q,drib:q,gk:clamp((r-50)/45,.2,1)}}
 function teamBase(D,f){if(D.n===5)return ARC_F.map(a=>({r:a.r,x:a.x,z:a.z}));
   return slotsOf(f||[4,4,2]).map(sl=>({r:sl.p,x:lerp(-D.L+1.6,D.L*.05,(92-sl.y)/76),z:(sl.x-50)/50*D.HW*.92}))}
 function arcTeam(idx,club,xi,kit,dir,f){const D=GM.D,base=teamBase(D,f);
@@ -2065,6 +2068,16 @@ function arcPass(p,dx,dz,lob){const t=GM.teams[p.t],D=GM.D;const L=Math.hypot(dx
   if(lob||d>32){const T=clamp(d/14,.55,2.2),sp=d/T;arcRelease(p,Math.cos(ang)*sp,4.9*T,Math.sin(ang)*sp)}
   else{const sp=clamp(8.5+d*.8,10,26);arcRelease(p,Math.cos(ang)*sp,0,Math.sin(ang)*sp)}
   GM.ball.recv=m;m.passFrom=p;if(t.human&&t.lock==null&&!m.gk)t.ctrl=m.i}
+// passe automatique : on choisit le meilleur coéquipier (démarqué, vers l'avant, dans la direction indiquée) et la passe est parfaite
+function arcAutoPass(p,dx,dz,lobHold){const t=GM.teams[p.t],D=GM.D,big=D.n===11,d=t.dir,opp=GM.teams[1-t.idx];const L=Math.hypot(dx,dz),hasDir=L>.3,dir=hasDir?{x:dx/L,z:dz/L}:null;
+  let best=null;t.ply.forEach(m=>{if(m===p||m.stun>0)return;const vx=m.x-p.x,vz=m.z-p.z,q=Math.hypot(vx,vz)||1;if(q<3||q>(big?48:28))return;
+    let open=9,ms=9;opp.ply.forEach(o=>{open=Math.min(open,segDist(o,p,m));ms=Math.min(ms,Math.hypot(o.x-m.x,o.z-m.z))});
+    const align=hasDir?(vx*dir.x+vz*dir.z)/q:0;let sc=Math.min(open,4)*1.2+Math.min(ms,5)*.5+vx*d*.06-q*.03+align*3-(m.gk?3:0);if(hasDir&&align<-.1)sc-=6;
+    if(!best||sc>best.sc)best={m,sc,open,q}});
+  GM.stats.passes[p.t]++;if(!best){const f=dir||fwd(p);arcRelease(p,f.x*14,0,f.z*14);return}
+  const m=best.m,lob=lobHold||best.open<1.3||best.q>32,tf=best.q/(lob?14:18);const tx=clamp(m.x+m.vx*tf,-D.L+.5,D.L-.5),tz=clamp(m.z+m.vz*tf,-D.HW+.4,D.HW-.4);const dd=Math.hypot(tx-p.x,tz-p.z)||1,ang=Math.atan2(tz-p.z,tx-p.x);
+  if(lob){const T=clamp(dd/14,.6,2.2),sp=dd/T;arcRelease(p,Math.cos(ang)*sp,4.9*T,Math.sin(ang)*sp)}else{const sp=clamp(8.5+dd*.75,10,24);arcRelease(p,Math.cos(ang)*sp,0,Math.sin(ang)*sp)}
+  GM.ball.recv=m;m.passFrom=p;if(t.human&&t.lock==null&&!m.gk)t.ctrl=m.i}
 // centre : ballon en l'air vers la surface, pour une tête, une volée ou un retourné
 function arcCross(p){const t=GM.teams[p.t],D=GM.D,d=t.dir,gx=D.L*d,deep=D.n===5?9:20;
   let best=null;t.ply.forEach(m=>{if(m===p||m.gk)return;const inBox=(m.x*d)>D.L-deep&&Math.abs(m.z)<D.boxZ+2;if(!inBox)return;const sc=-Math.hypot(gx-m.x,m.z)-Math.abs(m.z)*.3;if(!best||sc>best.sc)best={m,sc}});
@@ -2075,7 +2088,7 @@ function arcCross(p){const t=GM.teams[p.t],D=GM.D,d=t.dir,gx=D.L*d,deep=D.n===5?
   if(m){GM.ball.recv=m;m.passFrom=p;if(t.human&&t.lock==null)t.ctrl=m.i}
   if(t.human)arcBan('CENTRE !','','#9cc3ff')}
 function arcShoot(p,power,aim){const t=GM.teams[p.t],D=GM.D,gx=D.L*t.dir;const sk=p.sk.shot;const d=Math.hypot(gx-p.x,p.z);
-  const spread=(.2+(1-sk)*1+power*power*.6+d*.028)*(D.n===5?1:1.35);const tz=clamp(aim,-1,1)*D.GW*.82+(R.f()-.5)*2*spread;
+  const spread=(.2+(1-sk)*1+power*power*.6+d*.028)*(D.n===5?1:1.35)*(p.assist?.7:1);const tz=clamp(aim,-1,1)*D.GW*.82+(R.f()-.5)*2*spread;
   const sp=13+power*16+sk*4,dx=gx-p.x,dz=tz-p.z,dl=Math.hypot(dx,dz)||1,T=dl/sp;
   const h=clamp(.1+power*(D.GH*.72)+(R.f()-.5)*(.35+power*.9),0,D.GH*1.5);const vy=h<.45?0:Math.min(16,(h+4.9*T*T)/T);
   arcRelease(p,dx/dl*sp,vy,dz/dl*sp);GM.stats.shots[p.t]++;arcPredict(p.t)}
@@ -2187,12 +2200,12 @@ function arcStep(dt){const B=GM.ball,D=GM.D;
       if(c&&c.p!==cur&&c.d+3.2<Math.hypot(cur.x-B.x,cur.z-B.z)&&t.swT>.55){t.ctrl=c.p.i;t.swT=0}}}
     if(inp&&inp.ev.length){const p=t.ply[t.ctrl];for(const e of inp.ev){if(!play&&e.k!=='passUp')continue;
         const lockedTaker=GM.koLock!=null&&p===GM.kicker;
-        if(e.k==='passUp'){if(B.owner===p&&GM.phase!=='goal'){if(!play)continue;arcPass(p,inp.jx,inp.jz,e.hold>.28)}else if(t.lock==null){arcSwitch(t);t.swT=0}else if(B.owner&&B.owner.t===t.idx&&B.owner!==p&&play){const o=B.owner;arcPass(o,p.x-o.x,p.z-o.z,Math.hypot(p.x-o.x,p.z-o.z)>16)}}
+        if(e.k==='passUp'){if(B.owner===p&&GM.phase!=='goal'){if(!play)continue;if(passAuto())arcAutoPass(p,inp.jx,inp.jz,e.hold>.35);else arcPass(p,inp.jx,inp.jz,e.hold>.28)}else if(t.lock==null){arcSwitch(t);t.swT=0}else if(B.owner&&B.owner.t===t.idx&&B.owner!==p&&play){const o=B.owner;arcPass(o,p.x-o.x,p.z-o.z,Math.hypot(p.x-o.x,p.z-o.z)>16)}}
         else if(e.k==='cross'){if(B.owner===p)arcCross(p)}
         else if(e.k==='skill'){if(B.owner===p&&!lockedTaker)arcSkill(p,inp)}
         else if(e.k==='glitch'){if(t.human==='local'&&!NET)arcGlitch(p)}
         else if(e.k==='shootDown'){if(B.owner!==p){const air=!B.owner&&(B.y>.3||B.vy>0)&&(B.recv===p||B.cross||Math.hypot(B.x-p.x,B.z-p.z)<9);if(air)p.aerialWant=3;else arcTackle(p)}}
-        else if(e.k==='shootUp'){if(B.owner===p&&GM.koLock==null){const gk=D.n===11?(Math.abs(inp.jz)<.2?-(Math.sign(p.z)||1)*.6:inp.jz):(Math.abs(inp.jz)<.2?-(Math.sign(p.z)||1)*.6:inp.jz);arcShoot(p,e.p,gk)}}}
+        else if(e.k==='shootUp'){if(B.owner===p&&GM.koLock==null){const kp=GM.teams[1-t.idx].ply[0];const gk=Math.abs(inp.jz)<.2?(kp.z>0?-.72:.72):inp.jz;p.assist=1;arcShoot(p,e.p,gk);p.assist=0}}}
       inp.ev.length=0}
     for(const p of t.ply){
       p.kickCD-=dt;p.tackleCD-=dt;p.skillCD-=dt;if(p.skillT>0)p.skillT-=dt;entAnim(p,dt);if(p.kick){p.kick+=dt*3.4;if(p.kick>1)p.kick=0}
@@ -2205,19 +2218,20 @@ function arcStep(dt){const B=GM.ball,D=GM.D;
       else if(p.stun>0){p.stun-=dt}
       else if(p.gk&&p.diveT!=null){p.diveT-=dt;if(p.diveT<=0&&!p.dive){p.dive=.001;const s=Math.sin(p.face);p.diveDir=Math.sign((p.diveTo-p.z)*s)||1}}
       else if(GM.koLock!=null&&p===GM.kicker&&B.owner===p){}
+      else if(inp&&p.i===t.ctrl&&B.recv===p&&!B.cross&&!B.owner&&Math.hypot(inp.jx,inp.jz)<.2){const dx=B.x+B.vx*.3-p.x,dz=B.z+B.vz*.3-p.z,l=Math.hypot(dx,dz);des=l>.3?{x:dx/l,z:dz/l,s:p.sk.spd*1.1}:des}
       else if(inp&&p.i===t.ctrl&&B.recv===p&&B.cross&&!B.owner&&Math.hypot(inp.jx,inp.jz)<.2){const T=Math.max(0,(B.vy+Math.sqrt(Math.max(0,B.vy*B.vy+19.6*(B.y-1.6))))/9.8),dx=B.x+B.vx*T-p.x,dz=B.z+B.vz*T-p.z,l=Math.hypot(dx,dz);des=l>.3?{x:dx/l,z:dz/l,s:p.sk.spd*clamp(l/2,.3,1)}:des}
-      else if(inp&&p.i===t.ctrl){const m=Math.min(1,Math.hypot(inp.jx,inp.jz));const spr=inp.sp&&p.stam>.05;des={x:m?inp.jx/m:0,z:m?inp.jz/m:0,s:p.sk.spd*(spr?1.33:1)*m};if(spr&&m>.2)p.stam=Math.max(0,p.stam-dt*.24);
+      else if(inp&&p.i===t.ctrl){const m=Math.min(1,Math.hypot(inp.jx,inp.jz));const spr=inp.sp&&p.stam>.05;des={x:m?inp.jx/m:0,z:m?inp.jz/m:0,s:p.sk.spd*(spr?1.5:1)*m};if(spr&&m>.2)p.stam=Math.max(0,p.stam-dt*.24);
         // conduite de balle : au sprint, le ballon part devant le pied (on ne le colle plus au joueur)
         if(spr&&m>.5&&B.owner===p&&GM.koLock==null){p.touchT=(p.touchT||0)-dt;if(p.touchT<=0){p.touchT=.48;const sp=Math.hypot(p.vx,p.vz),f=fwd(p);B.owner=null;B.last=p;B.vx=f.x*(sp+3);B.vz=f.z*(sp+3);B.vy=0;p.kickCD=.2;p.kick=.3}}}
       else des=arcAI(t,p,dt);
       if(p.dive){p.dive=Math.min(1,p.dive+dt*3.2);p.z+=clamp(p.diveTo-p.z,-dt*6,dt*6);p.diveHold=(p.diveHold||0)+dt}
       p.stam=Math.min(1,p.stam+dt*.1);
-      const own=B.owner===p,acc=p.stun>0?1.6:p.gk?10:9,cap=own?.93:1;
+      const own=B.owner===p,acc=p.stun>0?1.6:p.gk?7:4.6,cap=own?.9:1;
       p.vx+=(des.x*des.s*cap-p.vx)*Math.min(1,acc*dt);p.vz+=(des.z*des.s*cap-p.vz)*Math.min(1,acc*dt);
       if(GM.phase!=='play')p.vx=p.vz=0;
       p.x=clamp(p.x+p.vx*dt,-D.L-.4,D.L+.4);p.z=clamp(p.z+p.vz*dt,-D.HW-.4,D.HW+.4);
-      const sp=Math.hypot(p.vx,p.vz);if(sp>.35&&!p.dive&&!p.bike&&!p.roul)p.face=angLerp(p.face,Math.atan2(p.vx,-p.vz),Math.min(1,dt*12));
-      p.spd=clamp(sp/7,0,1.3);p.phase+=dt*(sp>.3?6+8*p.spd:1.5)}}
+      const sp=Math.hypot(p.vx,p.vz);if(sp>.35&&!p.dive&&!p.bike&&!p.roul)p.face=angLerp(p.face,Math.atan2(p.vx,-p.vz),Math.min(1,dt*7));
+      p.spd=clamp(sp/6.5,0,1.35);p.phase+=dt*(sp>.3?4.5+7*p.spd:1.5)}}
   const all=GM.teams[0].ply.concat(GM.teams[1].ply);
   for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dz=b.z-a.z,d=dx*dx+dz*dz;if(d<.49&&d>1e-6){const q=Math.sqrt(d),k=(.7-q)/2/q;a.x-=dx*k;a.z-=dz*k;b.x+=dx*k;b.z+=dz*k}}
   for(const f of GM.fx){f.t+=dt;f.x+=f.vx*dt;f.z+=f.vz*dt;f.y+=f.vy*dt;f.vy-=6*dt}GM.fx=GM.fx.filter(f=>f.t<.6);
@@ -2294,7 +2308,7 @@ function arcHud(){
   document.getElementById('apause').onclick=()=>arcPause(true);
   arcBind()}
 const KEYS={};
-const SPEEDS=[['Lente',.62],['Normale',.78],['Rapide',1]];
+const SPEEDS=[['Lente',.75],['Normale',.9],['Rapide',1.05]];
 function spdIdx(){try{const v=localStorage.getItem('fc_spd');return v==null?1:+v}catch(e){return 1}}
 const KB={x:0,z:0,on:false};
 function arcKey(e){if(!GM)return;const dn=e.type==='keydown',c=e.code;if(e.target&&e.target.tagName==='INPUT')return;
@@ -2312,8 +2326,8 @@ function arcKey(e){if(!GM)return;const dn=e.type==='keydown',c=e.code;if(e.targe
 function arcBind(){if(ARC_BOUND)return;ARC_BOUND=true;addEventListener('keydown',arcKey);addEventListener('keyup',arcKey)}
 function arcUnbind(){ARC_BOUND=false;removeEventListener('keydown',arcKey);removeEventListener('keyup',arcKey);Object.assign(INP,{jx:0,jz:0,sp:false,shoot:false,ev:[],taps:[]});for(const k in KEYS)KEYS[k]=false;KB.x=KB.z=0;KB.on=false}
 function arcPause(on){if(NET){toast('Pas de pause en ligne');return}GM.paused=on;const z=document.getElementById('apz');if(!z)return;
-  z.style.display=on?'flex':'none';z.innerHTML=on?`<h2>PAUSE</h2><div class="dim small">Vitesse du jeu</div><div class="row" style="width:300px">${SPEEDS.map((x,i)=>`<button class="chip ${spdIdx()===i?'sel':''}" data-sp="${i}">${x[0]}</button>`).join('')}</div><button class="hot" id="aRes">Reprendre</button><button class="ghost" id="aQuit">${K&&K.temp?'Quitter':'Abandonner (défaite 0-3)'}</button>`:'';
-  if(on){z.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('fc_spd',b.dataset.sp)}catch(e){}arcPause(true)});document.getElementById('aRes').onclick=()=>arcPause(false);document.getElementById('aQuit').onclick=()=>{const g=GM;g.done=true;loopFn=null;arcUnbind();hideScene();
+  z.style.display=on?'flex':'none';z.innerHTML=on?`<h2>PAUSE</h2><div class="dim small">Vitesse du jeu</div><div class="row" style="width:300px">${SPEEDS.map((x,i)=>`<button class="chip ${spdIdx()===i?'sel':''}" data-sp="${i}">${x[0]}</button>`).join('')}</div><div class="dim small">Passes</div><div class="row" style="width:300px"><button class="chip ${passAuto()?'sel':''}" data-ps="auto">Auto</button><button class="chip ${passAuto()?'':'sel'}" data-ps="manu">Manuelles</button></div><button class="hot" id="aRes">Reprendre</button><button class="ghost" id="aQuit">${K&&K.temp?'Quitter':'Abandonner (défaite 0-3)'}</button>`:'';
+  if(on){z.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('fc_pass',b.dataset.ps)}catch(e){}arcPause(true)});z.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('fc_spd',b.dataset.sp)}catch(e){}arcPause(true)});document.getElementById('aRes').onclick=()=>arcPause(false);document.getElementById('aQuit').onclick=()=>{const g=GM;g.done=true;loopFn=null;arcUnbind();hideScene();
     if(K&&K.temp){ACT.quitTemp()}else{g.teams[0].score=0;g.teams[1].score=3;g.ev=[];g.o.onEnd&&g.o.onEnd(arcResult(g))}}}}
 
 // ---- décors : mini-stade (5 contre 5) et grand stade (11 contre 11)
