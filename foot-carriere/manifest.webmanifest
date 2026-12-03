@@ -1,0 +1,19 @@
+{
+  "name": "Foot Carrière",
+  "short_name": "Foot Carrière",
+  "description": "Jeu de foot : carrière joueur et manager, actions à tracer au doigt, Ligue des Champions.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0b1a12",
+  "theme_color": "#0b1a12",
+  "categories": ["games", "sports"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
