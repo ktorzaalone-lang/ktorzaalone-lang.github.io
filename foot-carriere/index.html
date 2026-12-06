@@ -183,7 +183,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='9.2';
+const APP_VER='9.3';
 
 // =====================================================================  données
 function parse(src){
@@ -2155,7 +2155,7 @@ function arcNew(o){namesReset();
   if(o.lockA!=null)GM.teams[0].lock=o.lockA;
   if(o.sc){GM.teams[0].score=o.sc[0];GM.teams[1].score=o.sc[1]}
   arcKickoff(0);return GM}
-function arcKickoff(k){const B=GM.ball,D=GM.D;GM.rpDone=false;GM.hist=[];GM.phase='kickoff';GM.phT=0;GM.kick=k;GM.N=null;GM.trail=[];GM.auto=null;GM.koLock=k;GM.koT=0;GM.rs=null;B.glitch=false;
+function arcKickoff(k){const B=GM.ball,D=GM.D;GM.rpDone=false;GM.sp=null;GM.spHold=0;GM.hist=[];GM.phase='kickoff';GM.phT=0;GM.kick=k;GM.N=null;GM.trail=[];GM.auto=null;GM.koLock=k;GM.koT=0;GM.rs=null;B.glitch=false;
   GM.teams.forEach(t=>{const kick=t.idx===k,n=t.ply.length;t.ply.forEach((p,i)=>{let x=Math.min(p.bx,-1.2),z=p.bz;
       if(!kick&&Math.hypot(x,z)<(D.n===5?3.4:9.6)){const s=(D.n===5?3.6:9.8)/(Math.hypot(x,z)||1);x*=s;z*=s;if(x>-1)x=-1.5}
       if(kick&&i===n-1){x=-.35;z=0}if(kick&&i===n-2){x=-1.5;z=2.4}
@@ -2178,6 +2178,7 @@ function arcRestart(kind,ti,x,z){GM.auto=null;const B=GM.ball,D=GM.D,t=GM.teams[
   Object.assign(B,{vx:0,vy:0,vz:0,y:0,shot:null,recv:null,glitch:false});B.owner=taker;B.last=taker;arcBall(0);
   GM.phase='restart';GM.phT=0;GM.rs={kind,ti};GM.koLock=ti;GM.koT=0;GM.kicker=taker;GM.kick=ti;
   if(t.human&&t.lock==null&&!taker.gk)t.ctrl=taker.i;
+  GM.spHold=0;spPlan(kind,ti);
   arcBan({touche:'TOUCHE',corner:'CORNER',sortie:'SORTIE DE BUT',faute:'COUP FRANC'}[kind],t.club.name,'#ffffff')}
 
 // ---- gestes
@@ -2241,7 +2242,7 @@ function arcAutoPass(p,dx,dz,lobHold){const t=GM.teams[p.t],D=GM.D,big=D.n===11,
   GM.ball.recv=m;m.passFrom=p;if(t.human&&t.lock==null&&!m.gk)t.ctrl=m.i}
 // centre : ballon en l'air vers la surface, pour une tête, une volée ou un retourné
 function arcCross(p){const t=GM.teams[p.t],D=GM.D,d=t.dir,gx=D.L*d,deep=D.n===5?9:20;
-  let best=null;t.ply.forEach(m=>{if(m===p||m.gk)return;const inBox=(m.x*d)>D.L-deep&&Math.abs(m.z)<D.boxZ+2;if(!inBox)return;const sc=-Math.hypot(gx-m.x,m.z)-Math.abs(m.z)*.3;if(!best||sc>best.sc)best={m,sc}});
+  let best=null;const corner=GM.rs&&GM.rs.kind==='corner'&&GM.kicker===p;t.ply.forEach(m=>{if(m===p||m.gk)return;const inBox=(m.x*d)>D.L-deep&&Math.abs(m.z)<D.boxZ+2;if(!inBox)return;const sc=-Math.hypot(gx-m.x,m.z)-Math.abs(m.z)*.3+(corner?R.f()*9:0);if(!best||sc>best.sc)best={m,sc}});
   let tx,tz,m=best&&best.m;if(m){tx=m.x;tz=m.z}else{tx=d*(D.L-(D.n===5?5:11));tz=0}
   const dist0=Math.hypot(tx-p.x,tz-p.z),T=clamp(dist0/17,.8,1.7);if(m){tx=clamp(m.x+m.vx*T,-D.L+1,D.L-1);tz=clamp(m.z+m.vz*T,-D.HW+1,D.HW-1)}
   const dd=Math.hypot(tx-p.x,tz-p.z)||1,ang=Math.atan2(tz-p.z,tx-p.x)+(1-p.sk.pass)*.08*(R.f()-.5),sp=dd/T,rr=R.f(),h=rr<.42?1.95+R.f()*.35:rr<.78?1.3+R.f()*.4:.8+R.f()*.35;
@@ -2357,6 +2358,40 @@ function arcCarry(t,p,dt){const D=GM.D,big=D.n===11,d=t.dir,gx=D.L*d,opp=GM.team
   let vx=gx-d*2-p.x,vz=-p.z*.5;const l=Math.hypot(vx,vz)||1;vx/=l;vz/=l;const AV=big?5:4;
   opp.ply.forEach(o=>{const dx=p.x-o.x,dz=p.z-o.z,q=Math.hypot(dx,dz);if(q<AV&&q>.01){const w=(AV-q)/AV*1.4;vx+=dx/q*w*.35;vz+=dz/q*w}});
   const l2=Math.hypot(vx,vz)||1;return{x:vx/l2,z:vz/l2,s:p.sk.spd*.92*aiF}}
+// ---- PHASES ARRÊTÉES : placement réaliste (corners, coups francs, touches, sorties de but)
+function spPlan(kind,ti){const D=GM.D,big=D.n===11,at=GM.teams[ti],df=GM.teams[1-ti],d=at.dir,gx=d*D.L,B=GM.ball,k=GM.kicker,L=D.L,P=new Map();
+  const W=(a,z)=>({x:clamp(a*d,-L+.6,L-.6),z:clamp(z,-D.HW+.8,D.HW-.8)});
+  const pri=p=>p.role==='A'?0:p.role==='M'?1:Math.abs(p.bz)<D.HW*.35?2:3;
+  const outA=at.ply.filter(p=>!p.gk&&p!==k).sort((a,b)=>pri(a)-pri(b));
+  const ds=df.ply.filter(p=>!p.gk).sort((a,b)=>(a.role==='D'?0:a.role==='M'?1:2)-(b.role==='D'?0:b.role==='M'?1:2));
+  let tele=false;
+  if(kind==='corner'){const sz=Math.sign(B.z)||1;tele=true;
+    const spots=big?[[L-5.5,sz*2.2],[L-6.5,-sz*3.5],[L-11,0],[L-8.5,-sz*.5],[L-15,sz*5],[L-17.5,-sz*6.5],[L-7,sz*(D.HW-8)]]:[[L-2.6,sz*1.4],[L-3.6,-sz*2.2],[L-6.5,0]];
+    outA.forEach((p,i)=>P.set(p,i<spots.length?W(spots[i][0],spots[i][1]):W(big?-2-(i-spots.length)*4:-4,(i%2?1:-1)*(big?9:4))));
+    const box=outA.slice(0,big?6:3);let j=0;P.set(df.ply[0],{x:gx-d*.55,z:sz*.5});
+    if(big&&ds[j])P.set(ds[j++],W(L-1,sz*(D.GW-.5)));
+    box.forEach(a=>{if(ds[j])P.set(ds[j++],{mark:a})});
+    if(ds[j])P.set(ds[j++],W(L-(big?19:8),-sz*2));
+    for(let n=0;ds[j];n++)P.set(ds[j++],W(big?-3:-2,(n%2?1:-1)*(big?7:3)))}
+  else if(kind==='faute'){const dg=Math.hypot(gx-B.x,B.z);
+    if(dg<(big?32:13)){tele=true;const ux=(gx-B.x)/dg,uz=-B.z/dg,n=big?(dg<23?4:3):2,wd=big?9.15:4;
+      const near=ds.slice().sort((a,b)=>Math.hypot(a.x-B.x,a.z-B.z)-Math.hypot(b.x-B.x,b.z-B.z));const wall=near.slice(0,n);
+      wall.forEach((p,i)=>{const off=(i-(n-1)/2)*.62;P.set(p,{x:B.x+ux*wd-uz*off,z:B.z+uz*wd+ux*off,wall:1})});
+      const sp=big?[[L-8,-4],[L-9.5,3.5],[L-12,0],[L-7,7],[L-17,-6]]:[[L-3.5,-2],[L-4.5,2]];const boxA=outA.slice(0,sp.length);boxA.forEach((p,i)=>P.set(p,W(sp[i][0],sp[i][1])));
+      const rest=ds.filter(p=>!wall.includes(p));boxA.forEach((a,i)=>{if(rest[i])P.set(rest[i],{mark:a})});
+      P.set(df.ply[0],{x:gx-d*.6,z:clamp(-uz*1.2,-D.GW+.5,D.GW-.5)})}}
+  else if(kind==='touche'){const mates=outA.slice().sort((a,b)=>Math.hypot(a.x-k.x,a.z-k.z)-Math.hypot(b.x-k.x,b.z-k.z)).slice(0,3);const used=new Set();
+    mates.forEach(m=>{let b=null;ds.forEach(o=>{if(used.has(o))return;const q=Math.hypot(o.x-m.x,o.z-m.z);if(!b||q<b.q)b={o,q}});if(b&&b.q<(big?22:10)){used.add(b.o);P.set(b.o,{mark:m})}})}
+  else if(kind==='sortie'){const lim=-L+(big?20:7.5);
+    df.ply.forEach(p=>{if(!p.gk&&p.x*d<lim+2)P.set(p,W(lim+(big?4:1.5),clamp(p.z,-(big?24:8),big?24:8)))});
+    const wide=at.ply.filter(p=>p.role==='D'&&!p.gk).sort((a,b)=>Math.abs(b.bz)-Math.abs(a.bz));
+    if(wide[0])P.set(wide[0],W(-L+(big?14:5),Math.sign(wide[0].bz||1)*(D.HW-(big?6:2))));if(wide[1])P.set(wide[1],W(-L+(big?14:5),Math.sign(wide[1].bz||-1)*(D.HW-(big?6:2))));
+    at.ply.filter(p=>p.role==='D'&&!p.gk&&p!==wide[0]&&p!==wide[1]).forEach((p,i)=>P.set(p,W(-L+(big?19:7),(i%2?1:-1)*(big?9:3))))}
+  GM.sp={P,kind,ti,gx};
+  if(tele){const hj=x=>x+(R.f()-.5)*.8;for(const[p,e]of P){if(p===k)continue;let tg=e;if(e.mark){const a=P.get(e.mark)||e.mark;tg=spMark(a.x!=null?a:e.mark,gx)}if(tg.x==null)continue;p.x=e.wall?tg.x:hj(tg.x);p.z=e.wall?tg.z:hj(tg.z);p.vx=p.vz=0;p.face=Math.atan2(B.x-p.x,-(B.z-p.z))}}}
+function spMark(a,gx){const dx=gx-a.x,dz=-a.z,l=Math.hypot(dx,dz)||1;return{x:a.x+dx/l*1.1,z:a.z+dz/l*1.1}}
+function spTarget(p){const S2=GM.sp;if(!S2)return null;if(GM.koLock==null&&!(GM.spHold>0))return null;const e=S2.P.get(p);if(!e)return null;
+  if(e.mark)return spMark(e.mark,S2.gx);return e}
 function arcAI(t,p,dt){const B=GM.ball,D=GM.D,big=D.n===11,o=B.owner,d=t.dir,aiF=t.human?1:.84+GM.lv*.07;
   const go=(x,z,f)=>{const dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz);if(l<.25)return{x:0,z:0,s:0};return{x:dx/l,z:dz/l,s:p.sk.spd*aiF*clamp(l/2,.3,1)*(f||1)}};
   if(p.gk){if(o===p){p.holdT-=dt;if(p.holdT<=0){const m=arcBestMate(t,p)||t.ply[1+R.below(t.ply.length-1)];arcPass(p,m.x-p.x,m.z-p.z,Math.hypot(m.x-p.x,m.z-p.z)>(big?24:14))}return{x:0,z:0,s:0}}
@@ -2367,6 +2402,7 @@ function arcAI(t,p,dt){const B=GM.ball,D=GM.D,big=D.n===11,o=B.owner,d=t.dir,aiF
       const ux=d*Math.max(.15,vx*d/dist),uz=vz/dist;return go(gx+ux*r,clamp(uz*r,-D.GW+.3,D.GW-.3),1)}}
   if(o===p)return arcCarry(t,p,dt);
   const mine=o&&o.t===t.idx,theirs=o&&o.t!==t.idx;
+  {const st=B.recv===p&&!o?null:spTarget(p);if(st){const r=go(st.x,st.z,1.05);if(st.wall&&r.s===0)p.face=Math.atan2(B.x-p.x,-(B.z-p.z));return r}}
   if(B.recv===p&&!o){if(B.cross&&B.y>.7&&B.y<2.7&&Math.hypot(B.x-p.x,B.z-p.z)<1.6&&(p.x*d)>D.L-(big?22:10)&&R.f()<.7){arcAerial(p);return{x:0,z:0,s:0}}
     const T=.25;return go(B.x+B.vx*T,B.z+B.vz*T,1.15)}
   const ch=arcChaser(t);
@@ -2407,8 +2443,9 @@ function arcStep(dt){const B=GM.ball,D=GM.D;
     netApply(P.snaps[i],P.snaps[i+1],f-i);GM.phase='replay';GM.t=P.gt;return}
   else if(GM.phase==='play'){if(GM.koLock==null)GM.t+=dt;if(GM.t>=GM.dur&&!B.glitch){GM.t=GM.dur;return arcEnd()}if(B.owner)GM.stats.poss[B.owner.t]+=dt}
   else if(GM.phase==='end'){GM.phT+=dt;return}
-  if(GM.koLock!=null&&GM.phase==='play'){GM.koT+=dt;const kp=GM.kicker;if(B.owner!==kp||GM.koT>6)GM.koLock=null;
-    else if(!GM.teams[GM.kick].human&&GM.koT>.6){const tm=GM.teams[GM.kick];if(GM.rs&&GM.rs.kind==='corner')arcCross(kp);else if(isThrow(kp)){const m=arcBestMate(tm,kp);arcThrow(kp,m?m.x-kp.x:tm.dir,m?m.z-kp.z:0,false)}else{const m=arcBestMate(tm,kp)||tm.ply[tm.ply.length-2];arcPass(kp,m.x-kp.x,m.z-kp.z,false)}}}
+  if(GM.spHold>0){GM.spHold-=dt;if(B.owner&&B.owner!==GM.kicker)GM.spHold=0}
+  if(GM.koLock!=null&&GM.phase==='play'){GM.koT+=dt;const kp=GM.kicker;if(B.owner!==kp||GM.koT>6){if(B.owner!==kp&&GM.rs&&(GM.rs.kind==='corner'||GM.rs.kind==='faute'))GM.spHold=1.8;GM.koLock=null}
+    else if(!GM.teams[GM.kick].human&&GM.koT>.6){const tm=GM.teams[GM.kick];const fdg=Math.hypot(GM.D.L*tm.dir-kp.x,kp.z);if(GM.rs&&GM.rs.kind==='corner')arcCross(kp);else if(GM.rs&&GM.rs.kind==='faute'&&fdg<(GM.D.n===11?28:11)&&R.f()<.65){kp.assist=1;arcShoot(kp,.75+R.f()*.15,(R.f()<.5?-1:1)*.75);kp.assist=0}else if(isThrow(kp)){const m=arcBestMate(tm,kp);arcThrow(kp,m?m.x-kp.x:tm.dir,m?m.z-kp.z:0,false)}else{const m=arcBestMate(tm,kp)||tm.ply[tm.ply.length-2];arcPass(kp,m.x-kp.x,m.z-kp.z,false)}}}
   if(GM.o.benchMe&&!GM.subbed&&GM.t>=GM.dur*2/3)arcSubIn();
   if(GM.phase==='play')arcAutoStep(dt);
   if((GM.phase==='play'||(GM.phase==='goal'&&GM.phT<.8))&&!NET&&!GM.pk){GM.rec=(GM.rec||0)+dt;if(GM.rec>=1/30){GM.rec=0;const sn=netSnap();sn.bt=null;(GM.hist=GM.hist||[]).push(sn);if(GM.hist.length>75)GM.hist.shift()}}
@@ -2434,7 +2471,7 @@ function arcStep(dt){const B=GM.ball,D=GM.D;
         else if(e.k==='ment'){t.ment=((t.ment==null?1:t.ment)+1)%3;if(t.human==='local'){const M=['DÉFENSIF','ÉQUILIBRÉ','ULTRA-OFFENSIF'][t.ment];arcBan(M,t.ment===0?'Bloc bas, contre-attaque':t.ment===2?'Pressing haut, latéraux montent':'Transitions fluides','#9cc3ff');const b=document.getElementById('ament');if(b)b.textContent=M.split('-').pop()}}
         else if(e.k==='glitch'){if(t.human==='local'&&!NET&&B.owner&&B.owner.t===t.idx&&GM.koLock==null)arcGlitch(B.owner)}
         else if(e.k==='shootDown'){if(B.owner!==p){const air=!B.owner&&(B.y>.3||B.vy>0)&&(B.recv===p||B.cross||Math.hypot(B.x-p.x,B.z-p.z)<9);if(air)p.aerialWant=3;else if(!B.owner&&B.recv===p){p.buf={k:'shoot',jz:inp.jz,ttl:.15+Math.min(.5,Math.hypot(B.x-p.x,B.z-p.z)/Math.max(4,Math.hypot(B.vx,B.vz)))}}else if(B.owner&&B.owner.t!==t.idx&&Math.hypot(B.owner.x-p.x,B.owner.z-p.z)<1.3)arcPressSteal(p,B.owner)}}
-        else if(e.k==='shootUp'){if(B.owner===p&&GM.koLock==null){const kp=GM.teams[1-t.idx].ply[0];const gk=Math.abs(inp.jz)<.2?(kp.z>0?-.72:.72):inp.jz;p.assist=1;arcShoot(p,e.p,gk);p.assist=0}}}
+        else if(e.k==='shootUp'){if(B.owner===p&&(GM.koLock==null||(GM.rs&&GM.rs.kind==='faute'&&p===GM.kicker))){const kp=GM.teams[1-t.idx].ply[0];const gk=Math.abs(inp.jz)<.2?(kp.z>0?-.72:.72):inp.jz;p.assist=1;arcShoot(p,e.p,gk);p.assist=0}}}
       inp.ev.length=0}
     for(const p of t.ply){
       p.kickCD-=dt;p.tackleCD-=dt;p.skillCD-=dt;if(p.buf){p.buf.ttl-=dt;if(p.buf.ttl<=0||(B.owner&&B.owner!==p))p.buf=null}if(p.callT>0)p.callT-=dt;if(p.throwT>0)p.throwT-=dt;if(p.skillT>0)p.skillT-=dt;entAnim(p,dt);if(p.kick){p.kick+=dt*3.4;if(p.kick>1)p.kick=0}
@@ -2628,7 +2665,10 @@ let HY2=0;
 function arcRender(dt){const B=GM.ball,D=GM.D,big=D.n===11,land=W>H,g=GM.view===1?-1:1;
   let tx=clamp(B.x*(big?.92:.82),-(D.L-(big?14:8.5)),D.L-(big?14:8.5)),tz=clamp(B.z*(big?.45:.3),big?-14:-4,big?14:4),eh=land?(big?20:13):(big?30:20),eb=land?(big?25:16.5):(big?21:13.5),fov=land?(big?44:46):(big?62:60);
   if(GM.phase==='goal'&&GM.phT>.35){tx=clamp(B.x*.75,-(D.L-6),D.L-6);eh=land?7:12;eb=land?11:10;fov=land?40:52}
-  if(GM.koLock!=null&&GM.rs&&GM.rs.kind==='touche'&&(GM.phase==='restart'||GM.phase==='play')){tz=clamp(B.z*(big?.75:.5),big?-24:-6,big?24:6);eh*=.82;eb*=.82}
+  if(GM.koLock!=null&&GM.rs&&GM.kicker&&(GM.phase==='restart'||GM.phase==='play')){const kp=GM.kicker,kd=GM.teams[GM.rs.ti].dir,sz=Math.sign(kp.z)||1;
+    if(GM.rs.kind==='touche'){tx=clamp(kp.x,-(D.L-(big?10:5)),D.L-(big?10:5));tz=sz*g<0?kp.z+(big?4:1.5):kp.z-sz*(big?3:1.2);eh*=.6;eb*=.62}
+    else if(GM.rs.kind==='corner'){tx=kd*(D.L-(big?(land?4:10):2.5));tz=sz*g>0?sz*(big?12:4):sz*(big?3:1);eh*=.82;eb*=.88}
+    else if(GM.rs.kind==='faute'&&Math.hypot(kd*D.L-kp.x,kp.z)<(big?32:13)){tx=lerp(kp.x,kd*D.L,.35);tz=kp.z*.6;eh*=.72;eb*=.75}}
   if(GM.phase==='replay'){tx=clamp(B.x,-(D.L-3),D.L-3);tz=clamp(B.z*.6,-10,10);eh=land?4.5:8;eb=land?9:9;fov=land?38:50}
   const pkc=GM.pk?pkCam():null;if(pkc)fov=pkc.fov;
   const want=pkc?{p:pkc.p,t:pkc.t}:{p:[tx,eh,tz+eb*g],t:[tx,0,tz-1.5*g]};if(!GM.cam)GM.cam=JSON.parse(JSON.stringify(want));
@@ -2877,7 +2917,7 @@ if(/^https?:/.test(location.protocol))fetch('version.json?t='+Date.now(),{cache:
   Promise.resolve(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.update()))):0).then(()=>caches&&caches.keys?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).finally(()=>location.replace(location.pathname+'?v='+j.v))}}}).catch(()=>{});
 {const q=new URLSearchParams(location.search).get('duel');if(q)openDuel(q)}
 // debug/tests
-window.__FC={NAMES,get PK(){return PK},pkStep:d=>pkStep(d),pkNet:(a,b)=>pkNet(a,b),netHandle:(...a)=>netHandle(...a),get GM(){return GM},arcStep:(d)=>arcStep(d),INP,get NET(){return NET},set NET(v){NET=v},netMatch:(...a)=>netMatch(...a),netSnap:()=>netSnap(),netApply:(...a)=>netApply(...a),setPiece:(...a)=>setPiece(...a),defSetPiece:(...a)=>defSetPiece(...a),CAMP_L,openDefense,startMatch,CAMP,proj:(x,z)=>proj(x,0,z),sk:()=>sk(),maxLen,trimPath,crossing,get K(){return K},set K(v){K=v},go,act,get AC(){return AC},launch,evaluate,smooth,genAction,openAction,get S(){return S}};
+window.__FC={NAMES,arcRestart:(...a)=>arcRestart(...a),get PK(){return PK},pkStep:d=>pkStep(d),pkNet:(a,b)=>pkNet(a,b),netHandle:(...a)=>netHandle(...a),get GM(){return GM},arcStep:(d)=>arcStep(d),INP,get NET(){return NET},set NET(v){NET=v},netMatch:(...a)=>netMatch(...a),netSnap:()=>netSnap(),netApply:(...a)=>netApply(...a),setPiece:(...a)=>setPiece(...a),defSetPiece:(...a)=>defSetPiece(...a),CAMP_L,openDefense,startMatch,CAMP,proj:(x,z)=>proj(x,0,z),sk:()=>sk(),maxLen,trimPath,crossing,get K(){return K},set K(v){K=v},go,act,get AC(){return AC},launch,evaluate,smooth,genAction,openAction,get S(){return S}};
 })();
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
