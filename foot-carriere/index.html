@@ -183,7 +183,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='9.1';
+const APP_VER='9.2';
 
 // =====================================================================  données
 function parse(src){
@@ -1175,6 +1175,7 @@ function player(p){
     if(ct===2){out=1.5;sw=0;el=0}
     if(ct===3){if(s>0){out=.4;sw=-2.9;el=0}else{out=.2;sw=.3;el=.5}}
     if(ct<0&&p.callT>0&&s>0&&!p.gk){out=.35;sw=-2.7;el=.1}
+    if(GM&&!GM.pk&&(isThrow(p)||p.throwT>0)){const k=p.throwT>0?1-p.throwT/.45:0;out=.12;sw=-2.9+k*2.2;el=.5-k*.4}
     if(p.dive){out=2.9;sw=0;el=0}
     if(p.kick){out=.7;sw=s>0?-.4:.4}
     if(p.slide){out=.9;sw=.8;el=.2}
@@ -2180,17 +2181,17 @@ function arcRestart(kind,ti,x,z){GM.auto=null;const B=GM.ball,D=GM.D,t=GM.teams[
   arcBan({touche:'TOUCHE',corner:'CORNER',sortie:'SORTIE DE BUT',faute:'COUP FRANC'}[kind],t.club.name,'#ffffff')}
 
 // ---- gestes
-function arcRelease(p,vx,vy,vz,fromBall){const B=GM.ball,f=fwd(p);B.owner=null;B.curlT=0;B.last=p;B.guided=false;if(!fromBall){B.x=p.x+f.x*.55;B.z=p.z+f.z*.55;B.y=.02}B.vx=vx;B.vy=vy;B.vz=vz;B.shot=null;B.recv=null;B.cross=false;p.kickCD=.3;if(!p.bike&&!p.head)p.kick=.001;
+function arcRelease(p,vx,vy,vz,fromBall){const B=GM.ball,f=fwd(p);B.owner=null;B.curlT=0;B.thr=false;B.last=p;B.guided=false;if(!fromBall){B.x=p.x+f.x*.55;B.z=p.z+f.z*.55;B.y=.02}B.vx=vx;B.vy=vy;B.vz=vz;B.shot=null;B.recv=null;B.cross=false;p.kickCD=.3;if(!p.bike&&!p.head)p.kick=.001;
   if(Math.hypot(vx,vz)>.5)p.face=Math.atan2(vx,-vz);thud()}
 function arcPass(p,dx,dz,lob){const t=GM.teams[p.t],D=GM.D;const L=Math.hypot(dx,dz);let dir=L>.3?{x:dx/L,z:dz/L}:null;
   if(!dir){const bm=p.gk?null:arcBestMate(t,p);if(bm){const q=Math.hypot(bm.x-p.x,bm.z-p.z)||1;dir={x:(bm.x-p.x)/q,z:(bm.z-p.z)/q}}else dir=fwd(p)}
   let best=null;for(const lim of[.45,0])if(!best)t.ply.forEach(m=>{if(m===p||m.stun>0)return;const vx=m.x-p.x,vz=m.z-p.z,d=Math.hypot(vx,vz)||1;const cos=(vx*dir.x+vz*dir.z)/d;if(cos<lim)return;const sc=cos*2.4-d*(D.n===5?.035:.02)-(m.gk?1.6:0);if(!best||sc>best.sc)best={m,sc,d}});
   GM.stats.passes[p.t]++;
   if(!best){const v=lob?13:15;arcRelease(p,dir.x*v,lob?6:0,dir.z*v);return}
-  const m=best.m,tf=best.d/(lob?13:17);const tx=clamp(m.x+m.vx*tf,-D.L+.5,D.L-.5),tz=clamp(m.z+m.vz*tf,-D.HW+.4,D.HW-.4);const d=Math.hypot(tx-p.x,tz-p.z)||1;
+  const m=best.m,tf=lob?best.d/13:(()=>{const pv=passV(best.d);return 2*best.d/(pv.v+pv.ve)})();const tx=clamp(m.x+m.vx*tf,-D.L+.5,D.L-.5),tz=clamp(m.z+m.vz*tf,-D.HW+.4,D.HW-.4);const d=Math.hypot(tx-p.x,tz-p.z)||1;
   const ang=Math.atan2(tz-p.z,tx-p.x)+(1-p.sk.pass)*.14*(R.f()-.5)*2;
   if(lob||d>32){const T=clamp(d/14,.55,2.2),sp=d/T;arcRelease(p,Math.cos(ang)*sp,4.9*T,Math.sin(ang)*sp)}
-  else{const sp=clamp(8.5+d*.8,10,26);arcRelease(p,Math.cos(ang)*sp,0,Math.sin(ang)*sp)}
+  else{const sp=clamp(passV(d).v*1.05,8.5,21);arcRelease(p,Math.cos(ang)*sp,0,Math.sin(ang)*sp)}
   GM.ball.recv=m;m.passFrom=p;if(t.human&&t.lock==null&&!m.gk)t.ctrl=m.i}
 // passe guidée (façon FC Mobile) : vers le coéquipier visé avec le joystick, jamais en touche, trajectoire choisie automatiquement
 function passPick(p,jx,jz){const t=GM.teams[p.t],d=t.dir,opp=GM.teams[1-t.idx];const L=Math.hypot(jx,jz);
@@ -2199,16 +2200,28 @@ function passPick(p,jx,jz){const t=GM.teams[p.t],d=t.dir,opp=GM.teams[1-t.idx];c
     let open=9;opp.ply.forEach(o=>{open=Math.min(open,segDist(o,p,m))});const cos=(vx*dir.x+vz*dir.z)/q;
     let sc=cos*4.6-q*.022+Math.min(open,4)*.7-(m.gk?4:0)+(m.runT>0?.8:0);if(cos<.3)sc-=8;if(!best||sc>best.sc)best={m,sc,q}});
   return{best,dir}}
+function passV(dd){const a=GM.wx&&GM.wx.kind==='rain'?2.4:3.1,ve=5.2+Math.min(dd,30)*.1;return{v:Math.sqrt(ve*ve+2*a*dd),ve}}
+const isThrow=p=>GM.koLock!=null&&p===GM.kicker&&GM.rs&&GM.rs.kind==='touche'&&GM.ball.owner===p;
+// remise en jeu à la main : courte, en cloche, partie d'au-dessus de la tête
+function arcThrow(p,jx,jz,long){const t=GM.teams[p.t],D=GM.D,big=D.n===11,MAX=big?(long?19:15):(long?9:7),MIN=big?3:2;
+  const L=Math.hypot(jx,jz);let dir=L>.3?{x:jx/L,z:jz/L}:{x:t.dir,z:-Math.sign(p.z)*.6};{const l=Math.hypot(dir.x,dir.z);dir.x/=l;dir.z/=l}
+  if(dir.z*Math.sign(p.z)>-.15){dir.z=-Math.sign(p.z)*.35;const l=Math.hypot(dir.x,dir.z);dir.x/=l;dir.z/=l}
+  let best=null;t.ply.forEach(m=>{if(m===p||m.gk)return;const vx=m.x-p.x,vz=m.z-p.z,q=Math.hypot(vx,vz);if(q<MIN||q>MAX+8)return;const cos=(vx*dir.x+vz*dir.z)/q;if(cos<.4)return;let open=9;GM.teams[1-t.idx].ply.forEach(o=>{open=Math.min(open,Math.hypot(o.x-m.x,o.z-m.z))});const sc=cos*3+Math.min(open,4)*.5-Math.abs(q-MAX*.6)*.08;if(!best||sc>best.sc)best={m,sc,q}});
+  let tx,tz;if(best){const m=best.m;tx=m.x+m.vx*.6;tz=m.z+m.vz*.6}else{tx=p.x+dir.x*MAX*.7;tz=p.z+dir.z*MAX*.7}
+  let dx=tx-p.x,dz=tz-p.z,dd=Math.hypot(dx,dz)||1;if(dd>MAX){dx*=MAX/dd;dz*=MAX/dd;dd=MAX}tz=clamp(p.z+dz,-D.HW+1.5,D.HW-1.5);dz=tz-p.z;dd=Math.hypot(dx,dz)||1;
+  const T=clamp(.62+dd*.04,.7,1.35),B=GM.ball;p.throwT=.45;GM.stats.passes[p.t]++;
+  arcRelease(p,dx/T,(4.9*T*T-2.05)/T,dz/T);B.thr=true;B.y=2.05;B.x=p.x+dir.x*.2;B.z=p.z+dir.z*.2;B.recv=best?best.m:null;B.guided=!!best;
+  if(best){best.m.passFrom=p;if(t.human&&t.lock==null)t.ctrl=best.m.i}}
 function arcDirPass(p,jx,jz,through){const t=GM.teams[p.t],D=GM.D,d=t.dir,opp=GM.teams[1-t.idx];const pk=passPick(p,jx,jz),best=pk.best,dir=pk.dir;
   GM.stats.passes[p.t]++;
   const inside=(x,z)=>({x:clamp(x,-D.L+3,D.L-3),z:clamp(z,-D.HW+2.5,D.HW-2.5)});
   if(!best){const tg=inside(p.x+dir.x*12,p.z+dir.z*12),dd=Math.hypot(tg.x-p.x,tg.z-p.z)||1;arcRelease(p,(tg.x-p.x)/dd*13,0,(tg.z-p.z)/dd*13);return}
-  const m=best.m;let tf=best.q/17;let tg=inside(m.x+m.vx*tf,m.z+m.vz*tf);
+  const m=best.m;let tf=(()=>{const pv=passV(best.q);return 2*best.q/(pv.v+pv.ve)})();let tg=inside(m.x+m.vx*tf,m.z+m.vz*tf);
   if(through&&!m.gk){const ahead=D.n===11?7:4;tg=inside(m.x+d*ahead+m.vx*tf*.5,m.z+m.vz*tf*.5)}
   const dd=Math.hypot(tg.x-p.x,tg.z-p.z)||1;let blocked=9;opp.ply.forEach(o=>{if(!o.gk)blocked=Math.min(blocked,segDist(o,p,tg))});
   const lob=dd>8&&(blocked<1.1||dd>34);const ang=Math.atan2(tg.z-p.z,tg.x-p.x);
   if(lob){const T=clamp(dd/13,.6,1.9),sp=dd/T;arcRelease(p,Math.cos(ang)*sp,4.9*T,Math.sin(ang)*sp)}
-  else{const sp=clamp(7+dd*.62,9,21);arcRelease(p,Math.cos(ang)*sp,0,Math.sin(ang)*sp)}
+  else{const sp=clamp(passV(dd).v,8,19);arcRelease(p,Math.cos(ang)*sp,0,Math.sin(ang)*sp)}
   const B=GM.ball;B.recv=m;B.guided=true;m.passFrom=p;if(t.human&&t.lock==null&&!m.gk)t.ctrl=m.i;
   if(through&&t.human)arcBan('PASSE EN PROFONDEUR','','#9cc3ff')}
 // pressing : on court tout seul vers le porteur et on lui chipe le ballon au contact
@@ -2360,6 +2373,7 @@ function arcAI(t,p,dt){const B=GM.ball,D=GM.D,big=D.n===11,o=B.owner,d=t.dir,aiF
   if(!mine&&p===ch){const tx=o?o.x:B.x+B.vx*.3,tz=o?o.z:B.z+B.vz*.3;const m=go(tx,tz,1.12);
     if(theirs&&Math.hypot(o.x-p.x,o.z-p.z)<1.6&&p.tackleCD<=0&&R.f()<dt*(t.human?1.1:(GM.teams[o.t].human?.28+GM.lv*.28:.45+GM.lv*.4)))arcTackle(p);return m}
   const h=arcHome(t,p,mine);let fac=.95;
+  if(t.thr&&o){const j=t.thr.indexOf(p);if(j>=0){const big=D.n===11,sz=Math.sign(o.z)||1,off=[[big?8:4,big?6:3],[big?-4:-2,big?5:2.5],[big?3:1.5,big?11:5]][j];return go(clamp(o.x+d*off[0],-D.L+2,D.L-2),o.z-sz*off[1],1.15)}}
   if(mine&&o){const oa=o.x*d;
     // soutien : un milieu se place en retrait du porteur pour la passe de sécurité
     if(t.sup===p){const back=big?10:5;h.x=(oa-back)*d;h.z=clamp(o.z*.7+(p.bz>0?3:-3),-D.HW+1,D.HW-1);fac=1.05}
@@ -2394,12 +2408,13 @@ function arcStep(dt){const B=GM.ball,D=GM.D;
   else if(GM.phase==='play'){if(GM.koLock==null)GM.t+=dt;if(GM.t>=GM.dur&&!B.glitch){GM.t=GM.dur;return arcEnd()}if(B.owner)GM.stats.poss[B.owner.t]+=dt}
   else if(GM.phase==='end'){GM.phT+=dt;return}
   if(GM.koLock!=null&&GM.phase==='play'){GM.koT+=dt;const kp=GM.kicker;if(B.owner!==kp||GM.koT>6)GM.koLock=null;
-    else if(!GM.teams[GM.kick].human&&GM.koT>.6){const tm=GM.teams[GM.kick];if(GM.rs&&GM.rs.kind==='corner')arcCross(kp);else{const m=arcBestMate(tm,kp)||tm.ply[tm.ply.length-2];arcPass(kp,m.x-kp.x,m.z-kp.z,false)}}}
+    else if(!GM.teams[GM.kick].human&&GM.koT>.6){const tm=GM.teams[GM.kick];if(GM.rs&&GM.rs.kind==='corner')arcCross(kp);else if(isThrow(kp)){const m=arcBestMate(tm,kp);arcThrow(kp,m?m.x-kp.x:tm.dir,m?m.z-kp.z:0,false)}else{const m=arcBestMate(tm,kp)||tm.ply[tm.ply.length-2];arcPass(kp,m.x-kp.x,m.z-kp.z,false)}}}
   if(GM.o.benchMe&&!GM.subbed&&GM.t>=GM.dur*2/3)arcSubIn();
   if(GM.phase==='play')arcAutoStep(dt);
   if((GM.phase==='play'||(GM.phase==='goal'&&GM.phT<.8))&&!NET&&!GM.pk){GM.rec=(GM.rec||0)+dt;if(GM.rec>=1/30){GM.rec=0;const sn=netSnap();sn.bt=null;(GM.hist=GM.hist||[]).push(sn);if(GM.hist.length>75)GM.hist.shift()}}
   const play=GM.phase==='play';
   for(const t of GM.teams){const o=B.owner,d=t.dir;t.sup=t.cov=null;
+    t.thr=null;if(o&&o===GM.kicker&&GM.koLock===t.idx&&GM.rs&&GM.rs.kind==='touche'){t.thr=t.ply.filter(p=>p!==o&&!p.gk).sort((a,b)=>Math.hypot(a.x-o.x,a.z-o.z)-Math.hypot(b.x-o.x,b.z-o.z)).slice(0,3)}
     if(o&&o.t===t.idx){let b=null;t.ply.forEach(p=>{if(p===o||p.gk||p.role==='A'||(t.human&&p.i===t.ctrl))return;const q=Math.abs(Math.hypot(p.x-o.x,p.z-o.z)-8)+(p.x*d>o.x*d?6:0);if(!b||q<b.q)b={p,q}});t.sup=b&&b.p}
     else if(o){const ch=arcChaser(t);let b=null;t.ply.forEach(p=>{if(p.gk||p===ch||(t.human&&p.i===t.ctrl))return;const q=Math.hypot(p.x-o.x,p.z-o.z);if(!b||q<b.q)b={p,q}});t.cov=b&&b.q<(GM.D.n===11?18:9)?b.p:null;
       const oa=o.x*-d,ment=teamMent(t),fast=Math.hypot(o.vx,o.vz)>5&&o.vx*-d>2;// attaque adverse rapide → la ligne recule
@@ -2411,6 +2426,7 @@ function arcStep(dt){const B=GM.ball,D=GM.D;
       if(c&&c.p!==cur&&c.d+3.2<Math.hypot(cur.x-B.x,cur.z-B.z)&&t.swT>.55){t.ctrl=c.p.i;t.swT=0}}}
     if(inp&&inp.ev.length){const p=t.ply[t.ctrl];for(const e of inp.ev){if(GM.auto&&GM.auto.ti===t.idx&&e.k!=='ment')continue;if(!play&&e.k!=='passUp'&&e.k!=='ment')continue;
         const lockedTaker=GM.koLock!=null&&p===GM.kicker;
+        if(B.owner===p&&isThrow(p)&&(e.k==='passUp'||e.k==='cross'||e.k==='shootUp')){if(play)arcThrow(p,inp.jx,inp.jz,e.k!=='passUp'||e.hold>.3);continue}
         if(e.k==='passUp'){if(B.owner!==p&&B.recv===p&&!B.owner&&B.y<.9&&play){p.buf={k:'pass',hold:e.hold,jx:inp.jx,jz:inp.jz,ttl:.15+Math.min(.5,Math.hypot(B.x-p.x,B.z-p.z)/Math.max(4,Math.hypot(B.vx,B.vz)))};continue}
           if(B.owner===p&&GM.phase!=='goal'){if(!play)continue;if(passAuto())arcDirPass(p,inp.jx,inp.jz,e.hold>.3);else arcPass(p,inp.jx,inp.jz,e.hold>.28)}else if(t.lock==null){arcSwitch(t);t.swT=0}else if(B.owner&&B.owner.t===t.idx&&B.owner!==p&&play){const o=B.owner;arcPass(o,p.x-o.x,p.z-o.z,Math.hypot(p.x-o.x,p.z-o.z)>16)}}
         else if(e.k==='cross'){if(B.owner===p)arcCross(p);else if(play&&!(B.owner&&B.owner.t===t.idx))arcTackle(p)}
@@ -2421,7 +2437,7 @@ function arcStep(dt){const B=GM.ball,D=GM.D;
         else if(e.k==='shootUp'){if(B.owner===p&&GM.koLock==null){const kp=GM.teams[1-t.idx].ply[0];const gk=Math.abs(inp.jz)<.2?(kp.z>0?-.72:.72):inp.jz;p.assist=1;arcShoot(p,e.p,gk);p.assist=0}}}
       inp.ev.length=0}
     for(const p of t.ply){
-      p.kickCD-=dt;p.tackleCD-=dt;p.skillCD-=dt;if(p.buf){p.buf.ttl-=dt;if(p.buf.ttl<=0||(B.owner&&B.owner!==p))p.buf=null}if(p.callT>0)p.callT-=dt;if(p.skillT>0)p.skillT-=dt;entAnim(p,dt);if(p.kick){p.kick+=dt*3.4;if(p.kick>1)p.kick=0}
+      p.kickCD-=dt;p.tackleCD-=dt;p.skillCD-=dt;if(p.buf){p.buf.ttl-=dt;if(p.buf.ttl<=0||(B.owner&&B.owner!==p))p.buf=null}if(p.callT>0)p.callT-=dt;if(p.throwT>0)p.throwT-=dt;if(p.skillT>0)p.skillT-=dt;entAnim(p,dt);if(p.kick){p.kick+=dt*3.4;if(p.kick>1)p.kick=0}
       if(p.bike){p.bike+=dt*1.6;if(p.bike>1)p.bike=0}if(p.roul){p.roul+=dt*2.2;if(p.roul>1)p.roul=0}
       if(inp&&p.i===t.ctrl&&inp.shoot&&!B.owner&&B.y>.3)p.aerialWant=Math.max(p.aerialWant||0,.3);
       if(p.aerialWant>0){p.aerialWant-=dt;if(!B.owner&&B.y>.45&&B.y<2.9&&Math.hypot(B.x-p.x,B.z-p.z)<2.1)arcAerial(p)}
@@ -2457,12 +2473,13 @@ function arcStep(dt){const B=GM.ball,D=GM.D;
   for(const f of GM.fx){f.t+=dt;f.x+=f.vx*dt;f.z+=f.vz*dt;f.y+=f.vy*dt;f.vy-=6*dt}GM.fx=GM.fx.filter(f=>f.t<.6);
   arcBall(dt)}
 function arcBall(dt){const B=GM.ball,D=GM.D;
+  if(B.owner&&isThrow(B.owner)){const p=B.owner,f=fwd(p);B.x=p.x+f.x*.12;B.z=p.z+f.z*.12;B.y=2.05;B.vx=B.vz=0;return}
   if(B.owner){const p=B.owner,f=fwd(p),sp=Math.hypot(p.vx,p.vz);const r=.45+Math.min(.3,sp*.03)+Math.sin(p.phase*.5)*.06;B.x=p.x+f.x*r;B.z=p.z+f.z*r;B.y=0;B.spin+=sp*dt*3;B.axis=p.face;B.vx=p.vx;B.vz=p.vz;return}
   if(B.curlT>0&&!B.owner){B.vz+=B.curl*dt;B.curlT-=dt}
   if(GM.phase==='kickoff'||GM.phase==='restart')return;
   const air=B.y>0||B.vy>0;if(air)B.vy-=9.8*dt;
   B.x+=B.vx*dt;B.y+=B.vy*dt;B.z+=B.vz*dt;
-  if(B.y<0){B.y=0;B.vy=B.vy<-1.6?-B.vy*.45:0}
+  if(B.y<0){B.y=0;B.vy=B.vy<-1.6?-B.vy*.45:0;if(B.thr){B.thr=false;B.vx*=.4;B.vz*=.4;B.vy*=.5}}
   if(B.y===0&&B.vy===0){const sp=Math.hypot(B.vx,B.vz),dec=(GM.wx.kind==='rain'?2.4:3.1)*dt;if(sp<=dec)B.vx=B.vz=0;else{B.vx*=(sp-dec)/sp;B.vz*=(sp-dec)/sp}}else{B.vx*=1-.04*dt;B.vz*=1-.04*dt}
   const sp=Math.hypot(B.vx,B.vz);B.spin+=sp*dt*3;if(sp>.2)B.axis=Math.atan2(B.vx,-B.vz);
   if(sp>8||B.glitch){GM.trail.push({x:B.x,y:B.y,z:B.z});if(GM.trail.length>16)GM.trail.shift()}else if(GM.trail.length)GM.trail.shift();
@@ -2611,6 +2628,7 @@ let HY2=0;
 function arcRender(dt){const B=GM.ball,D=GM.D,big=D.n===11,land=W>H,g=GM.view===1?-1:1;
   let tx=clamp(B.x*(big?.92:.82),-(D.L-(big?14:8.5)),D.L-(big?14:8.5)),tz=clamp(B.z*(big?.45:.3),big?-14:-4,big?14:4),eh=land?(big?20:13):(big?30:20),eb=land?(big?25:16.5):(big?21:13.5),fov=land?(big?44:46):(big?62:60);
   if(GM.phase==='goal'&&GM.phT>.35){tx=clamp(B.x*.75,-(D.L-6),D.L-6);eh=land?7:12;eb=land?11:10;fov=land?40:52}
+  if(GM.koLock!=null&&GM.rs&&GM.rs.kind==='touche'&&(GM.phase==='restart'||GM.phase==='play')){tz=clamp(B.z*(big?.75:.5),big?-24:-6,big?24:6);eh*=.82;eb*=.82}
   if(GM.phase==='replay'){tx=clamp(B.x,-(D.L-3),D.L-3);tz=clamp(B.z*.6,-10,10);eh=land?4.5:8;eb=land?9:9;fov=land?38:50}
   const pkc=GM.pk?pkCam():null;if(pkc)fov=pkc.fov;
   const want=pkc?{p:pkc.p,t:pkc.t}:{p:[tx,eh,tz+eb*g],t:[tx,0,tz-1.5*g]};if(!GM.cam)GM.cam=JSON.parse(JSON.stringify(want));
@@ -2639,7 +2657,7 @@ function arcRender(dt){const B=GM.ball,D=GM.D,big=D.n===11,land=W>H,g=GM.view===
       o2.fillStyle='rgba(0,0,0,.5)';o2.fillRect(p.x-18,p.y+5,36,4);o2.fillStyle=cp.stam<.25?'#ff5b5b':'#5ee08c';o2.fillRect(p.x-18,p.y+5,36*cp.stam,4);
       if(INP.shoot&&B.owner===cp){const v=clamp(INP.shootT/.85,0,1);o2.fillStyle='rgba(0,0,0,.6)';o2.fillRect(p.x-30,p.y-34,60,9);o2.fillStyle=v>.85?'#ff5b5b':v>.5?'#ffd34d':'#5ee08c';o2.fillRect(p.x-29,p.y-33,58*v,7);o2.fillStyle='#fff';o2.font='800 10px Barlow,sans-serif';o2.fillText('PUISSANCE',p.x,p.y-37)}}}
   if(B.owner&&B.owner.t!==GM.view){const p=proj(B.owner.x,2.2,B.owner.z);if(p){o2.font='700 11px Barlow,sans-serif';o2.fillStyle='rgba(0,0,0,.55)';const t=surname(B.owner.name),w=o2.measureText(t).width+10;o2.fillRect(p.x-w/2,p.y-14,w,16);o2.fillStyle='#ffb3a8';o2.fillText(t,p.x,p.y-2)}}
-  const hint=GM.koLock!=null&&(GM.phase==='play'||GM.phase==='restart')&&GM.teams[GM.kick].human&&GM.kick===GM.view?(GM.rs&&GM.rs.kind==='corner'?(isDesk()?'Corner : X pour centrer, Espace pour une passe':'Corner : CENTRE ou PASSE'):((GM.rs?'Remise en jeu':'Engagement')+(isDesk()?' : fais une passe (Espace)':' : fais une passe (PASSE)'))):
+  const hint=GM.koLock!=null&&(GM.phase==='play'||GM.phase==='restart')&&GM.teams[GM.kick].human&&GM.kick===GM.view?(GM.rs&&GM.rs.kind==='touche'?(isDesk()?'Touche : vise avec les flèches, Espace = courte, X = longue':'Touche : vise au joystick, PASSE = courte, CENTRE = longue'):GM.rs&&GM.rs.kind==='corner'?(isDesk()?'Corner : X pour centrer, Espace pour une passe':'Corner : CENTRE ou PASSE'):((GM.rs?'Remise en jeu':'Engagement')+(isDesk()?' : fais une passe (Espace)':' : fais une passe (PASSE)'))):
     (cp&&!B.owner&&B.y>.7&&B.cross&&Math.hypot(B.x-cp.x,B.z-cp.z)<10?(isDesk()?'Ballon aérien : appuie sur C pour reprendre !':'Ballon aérien : appuie sur TIR pour reprendre !'):null);
   if(hint){o2.font='800 16px Barlow,sans-serif';o2.fillStyle='rgba(0,0,0,.55)';const w=o2.measureText(hint).width+24;o2.fillRect(W/2-w/2,64,w,28);o2.fillStyle='#ffd34d';o2.fillText(hint,W/2,84)}
   if(big&&!GM.pk)arcRadar();
