@@ -183,7 +183,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='9.3';
+const APP_VER='9.4';
 
 // =====================================================================  données
 function parse(src){
@@ -2327,21 +2327,26 @@ function arcTake(p){const B=GM.ball,from=B.last;B.owner=p;B.vx=B.vy=B.vz=0;B.y=0
 function teamMent(t){if(t.human)return t.ment==null?1:t.ment;const df=t.score-GM.teams[1-t.idx].score,late=GM.t>GM.dur*.66;return late&&df<0?2:late&&df>0?0:1}
 function offLine(t){// ligne du hors-jeu adverse (dans le sens d'attaque de t), en coordonnée "a" = x*dir
   const d=t.dir;let a1=-1e9,a2=-1e9;GM.teams[1-t.idx].ply.forEach(o=>{const a=o.x*d;if(a>a1){a2=a1;a1=a}else if(a>a2)a2=a});return Math.max(a2,GM.ball.x*d,0)}
-function arcHome(t,p,mine){const D=GM.D,s=D.s,d=t.dir,big=D.n===11,B=GM.ball,ba=B.x*d,ment=teamMent(t),HW=D.HW;
-  const push=(ment-1)*(big?7:2.5);// bloc plus haut ou plus bas
-  let a=p.bx+ba*(big?.55:.5)+push+(mine?3.5*s:-1.5*s),z=p.bz*(mine?1.08:.85)+B.z*(big?.22:.3);
-  const wide=Math.abs(p.bz)>HW*(big?.42:.35);
-  if(mine){// largeur : ailiers et latéraux vers la touche
-    if(wide&&p.role!=='D')z=Math.sign(p.bz||1)*Math.max(Math.abs(z),HW*(big?.82:.7));
-    if(wide&&p.role==='D'){z=Math.sign(p.bz||1)*Math.max(Math.abs(z),HW*(big?.72:.6));if(ment>=1)a+=(ment===2?10:5)*s/2.5}
-    if(p.role==='A'||(p.role==='M'&&p.bx>0&&!wide)){const line=offLine(t)-.6;a=Math.min(a+(ba>0?6*s/2.5:0),line)}
-    if(ment===2&&p.role==='D'&&!wide&&GM.t>GM.dur*.75&&p.i===1)a+=12*s/2.5;
-  }else{
-    if(p.role==='D'){a=Math.min(a,(ment===2?3:ment===0?-8:-3)*s)}
-  }
-  if(p.role==='D'&&!mine)a=Math.min(a,ba-(big?6:2));
-  if(p.role==='A')a=Math.max(a,-4*s);
-  return{x:clamp(a,-D.L+2,D.L-2)*d,z:clamp(z,-HW+1,HW-1)}}
+function arcHome(t,p,mine){const D=GM.D,d=t.dir,big=D.n===11,B=GM.ball,L=D.L,ment=teamMent(t),HW=D.HW;
+  if(t.bxMin==null){const xs=t.ply.filter(q=>!q.gk).map(q=>q.bx);t.bxMin=Math.min(...xs);t.bxMax=Math.max(...xs)}
+  const u=(p.bx-t.bxMin)/((t.bxMax-t.bxMin)||1);// 0 = défenseur le plus bas, 1 = attaquant
+  const ba=clamp(B.x*d,-L,L),bz=B.z,att=mine,m1=ment-1;
+  // ligne défensive et longueur du bloc selon la phase (attaque / défense)
+  let dl,span;
+  if(att){dl=clamp(ba-(big?17:6.5)+m1*(big?6:2),-L+(big?14:5),big?24:7);span=big?32:12}
+  else{dl=clamp(ba-(big?13:5)+m1*(big?8:2.5),-L+(big?7:2.5),(m1>0?6:m1<0?-16:-6)*(big?1:.4));span=big?25:9}
+  let a=dl+(att?Math.pow(u,.62):u)*span;
+  // en attaque les attaquants restent sur la ligne du hors-jeu, le milieu offensif entre les lignes
+  if(att&&(p.role==='A'||u>.72)){const line=offLine(t)-.7;a=Math.min(Math.max(a,ba+(big?9:3.5)),line)}
+  if(att&&p.role==='M'&&u>.45&&u<=.72)a=Math.min(a,offLine(t)-(big?7:3));
+  // largeur : on s'écarte avec le ballon, on resserre et on coulisse côté ballon sans
+  const wide=Math.abs(p.bz)>HW*(big?.42:.35);let z;
+  if(att){z=p.bz*1.12+bz*.12;if(wide)z=Math.sign(p.bz||1)*Math.max(Math.abs(z),HW*(p.role==='D'?(big?.7:.58):(big?.84:.72)));
+    if(wide&&p.role==='D'&&ment>=1)a+=(ment===2?12:7)*(big?1:.4);if(wide&&p.role==='M')a+=big?7:2.5}
+  else{z=p.bz*(big?.62:.7)+bz*(big?.38:.32);if(p.role==='D')z=p.bz*(big?.7:.75)+bz*.28}
+  if(ment===2&&att&&p.role==='D'&&!wide&&GM.t>GM.dur*.75&&p.i===1)a+=big?12:4;
+  if(!att&&p.role==='A')a=Math.max(a,-(big?4:1.5));// un attaquant reste devant pour le contre
+  return{x:clamp(a,-L+2,L-2)*d,z:clamp(z,-HW+1.2,HW-1.2)}}
 function arcChaser(t){const B=GM.ball;let best=null,hd=1e9;if(t.helpT>0)hd=1e9;t.ply.forEach(p=>{if(p.gk||p.stun>0)return;const d=Math.hypot(p.x-B.x,p.z-B.z);if(t.human&&p.i===t.ctrl){if(!(t.helpT>0))hd=d;return}if(!best||d<best.d)best={p,d}});
   return best&&best.d<hd?best.p:null}
 function arcBestMate(t,p){let best=null;const d=t.dir,opp=GM.teams[1-t.idx],big=GM.D.n===11;t.ply.forEach(m=>{if(m===p||m.gk||m.stun>0)return;let open=9;opp.ply.forEach(o=>{open=Math.min(open,segDist(o,p,m))});
@@ -2415,6 +2420,7 @@ function arcAI(t,p,dt){const B=GM.ball,D=GM.D,big=D.n===11,o=B.owner,d=t.dir,aiF
     if(t.sup===p){const back=big?10:5;h.x=(oa-back)*d;h.z=clamp(o.z*.7+(p.bz>0?3:-3),-D.HW+1,D.HW-1);fac=1.05}
     // appels de balle dès la ligne médiane franchie
     if(oa>0&&(p.role==='A'||(p.role==='M'&&p.bx>0))&&p!==t.sup){p.runT=(p.runT||0)-dt;if(p.runT<=-2.2)p.runT=1.4+R.f();if(p.runT>0){const line=offLine(t);h.x=(line-.4)*d;h.z=clamp(p.z+(R.f()<.02?(R.f()-.5)*6:0),-D.HW+2,D.HW-2);p.callT=.4;fac=1.15}}}
+  if(mine&&(h.x-p.x)*d>(D.n===11?5:2.5))fac=Math.max(fac,1.18);// on monte vite pour soutenir l'attaque
   if(theirs){const gx=-D.L*d,oa=o.x*d;
     // couverture : un seul presse, le 2e coupe derrière lui
     if(t.cov===p){h.x=lerp(o.x,gx,big?.12:.2);h.z=lerp(o.z,0,.25);fac=1.1}
@@ -2917,7 +2923,7 @@ if(/^https?:/.test(location.protocol))fetch('version.json?t='+Date.now(),{cache:
   Promise.resolve(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.update()))):0).then(()=>caches&&caches.keys?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).finally(()=>location.replace(location.pathname+'?v='+j.v))}}}).catch(()=>{});
 {const q=new URLSearchParams(location.search).get('duel');if(q)openDuel(q)}
 // debug/tests
-window.__FC={NAMES,arcRestart:(...a)=>arcRestart(...a),get PK(){return PK},pkStep:d=>pkStep(d),pkNet:(a,b)=>pkNet(a,b),netHandle:(...a)=>netHandle(...a),get GM(){return GM},arcStep:(d)=>arcStep(d),INP,get NET(){return NET},set NET(v){NET=v},netMatch:(...a)=>netMatch(...a),netSnap:()=>netSnap(),netApply:(...a)=>netApply(...a),setPiece:(...a)=>setPiece(...a),defSetPiece:(...a)=>defSetPiece(...a),CAMP_L,openDefense,startMatch,CAMP,proj:(x,z)=>proj(x,0,z),sk:()=>sk(),maxLen,trimPath,crossing,get K(){return K},set K(v){K=v},go,act,get AC(){return AC},launch,evaluate,smooth,genAction,openAction,get S(){return S}};
+window.__FC={NAMES,arcHome:(t,p,m)=>arcHome(t,p,m),arcRestart:(...a)=>arcRestart(...a),get PK(){return PK},pkStep:d=>pkStep(d),pkNet:(a,b)=>pkNet(a,b),netHandle:(...a)=>netHandle(...a),get GM(){return GM},arcStep:(d)=>arcStep(d),INP,get NET(){return NET},set NET(v){NET=v},netMatch:(...a)=>netMatch(...a),netSnap:()=>netSnap(),netApply:(...a)=>netApply(...a),setPiece:(...a)=>setPiece(...a),defSetPiece:(...a)=>defSetPiece(...a),CAMP_L,openDefense,startMatch,CAMP,proj:(x,z)=>proj(x,0,z),sk:()=>sk(),maxLen,trimPath,crossing,get K(){return K},set K(v){K=v},go,act,get AC(){return AC},launch,evaluate,smooth,genAction,openAction,get S(){return S}};
 })();
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
