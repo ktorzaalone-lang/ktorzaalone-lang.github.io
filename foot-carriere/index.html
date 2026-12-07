@@ -193,7 +193,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='10.3';
+const APP_VER='10.4';
 
 // =====================================================================  données
 function parse(src){
@@ -2721,10 +2721,12 @@ function arcBall(dt){const B=GM.ball,D=GM.D;
       const inBox=p.gk&&Math.abs(p.x)>D.boxX&&Math.abs(p.z)<D.boxZ&&Math.sign(p.x)===-t.dir;const hp=B.last&&GM.teams[B.last.t].human,r=inBox?1.3:B.recv===p?(hp?2:1.3):(B.guided&&B.last&&B.last.t!==p.t)?(hp?(B.recv&&Math.hypot(B.recv.x-B.x,B.recv.z-B.z)<1.6&&R.f()<.05?.9:0):.42):.75;if(B.y>(inBox?2.4:.95))continue;const d=Math.hypot(B.x-p.x,B.z-p.z);if(d<r&&(!best||d<best.d))best={p,d}}
     if(best){const p=best.p;if(!p.gk&&sp>19&&B.recv!==p&&R.f()<.5){B.vx*=-.3;B.vz=(R.f()-.5)*6;B.last=p;p.kickCD=.2}else arcTake(p)}}}
 // le ballon dans les filets : toit en pente, côtés, fond qui amortit et se déforme
-function netBall(s){const B=GM.ball,D=GM.D,L=D.L,DP=D.n===5?1.25:2,Hb=D.GH*.7,ax=Math.abs(B.x),r=.11,u=clamp((ax-L)/DP,0,1),roof=lerp(D.GH,Hb,u);
-  if(B.y>roof-r){B.y=roof-r;if(B.vy>0)B.vy=-B.vy*.15;B.vx*=.75;B.vz*=.75}
+function netBall(s){const B=GM.ball,D=GM.D,L=D.L,{DP,TD,HT}=goalShape(D),ax=Math.abs(B.x),r=.11,d=ax-L;
+  const roof=d<TD?lerp(D.GH,HT,d/TD)-.08:HT*clamp(1-(d-TD)/(DP-TD),0,1);// plafond du filet à cette profondeur
+  if(B.y>roof-r&&d<TD){B.y=roof-r;if(B.vy>0)B.vy=-B.vy*.15;B.vx*=.75;B.vz*=.75}
   if(Math.abs(B.z)>D.GW-r){B.z=Math.sign(B.z)*(D.GW-r);B.vz=-B.vz*.18;B.vx*=.7}
-  if(ax>L+DP-r){const sp=Math.hypot(B.vx,B.vz,B.vy);B.x=s*(L+DP-r);if(Math.sign(B.vx)===s){if(sp>3)GM.N={x:clamp(B.z,-D.GW+.2,D.GW-.2),y:clamp(B.y,.25,Hb-.2),t:0,side:s,amp:clamp(sp/22,.35,1.3)};B.vx=-B.vx*.1;B.vz*=.35;B.vy=Math.min(B.vy,0)*.3}}
+  const xBack=TD+(DP-TD)*(1-clamp(B.y/HT,0,1));// fond en pente
+  if(d>xBack-r){const sp=Math.hypot(B.vx,B.vz,B.vy);B.x=s*(L+xBack-r);if(Math.sign(B.vx)===s){if(sp>3)GM.N={x:clamp(B.z,-D.GW+.2,D.GW-.2),y:clamp(B.y,.25,HT-.2),t:0,side:s,amp:clamp(sp/22,.35,1.3)};B.vx=-B.vx*.1;B.vz*=.35;B.vy=Math.min(B.vy,0)*.3}}
   if(B.y===0){B.vx*=1-Math.min(1,GM.dt60*4);B.vz*=1-Math.min(1,GM.dt60*4)}}
 const CEL_SIG={ronaldo:4,'cristiano':4,mbappe:5,'kylian':5};
 function celebDes(t,p,dt){const C=GM.cel;if(!C)return{x:0,z:0,s:0};if(p.gk&&t.idx!==C.ti){if(GM.phT>.8){p.celeb=1;p.celebType=6}return{x:0,z:0,s:0}}
@@ -2906,36 +2908,36 @@ function arcArena(hype){const D=GM.D,wx=GM.wx,w=wx.kind||'clear',L=D.L,HW=D.HW,b
   for(const s of[-1,1])arcGoalDraw(s);
   gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);for(const[x,z]of P){const a=Math.atan2(EYE[0]-x,EYE[2]-z);draw(G.quad,M4.mul(M4.mul(M4.T(x,PY,z),M4.Ry(a)),M4.S(big?30:20,big?30:20,1)),{mode:1,tex:TEX.glow,unlit:1,a:w==='night'?1:.75})}
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true)}
-function arcGoalDraw(s){const D=GM.D,X=D.L*s,small=D.n===5,DP=(small?1.25:2)*s,GW=D.GW,GH=D.GH,r=small?.06:.065,W2={c:[.98,.98,.98]};const N=GM.N&&GM.N.side===s?GM.N:null;
-  // poteaux et barre ronds
-  for(const q of[-1,1])draw(G.cyl,M4.mul(M4.T(X,GH,q*GW),M4.S(r,GH,r)),W2);
-  draw(G.cyl,M4.mul(M4.mul(M4.T(X,GH,GW+r),M4.Rx(Math.PI/2)),M4.S(r,2*GW+2*r,r)),W2);
-  for(const q of[-1,1])draw(G.sph,M4.mul(M4.T(X,GH,q*GW),M4.S(r,r,r)),W2);
-  const Hb=GH*.7,gy={c:[.72,.74,.78]},tr=.025;
-  // structure arrière (tubes gris)
-  draw(G.cyl,M4.mul(M4.mul(M4.T(X+DP,tr,GW),M4.Rx(Math.PI/2)),M4.S(tr,2*GW,tr)),gy);
-  for(const q of[-1,1]){draw(G.cyl,M4.mul(M4.T(X+DP,Hb,q*GW),M4.S(tr,Hb,tr)),gy);
-    const len=Math.hypot(DP,GH-Hb),ang=Math.atan2(GH-Hb,Math.abs(DP));draw(G.cyl,M4.mul(M4.mul(M4.mul(M4.T(X+DP/2,(GH+Hb)/2,q*GW),M4.Rz(-Math.sign(DP)*(Math.PI/2-ang))),M4.S(1,1,1)),M4.S(tr,len/2,tr)),gy);
-    draw(G.cyl,M4.mul(M4.mul(M4.T(X+DP/2,tr,q*GW),M4.Rz(Math.PI/2)),M4.S(tr,Math.abs(DP)/2,tr)),gy)}
-  draw(G.cyl,M4.mul(M4.mul(M4.T(X+DP,Hb,GW),M4.Rx(Math.PI/2)),M4.S(tr,2*GW,tr)),gy);
-  // filet en losanges (vrai maillage), qui pend un peu, se creuse quand le ballon frappe ; ombre au sol
-  const amp=N?(N.amp||1):0,ad=Math.abs(DP);
-  const disp=(z,y)=>N?amp*.6*Math.exp(-((z-N.x)**2+(y-N.y)**2)/.8)*Math.exp(-N.t*2.4)*(1+.35*Math.sin(N.t*22)):0;
-  const F={back:(a,b)=>{const z=-GW+2*GW*a,y=Hb*b;return[X+DP+s*(.1*Math.sin(Math.PI*b)+disp(z,y)),y,z]},
-    roof:(a,b)=>{const z=-GW+2*GW*a,t=b,y=lerp(GH,Hb,t)-.16*Math.sin(Math.PI*t)*(1-.4*(z/GW)**2);return[X+DP*t+s*disp(z,y)*t,y,z]},
-    side:q=>(a,b)=>{const t=a,top=lerp(GH,Hb,t)-.12*Math.sin(Math.PI*t),y=top*b;return[X+DP*t,y,q*(GW+.05*Math.sin(Math.PI*t)*Math.sin(Math.PI*b))]}};
-  const key='n'+s+GW+GH;const cache=arcGoalDraw.c||(arcGoalDraw.c={});let Ls=!N&&cache[key];
-  if(!Ls){Ls=[];const cell=small?.17:.14;const mesh=(f,na,nb)=>{const P=[];for(let i=0;i<=na;i++){P.push([]);for(let j=0;j<=nb;j++)P[i].push(f(i/na,j/nb))}
-      for(let i=0;i<na;i++)for(let j=0;j<nb;j++){Ls.push(...P[i][j],...P[i+1][j+1],...P[i+1][j],...P[i][j+1])}
-      for(let i=0;i<na;i++)Ls.push(...P[i][nb],...P[i+1][nb])};
-    const na=Math.round(2*GW/cell),dl=Math.hypot(ad,GH-Hb);
-    mesh(F.back,na,Math.round(Hb/cell));mesh(F.roof,na,Math.round(dl/cell));for(const q of[-1,1])mesh(F.side(q),Math.round(ad/cell),Math.round(GH/cell));
+// forme d'un vrai but de stade : toit plat ~1 m, puis filet arrière en pente jusqu'au sol à ~2,2 m, tenu par deux arceaux
+function goalShape(D){const small=D.n===5;return{DP:small?1.3:2.2,TD:small?.6:1,HT:D.GH-(small?.06:.1)}}
+function arcGoalDraw(s){const D=GM.D,X=D.L*s,small=D.n===5,GW=D.GW,GH=D.GH,r=small?.055:.06,W2={c:[.99,.99,.99]};const N=GM.N&&GM.N.side===s?GM.N:null;
+  const{DP,TD,HT}=goalShape(D);
+  // poteaux et barre transversale (profil arrondi), petits manchons au sol
+  for(const q of[-1,1]){draw(G.cyl,M4.mul(M4.T(X,GH/2+.005,q*(GW+r)),M4.S(r,GH/2+.01,r)),W2);draw(G.cyl,M4.mul(M4.T(X,.02,q*(GW+r)),M4.S(r*1.35,.02,r*1.35)),{c:[.55,.57,.6]})}
+  draw(G.cyl,M4.mul(M4.mul(M4.T(X,GH+r*.6,0),M4.Rx(Math.PI/2)),M4.S(r,GW+2*r,r)),W2);
+  for(const q of[-1,1])draw(G.sph,M4.mul(M4.T(X,GH+r*.6,q*(GW+r)),M4.S(r,r,r)),W2);
+  // arceaux (tubes) : du haut du poteau vers l'arrière, puis jusqu'au sol ; barre arrière au sol
+  const tc={c:[.86,.87,.9]},tr=small?.02:.024,tube=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=Math.hypot(dx,dy,dz);const yaw=Math.atan2(dx,dz),pitch=Math.acos(clamp(dy/L,-1,1));
+    draw(G.cyl,M4.mul(M4.mul(M4.mul(M4.T((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),M4.Ry(yaw)),M4.Rx(pitch)),M4.S(tr,L/2,tr)),tc)};
+  for(const q of[-1,1]){const z=q*(GW+r*.3);let pv=[X,GH,z];const n=6;for(let k=1;k<=n;k++){const u=k/n,x=X+s*TD*u,y=GH-(GH-HT)*u+.05*Math.sin(Math.PI*u);const pt=[x,y,z];tube(pv,pt);pv=pt}
+    tube(pv,[X+s*DP,tr,z]);tube([X,tr,z],[X+s*DP,tr,z])}
+  tube([X+s*DP,tr,-GW],[X+s*DP,tr,GW]);
+  // filet : losanges fins, toit qui pend, fond en pente qui bombe, côtés ; se creuse au point d'impact
+  const amp=N?(N.amp||1):0;const disp=(z,y)=>N?amp*.6*Math.exp(-((z-N.x)**2+(y-N.y)**2)/.8)*Math.exp(-N.t*2.4)*(1+.35*Math.sin(N.t*22)):0;
+  const xb=y=>X+s*(TD+(DP-TD)*(1-y/HT));// abscisse du fond selon la hauteur
+  const F={roof:(a,b)=>{const z=-GW+2*GW*a,x=X+s*TD*b,y=GH-(GH-HT)*b-.13*Math.sin(Math.PI*b)*(1-.5*(z/GW)**2)-.06*Math.sin(Math.PI*a);return[x+s*disp(z,y)*b,y,z]},
+    back:(a,b)=>{const z=-GW+2*GW*a,y=HT*(1-b),bow=.16*Math.sin(Math.PI*b)*(.6+.4*Math.sin(Math.PI*a));return[xb(y)+s*(bow+disp(z,y)),Math.max(0,y-.04*Math.sin(Math.PI*a)*b),z]},
+    side:q=>(a,b)=>{const y=lerp(0,GH,b),xe=y>HT?X+s*TD*clamp((GH-y)/Math.max(.01,GH-HT),0,1):xb(y),x=lerp(X,xe,a);return[x,y-.03*Math.sin(Math.PI*a)*Math.sin(Math.PI*b),q*(GW+.06*Math.sin(Math.PI*a)*Math.sin(Math.PI*b))]}};
+  const key='n2'+s+GW+GH;const cache=arcGoalDraw.c||(arcGoalDraw.c={});let Ls=!N&&cache[key];
+  if(!Ls){Ls=[];const cell=small?.15:.12;const mesh=(f,na,nb)=>{const P=[];for(let i=0;i<=na;i++){P.push([]);for(let j=0;j<=nb;j++)P[i].push(f(i/na,j/nb))}
+      for(let i=0;i<na;i++)for(let j=0;j<nb;j++)Ls.push(...P[i][j],...P[i+1][j+1],...P[i+1][j],...P[i][j+1])};
+    const na=Math.round(2*GW/cell),sl=Math.hypot(DP-TD,HT);
+    mesh(F.roof,na,Math.max(3,Math.round(TD/cell)));mesh(F.back,na,Math.round(sl/cell));for(const q of[-1,1])mesh(F.side(q),Math.round(DP/cell),Math.round(GH/cell));
     if(!N)cache[key]=Ls}
-  // ombre du but et léger voile du filet
-  const sh=[X,.012,-GW,X+DP,.012,-GW,X+DP,.012,GW,X,.012,-GW,X+DP,.012,GW,X,.012,GW];drawLines(sh,[0,0,0],.22,gl.TRIANGLES);
-  gl.depthMask(false);const vb=[],tri=(a,b,c)=>vb.push(...a,...b,...c),quad=(f)=>{const A=f(0,0),B2=f(1,0),C=f(1,1),D2=f(0,1);tri(A,B2,C);tri(A,C,D2)};
-  quad(F.back);quad(F.roof);drawLines(vb,[1,1,1],.06,gl.TRIANGLES);
-  drawLines(Ls,[.96,.97,1],.42);gl.depthMask(true)}
+  const sh=[X,.012,-GW,X+s*DP,.012,-GW,X+s*DP,.012,GW,X,.012,-GW,X+s*DP,.012,GW,X,.012,GW];drawLines(sh,[0,0,0],.2,gl.TRIANGLES);
+  gl.depthMask(false);const vb=[],tri=(a,b,c)=>vb.push(...a,...b,...c),quad=f=>{const A=f(0,0),B2=f(1,0),C=f(1,1),D2=f(0,1);tri(A,B2,C);tri(A,C,D2)};
+  quad(F.roof);quad(F.back);quad(F.side(-1));quad(F.side(1));drawLines(vb,[1,1,1],.045,gl.TRIANGLES);
+  drawLines(Ls,[1,1,1],.3);gl.depthMask(true)}
 
 // ---- rendu
 let HY2=0;
@@ -2948,7 +2950,7 @@ function arcRender(dt){const B=GM.ball,D=GM.D,big=D.n===11,land=W>H,g=GM.view===
     else if(GM.rs.kind==='corner'){tx=kd*(D.L-(big?(land?4:10):2.5));tz=sz*g>0?sz*(big?12:4):sz*(big?3:1);eh*=.82;eb*=.88}
     else if(GM.rs.kind==='faute'&&Math.hypot(kd*D.L-kp.x,kp.z)<(big?32:13)){tx=lerp(kp.x,kd*D.L,.35);tz=kp.z*.6;eh*=.72;eb*=.75}}
   if(GM.phase==='replay'){tx=clamp(B.x,-(D.L-3),D.L-3);tz=clamp(B.z*.6,-10,10);eh=land?4.5:8;eb=land?9:9;fov=land?38:50}
-  const pkc=GM.pk?pkCam():null;if(pkc)fov=pkc.fov;
+  const pkc=window.__CAMO||(GM.pk?pkCam():null);if(pkc)fov=pkc.fov;
   const want=pkc?{p:pkc.p,t:pkc.t}:{p:[tx,eh,tz+eb*g],t:[tx,0,tz-1.5*g]};if(!GM.cam)GM.cam=JSON.parse(JSON.stringify(want));
   const k=1-Math.exp(-dt*(GM.phase==='replay'?7:3.4));for(const key of['p','t'])for(let i=0;i<3;i++)GM.cam[key][i]=lerp(GM.cam[key][i],want[key][i],k);
   GM.fov=GM.fov==null?fov:lerp(GM.fov,fov,k);const sh=GM.shake||0;GM.shake=Math.max(0,sh-dt);
