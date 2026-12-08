@@ -236,6 +236,8 @@ select.sel{font:600 17px Barlow,sans-serif;width:100%;padding:12px 14px;border-r
 <div id="app"></div>
 <canvas id="cv"></canvas><canvas id="ov"></canvas><div id="rot"><div class="ph"></div><h2>Tourne ton téléphone</h2><p class="dim">Le match se joue en paysage pour voir tout le terrain.</p><button class="ghost" style="width:auto" onclick="this.parentNode.style.display='none';window.__FC&&__FC.act('portrait')">Jouer en portrait quand même</button></div>
 <div id="hud"></div>
+<script type="importmap">{"imports":{"three":"./3d/lib/three.module.min.js"}}</script>
+<script type="module">try{if(localStorage.getItem('fc_hd')!=='0'){const T=await import('three');const {GLTFLoader}=await import('./3d/lib/loaders/GLTFLoader.js');window.__HD3={THREE:T,GLTFLoader}}}catch(e){console.warn('HD indisponible',e)}</script>
 <script>
 'use strict';
 (()=>{
@@ -250,7 +252,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='10.9';
+const APP_VER='11.0';
 
 // =====================================================================  données
 function parse(src){
@@ -2336,6 +2338,7 @@ Object.assign(V,{settings(){const ch=(k,v,l,cur)=>`<button class="chip ${String(
   <div class="dim small">Options</div><div class="row wrapb">
    <button class="chip ${on('fc_rp')?'sel':''}" data-a="setT" data-v="fc_rp">🎬 Ralentis de but</button>
    <button class="chip ${on('fc_vib')?'sel':''}" data-a="setT" data-v="fc_vib">📳 Vibrations</button>
+   <button class="chip ${on('fc_hd')?'sel':''}" data-a="setT" data-v="fc_hd">✨ Graphismes HD (11 c. 11)</button>
    <button class="chip ${AU.on?'sel':''}" data-a="snd">🔊 Son</button></div></div>
   <button class="ghost" data-a="go" data-v="help">Comment jouer</button></div></div>`}});
 Object.assign(ACT,{setK(v){const[k,x]=v.split('|');setLS(k,x);keepScroll()},setT(v){setLS(v,getLS(v,'1')==='0'?'1':'0');keepScroll()},preset(v){const p=PRESETS[+v];Object.entries(p[2]).forEach(([k,x])=>setLS(k,x));toast('Réglage '+p[0].split(' ')[1]+' appliqué');keepScroll()}});
@@ -3084,6 +3087,100 @@ function arcGoalDraw(s){const D=GM.D,X=D.L*s,small=D.n===5,GW=D.GW,GH=D.GH,r=sma
   E(F.back,0,0,1,0,16);E(F.back,0,1,1,1,16);E(F.roof,0,1,1,1,16);for(const q of[-1,1]){E(F.side(q),1,0,1,1,8);E(F.side(q),0,1,1,1,8)}
   drawLines(edge,[1,1,1],.75);gl.depthMask(true)}
 
+// ---- GRAPHISMES HD (Three.js + modèles faits dans Blender) : stade, pelouse, public, joueurs
+const HD={st:'off',r:null};
+const hdOn=()=>{try{return localStorage.getItem('fc_hd')!=='0'}catch(e){return true}};
+function hdWanted(){return hdOn()&&GM&&GM.D.n===11&&window.__HD3}
+function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.st='loading';const T=X.THREE;HD.T=T;
+  try{
+  const c=document.createElement('canvas');c.id='cv3';c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:1;display:none;touch-action:none';cv.parentNode.insertBefore(c,cv);HD.cv=c;
+  const r=new T.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance'});r.setPixelRatio(Math.min(DPRMAX,devicePixelRatio||1));r.setSize(innerWidth,innerHeight,false);
+  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.outputColorSpace=T.SRGBColorSpace;HD.r=r;
+  const S=new T.Scene();S.background=new T.Color(0x05080f);S.fog=new T.Fog(0x05080f,140,260);HD.S=S;
+  HD.cam=new T.PerspectiveCamera(45,innerWidth/innerHeight,.5,600);
+  S.add(new T.HemisphereLight(0xcfe0ff,0x1c3a16,.9));
+  const sun=new T.DirectionalLight(0xfff4e6,2.4);sun.position.set(-30,70,25);sun.castShadow=true;const sc=sun.shadow.camera;sc.left=-34;sc.right=34;sc.top=34;sc.bottom=-34;sc.near=10;sc.far=160;
+  sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;S.add(sun);S.add(sun.target);HD.sun=sun;
+  const fill=new T.DirectionalLight(0xdfe8ff,.7);fill.position.set(40,50,-30);S.add(fill);
+  // pelouse : bandes de tonte + grain, faite dans le shader (le .glb ne garde pas les nœuds de Blender)
+  HD.grass=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}')
+      .replace('#include <color_fragment>','#include <color_fragment>\nfloat st=mod(floor(vW.x/5.0),2.);vec3 g=mix(vec3(.05,.20,.04),vec3(.085,.30,.06),st);float n=vn(vW.xz*.35)*.6+vn(vW.xz*2.1)*.4;g*=.82+.3*n;g*=.92+.16*h21(floor(vW.xz*40.));diffuseColor.rgb=g;')};m.color.set(0xffffff);m.roughness=.95;m.metalness=0;m.needsUpdate=true};
+  // public : chaque spectateur est une cellule colorée (maillots, peaux), avec tête plus claire et ombre entre les rangs
+  HD.crowd=m=>{m.onBeforeCompile=s=>{s.uniforms.uT={value:0};HD.crowdU=s.uniforms.uT;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vW;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vW;uniform float uT;float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}')
+      .replace('#include <color_fragment>',`#include <color_fragment>
+      vec2 q=vec2(vW.x+vW.z,vW.y)*vec2(1.9,2.2);vec2 id=floor(q);vec2 f=fract(q);float r=h21(id);
+      vec3 pal[8];pal[0]=vec3(.9,.9,.92);pal[1]=vec3(.06,.14,.55);pal[2]=vec3(.75,.06,.09);pal[3]=vec3(.07,.07,.08);pal[4]=vec3(.95,.78,.12);pal[5]=vec3(.25,.55,.92);pal[6]=vec3(.12,.42,.2);pal[7]=vec3(.55,.55,.58);
+      int k=int(floor(r*8.));vec3 c=pal[0];for(int i=0;i<8;i++){if(i==k)c=pal[i];}
+      vec3 sk=mix(vec3(.85,.62,.48),vec3(.3,.19,.12),h21(id+7.));
+      float jump=step(.93,h21(id+floor(uT*2.)))*.12;float fy=f.y-jump;
+      float body=step(abs(f.x-.5),.34)*step(fy,.62);float head=step(length(vec2(f.x-.5,(fy-.78)*1.2)),.17);
+      vec3 col=mix(vec3(.03,.035,.045),c,body);col=mix(col,sk,head);if(h21(id+3.)<.1)col=vec3(.05,.06,.08);
+      diffuseColor.rgb=col;`)};m.color.set(0xffffff);m.roughness=.9;m.needsUpdate=true};
+  const L=new X.GLTFLoader();const base='3d/';
+  L.load(base+'stade.glb',g=>{const root=g.scene;root.scale.set(50/52.5,1,32/34);
+    root.traverse(o=>{if(!o.isMesh)return;const n=o.name.toLowerCase(),mn=(o.material&&o.material.name||'').toLowerCase();o.receiveShadow=/pelouse|lignes/.test(n);
+      if(n.includes('pelouse'))HD.grass(o.material);
+      if(mn.includes('foule'))HD.crowd(o.material);
+      if(mn.includes('led')){o.material.emissive=new T.Color(1,.97,.9);o.material.emissiveIntensity=3}
+      if(mn.includes('panneaux')){o.material=hdBoards(T)}
+      if(/cylinder/.test(n))o.castShadow=true});
+    // cages : on recale exactement sur la largeur du jeu (7,32 m) malgré l'échelle du stade
+    const cg=[];root.traverse(o=>{if(o.isMesh&&/cylinder|filet/i.test(o.name))cg.push(o)});
+    cg.forEach(o=>{o.updateMatrix();o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrix);o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.geometry.scale(1,1,34/32);o.geometry.computeVertexNormals()});
+    S.add(root);HD.stade=root;hdReady()},undefined,e=>{console.warn('stade.glb',e);HD.st='fail'});
+  L.load(base+'joueurs.glb',g=>{HD.poses=[];g.scene.traverse(o=>{if(o.isMesh&&/corps_pose/i.test(o.name))HD.poses[+o.name.replace(/\D/g,'').slice(-1)]=o.geometry});hdReady()},undefined,e=>{console.warn('joueurs.glb',e);HD.st='fail'});
+  }catch(e){console.warn('HD init',e);HD.st='fail'}}
+function hdBoards(T){const c=document.createElement('canvas');c.width=1024;c.height=64;const g=c.getContext('2d');const items=[['#0b1c4a','#fff','ALONEK27 FOOTBALL'],['#ffffff','#0b1c4a','LIGUE DES CHAMPIONS'],['#ff6a3d','#1b0b04','AU DOIGT'],['#1d8a52','#fff','SCORE · PASSE · BUT']];
+  items.forEach((it,i)=>{g.fillStyle=it[0];g.fillRect(i*256,0,256,64);g.fillStyle=it[1];g.font='italic 800 30px Barlow Condensed, Arial Narrow, sans-serif';g.textAlign='center';g.fillText(it[2],i*256+128,44)});
+  const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;HD.boardTex=t;
+  const m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 wp=(modelMatrix*vec4(position,1.)).xyz;vB=vec2((wp.x+wp.z)/18.,position.y/0.9);');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vec2(vB.x,1.-clamp(vB.y,0.,1.)));diffuseColor*=sampledDiffuseColor;')};return m}
+function hdReady(){if(HD.stade&&HD.poses&&HD.poses.length){HD.st='ready';HD.players=new Map();HD.kitMats=new Map()}}
+// maillot : couleurs par zones de hauteur du corps (comme dans Blender), motif rayé / bande / col
+function hdKitMat(e){const T=HD.T,k=e.kit,key=[k.shirt,k.trim,k.shorts,k.socks,k.stripe,e.skin].join('|');let m=HD.kitMats.get(key);if(m)return m;
+  m=new T.MeshStandardMaterial({roughness:.62});const U={uSh:{value:new T.Color(...k.shirt)},uTr:{value:new T.Color(...k.trim)},uSo:{value:new T.Color(...(k.shorts||k.trim))},uSk:{value:new T.Color(...(k.socks||k.shirt))},uSkin:{value:new T.Color(...e.skin)},uPat:{value:k.stripe?1:0}};
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;uniform vec3 uSh,uTr,uSo,uSk,uSkin;uniform float uPat;')
+     .replace('#include <color_fragment>',`#include <color_fragment>
+     float y=vP.y,az=abs(vP.z);vec3 c=uSkin;
+     vec3 shirt=uSh;if(uPat>.5){shirt=mix(uSh,uTr,step(0.,sin(vP.z*40.)));}else{shirt=mix(uSh,uTr,step(1.52,y));}
+     if(y<.52)c=uSk;if(y<.12)c=vec3(.04,.04,.05);
+     if(y>.78&&y<1.06)c=uSo;
+     bool arm=az>.2;if(y>1.05&&y<1.6&&(!arm||y>1.27))c=shirt;
+     diffuseColor.rgb=c;`)};m.customProgramCacheKey=()=>'kit';HD.kitMats.set(key,m);return m}
+function hdPlayer(e){let P=HD.players.get(e);if(P)return P;const T=HD.T;const g=new T.Group();const body=new T.Mesh(HD.poses[0],hdKitMat(e));body.castShadow=true;g.add(body);
+  const hm=new T.MeshStandardMaterial({color:new T.Color(...(e.hair||[.05,.04,.03])),roughness:.8}),sph=new T.SphereGeometry(1,16,10);
+  const hs=e.hs==null?0:e.hs%4;if(hs!==1){const h=new T.Mesh(sph,hm);h.position.set(-.012,hs===3?1.8:1.775,0);h.scale.set(...(hs===3?[.15,.13,.14]:hs===2?[.125,.115,.112]:[.118,.1,.106]));h.castShadow=true;g.add(h)}
+  const em=new T.MeshStandardMaterial({color:0x111111,roughness:.3});for(const s of[-1,1]){const ey=new T.Mesh(sph,em);ey.position.set(.105,1.74,s*.038);ey.scale.set(.012,.014,.012);g.add(ey)}
+  if(e.beard){const b=new T.Mesh(sph,hm);b.position.set(.045,1.67,0);b.scale.set(.085,.06,.092);g.add(b)}
+  HD.S.add(g);P={g,body,last:-1};HD.players.set(e,P);return P}
+function hdBall(){if(HD.ball)return HD.ball;const T=HD.T;const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#f4f4f4';x.fillRect(0,0,256,128);x.fillStyle='#1b1d28';
+  for(let i=0;i<12;i++){const u=(i*53)%256,v=(i*37)%128;x.beginPath();for(let k=0;k<5;k++){const a=k/5*Math.PI*2;x.lineTo(u+Math.cos(a)*11,v+Math.sin(a)*11)}x.fill()}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;HD.ball=new T.Mesh(new T.SphereGeometry(.11,24,16),new T.MeshStandardMaterial({map:t,roughness:.45}));HD.ball.castShadow=true;HD.S.add(HD.ball);
+  HD.ring=new T.Mesh(new T.RingGeometry(.62,.8,40),new T.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.9,depthWrite:false}));HD.ring.rotation.x=-Math.PI/2;HD.S.add(HD.ring);
+  HD.ring2=HD.ring.clone();HD.ring2.material=HD.ring.material.clone();HD.ring2.material.color.set(0x5ee08c);HD.ring2.material.opacity=.7;HD.S.add(HD.ring2);return HD.ball}
+function hdShow(on){if(!HD.cv)return;HD.cv.style.display=on?'block':'none';cv.style.visibility=on?'hidden':''}
+function hdRender(dt,eye,tgt,fov){const T=HD.T,r=HD.r;
+  if(r.domElement.width!==Math.round(innerWidth*r.getPixelRatio())||r.domElement.height!==Math.round(innerHeight*r.getPixelRatio())){r.setSize(innerWidth,innerHeight,false)}
+  const cam=HD.cam;cam.aspect=innerWidth/innerHeight;cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(...eye);cam.lookAt(...tgt);
+  HD.sun.position.set(tgt[0]-30,70,tgt[2]+25);HD.sun.target.position.set(tgt[0],0,tgt[2]);
+  if(HD.crowdU)HD.crowdU.value=performance.now()/1000;if(HD.boardTex)HD.boardTex.offset.x=(performance.now()/40000)%1;
+  const all=GM.teams[0].ply.concat(GM.teams[1].ply),seen=new Set();
+  for(const e of all){const P=hdPlayer(e);seen.add(e);
+    const run=e.spd>.6;let pi=0;if(run){const c=Math.floor((e.phase||0)/Math.PI*2)&3;pi=[1,0,2,3][c]}if(e.celeb)pi=e.celebType===1?3:0;
+    if(pi!==P.last){P.body.geometry=HD.poses[pi]||HD.poses[0];P.last=pi}
+    P.g.position.set(e.x,(e.y||0),e.z);P.g.rotation.set(0,Math.PI/2-(e.face||0),0);
+    if(e.dive){P.g.rotation.x=(e.diveDir||1)*Math.min(1,e.dive)*1.3;P.g.position.y+=Math.min(1,e.dive)*.4}
+    else if(e.slide){P.g.rotation.z=.9*Math.min(1,e.slide*3)}}
+  for(const [e,P] of HD.players)if(!seen.has(e)){HD.S.remove(P.g);HD.players.delete(e)}
+  const B=GM.ball,b=hdBall();b.position.set(B.x,B.y+.11,B.z);b.rotation.set(0,B.axis||0,0);b.rotateZ(-(B.spin||0));
+  const me=GM.teams[GM.view],cp=me.human?me.ply[me.ctrl]:null;HD.ring.visible=!!cp;if(cp){const pul=1+.08*Math.sin(performance.now()/150);HD.ring.position.set(cp.x,.03,cp.z);HD.ring.scale.set(pul,pul,pul)}
+  HD.ring2.visible=!!(B.recv&&B.recv.t===GM.view);if(HD.ring2.visible)HD.ring2.position.set(B.recv.x,.03,B.recv.z);
+  r.render(HD.S,cam)}
+function hdDispose(){if(!HD.players)return;for(const [,P] of HD.players)HD.S.remove(P.g);HD.players.clear();hdShow(false)}
+
 // ---- rendu
 let HY2=0;
 function arcRender(dt){const B=GM.ball,D=GM.D,big=D.n===11,land=W>H,g=GM.view===1?-1:1;
@@ -3100,9 +3197,11 @@ function arcRender(dt){const B=GM.ball,D=GM.D,big=D.n===11,land=W>H,g=GM.view===
   const k=1-Math.exp(-dt*(GM.phase==='replay'?7:3.4));for(const key of['p','t'])for(let i=0;i<3;i++)GM.cam[key][i]=lerp(GM.cam[key][i],want[key][i],k);
   GM.fov=GM.fov==null?fov:lerp(GM.fov,fov,k);const sh=GM.shake||0;GM.shake=Math.max(0,sh-dt);
   setCamera(GM.cam.p,[GM.cam.t[0]+(Math.random()-.5)*sh*.6,GM.cam.t[1],GM.cam.t[2]],GM.fov*Math.PI/180);
+  const me=GM.teams[GM.view],cp=me.human?me.ply[me.ctrl]:null;
+  const HDA=hdWanted()&&(hdInit(),HD.st==='ready');
+  if(HDA){hdShow(true);hdRender(dt,GM.cam.p,[GM.cam.t[0]+(Math.random()-.5)*sh*.6,GM.cam.t[1],GM.cam.t[2]],GM.fov)}else{hdShow(false);
   HY2=lerp(HY2,GM.phase==='goal'?1:B.shot?.6:(GM.wx.derby?.35:.18),Math.min(1,dt*3));
   gl.clearColor(.03,.055,.09,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);arcArena(HY2);
-  const me=GM.teams[GM.view],cp=me.human?me.ply[me.ctrl]:null;
   gl.depthMask(false);
   if(cp){const pul=1+.08*Math.sin(performance.now()/150);draw(G.ring,M4.mul(M4.T(cp.x,.03,cp.z),M4.S(.85*pul,1,.85*pul)),{c:CLR.gold,unlit:1,a:.95});
     const f=fwd(cp);drawLines([cp.x+f.x*1.25,.04,cp.z+f.z*1.25,cp.x+f.x*.85-f.z*.3,.04,cp.z+f.z*.85+f.x*.3,cp.x+f.x*.85+f.z*.3,.04,cp.z+f.z*.85-f.x*.3],CLR.gold,.9,gl.TRIANGLES)}
@@ -3115,7 +3214,7 @@ function arcRender(dt){const B=GM.ball,D=GM.D,big=D.n===11,land=W>H,g=GM.view===
   const cx=GM.cam.t[0],cz=GM.cam.t[2];const all=GM.teams[0].ply.concat(GM.teams[1].ply);all.forEach(e=>{{const q=Math.hypot(e.x-cx,e.z-cz);e.lod=big?(q>40?2:q>22?1:0):0}shadow(e.x+.12,e.z+.08,.42,.32)});all.forEach(player);
   if(GM.fx.length){gl.depthMask(false);GM.fx.forEach(f=>draw(G.sph,M4.mul(M4.T(f.x,Math.max(.05,f.y),f.z),M4.S(.09,.09,.09)),{c:f.c,unlit:1,a:Math.max(0,.7-f.t)}));gl.depthMask(true)}
   if(GM.trail.length>1){gl.depthMask(false);const gc=[1,.95,.8];GM.trail.forEach((q,i)=>{const kk=i/GM.trail.length;draw(G.sph,M4.mul(M4.T(q.x,q.y+.11,q.z),M4.S(.1*kk,.1*kk,.1*kk)),{c:gc,unlit:1,a:(B.glitch?.8:.4)*kk})});gl.depthMask(true)}
-  ballMesh(B,B.spin,B.axis);
+  ballMesh(B,B.spin,B.axis);}
   o2.setTransform(DPR,0,0,DPR,0,0);o2.clearRect(0,0,W,H);o2.textAlign='center';
   if(cp){const p=proj(cp.x,2.35+(cp.y||0),cp.z);if(p){const t=(cp.me?'TOI · ':'')+cp.kit.num+' '+surname(cp.name);o2.font='700 12px Barlow,system-ui,sans-serif';const w=o2.measureText(t).width+12;
       o2.fillStyle='rgba(255,211,77,.95)';o2.beginPath();o2.roundRect?o2.roundRect(p.x-w/2,p.y-16,w,18,9):o2.rect(p.x-w/2,p.y-16,w,18);o2.fill();o2.fillStyle='#221a00';o2.fillText(t,p.x,p.y-3);
@@ -3339,7 +3438,7 @@ function dribble(dx,dz){const A=AC.A,h=holder();if(AC.phase!=='aim')return;
 let lastT=performance.now();
 const PERF={t:0,n:0};
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
-  if(loopFn===actionTick||loopFn===arcLoop){PERF.t+=dt;PERF.n++;if(PERF.n>=90){const avg=PERF.t/PERF.n;PERF.t=PERF.n=0;if(avg>.027&&DPRMAX>1){DPRMAX=Math.max(1,DPRMAX-.3);resize()}}}if(loopFn)try{loopFn(dt)}catch(err){console.error(err)}requestAnimationFrame(frame)}
+  if(loopFn===actionTick||loopFn===arcLoop){PERF.t+=dt;PERF.n++;if(PERF.n>=90){const avg=PERF.t/PERF.n;PERF.t=PERF.n=0;if(avg>.027&&DPRMAX>1){DPRMAX=Math.max(1,DPRMAX-.3);resize()}}}if(loopFn!==arcLoop&&HD.cv&&HD.cv.style.display!=='none')hdDispose();if(loopFn)try{loopFn(dt)}catch(err){console.error(err)}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 load();render();setTimeout(cloudInit,50);
 // mise à jour automatique : si une version plus récente est en ligne, on recharge
