@@ -252,7 +252,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='11.0';
+const APP_VER='11.1';
 
 // =====================================================================  données
 function parse(src){
@@ -3087,6 +3087,26 @@ function arcGoalDraw(s){const D=GM.D,X=D.L*s,small=D.n===5,GW=D.GW,GH=D.GH,r=sma
   E(F.back,0,0,1,0,16);E(F.back,0,1,1,1,16);E(F.roof,0,1,1,1,16);for(const q of[-1,1]){E(F.side(q),1,0,1,1,8);E(F.side(q),0,1,1,1,8)}
   drawLines(edge,[1,1,1],.75);gl.depthMask(true)}
 
+// géométrie du filet (lignes) partagée avec les graphismes HD
+function goalNet(s){const D=GM.D,X=D.L*s,small=D.n===5,GW=D.GW,GH=D.GH;const N=GM.N&&GM.N.side===s?GM.N:null;const{DP,TD,HT}=goalShape(D);
+  // filet : nid d'abeille, toit qui pend, fond en pente qui bombe ; le ballon l'enfonce (creux qui suit le ballon), puis le filet ondule
+  const amp=N?(N.amp||1):0,push=N?(N.push||0):0,tt=N?N.t:0;
+  const disp=(z,y)=>{if(!N||N.ext)return 0;const q=(z-N.x)**2+(y-N.y)**2;
+    return push*1.15*Math.exp(-q/.42)+amp*.3*Math.exp(-q/.7)*Math.exp(-tt*2.6)*(1+.4*Math.sin(tt*20))+amp*.08*Math.exp(-tt*1.7)*Math.sin(Math.sqrt(q)*7-tt*17)*Math.exp(-q/2.4)};
+  const sdisp=(q,x,y)=>{if(!N||!N.ext||Math.sign(N.x)!==q)return 0;const d2=(x-N.hx)**2+(y-N.y)**2;return amp*.35*Math.exp(-d2/.5)*Math.exp(-tt*3)*(1+.4*Math.sin(tt*20))};
+  const xb=y=>X+s*(TD+(DP-TD)*(1-y/HT));// abscisse du fond selon la hauteur
+  const F={roof:(a,b)=>{const z=-GW+2*GW*a,x=X+s*TD*b,y=GH-(GH-HT)*b-.13*Math.sin(Math.PI*b)*(1-.5*(z/GW)**2)-.06*Math.sin(Math.PI*a);return[x+s*disp(z,y)*b,y,z]},
+    back:(a,b)=>{const z=-GW+2*GW*a,y=HT*(1-b),bow=.16*Math.sin(Math.PI*b)*(.6+.4*Math.sin(Math.PI*a));return[xb(y)+s*(bow+disp(z,y)),Math.max(0,y-.04*Math.sin(Math.PI*a)*b),z]},
+    side:q=>(a,b)=>{const y=lerp(0,GH,b),xe=y>HT?X+s*TD*clamp((GH-y)/Math.max(.01,GH-HT),0,1):xb(y),x=lerp(X,xe,a);return[x,y-.03*Math.sin(Math.PI*a)*Math.sin(Math.PI*b),q*(GW+.06*Math.sin(Math.PI*a)*Math.sin(Math.PI*b)-sdisp(q,x,y)*Math.sin(Math.PI*a))]}};
+  const cell=small?.085:.075,sl=Math.hypot(DP-TD,HT);
+  const HP=arcGoalDraw.h||(arcGoalDraw.h={}),hk=''+GW+GH;if(!HP[hk])HP[hk]={roof:hexParam(2*GW,Math.hypot(TD,GH-HT),cell),back:hexParam(2*GW,sl,cell),side:hexParam(DP,GH,cell)};const HX=HP[hk];
+  const key='h3'+s+GW+GH;const cache=arcGoalDraw.c||(arcGoalDraw.c={});const still=!N||(N.t>3&&!push);let Ls=still&&cache[key];
+  if(!Ls){Ls=[];const map=(f,arr)=>{for(let i=0;i<arr.length;i+=4){const A=f(arr[i],arr[i+1]),B2=f(arr[i+2],arr[i+3]);Ls.push(A[0],A[1],A[2],B2[0],B2[1],B2[2])}};
+    map(F.roof,HX.roof);map(F.back,HX.back);for(const q of[-1,1])map(F.side(q),HX.side);
+    if(still)cache[key]=Ls}
+  const edge=[];const E=(f,a1,b1,a2,b2,n)=>{let pv=f(a1,b1);for(let k=1;k<=n;k++){const u=k/n,q=f(lerp(a1,a2,u),lerp(b1,b2,u));edge.push(...pv,...q);pv=q}};
+  E(F.back,0,0,1,0,16);E(F.back,0,1,1,1,16);E(F.roof,0,1,1,1,16);for(const q of[-1,1]){E(F.side(q),1,0,1,1,8);E(F.side(q),0,1,1,1,8)}
+    return{Ls,edge,still,live:!!N}}
 // ---- GRAPHISMES HD (Three.js + modèles faits dans Blender) : stade, pelouse, public, joueurs
 const HD={st:'off',r:null};
 const hdOn=()=>{try{return localStorage.getItem('fc_hd')!=='0'}catch(e){return true}};
@@ -3125,7 +3145,7 @@ function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.s
       if(mn.includes('foule'))HD.crowd(o.material);
       if(mn.includes('led')){o.material.emissive=new T.Color(1,.97,.9);o.material.emissiveIntensity=3}
       if(mn.includes('panneaux')){o.material=hdBoards(T)}
-      if(/cylinder/.test(n))o.castShadow=true});
+      if(/cylinder/.test(n))o.castShadow=true;if(/filet/.test(n))o.visible=false});
     // cages : on recale exactement sur la largeur du jeu (7,32 m) malgré l'échelle du stade
     const cg=[];root.traverse(o=>{if(o.isMesh&&/cylinder|filet/i.test(o.name))cg.push(o)});
     cg.forEach(o=>{o.updateMatrix();o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrix);o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.geometry.scale(1,1,34/32);o.geometry.computeVertexNormals()});
@@ -3135,13 +3155,28 @@ function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.s
 function hdBoards(T){const c=document.createElement('canvas');c.width=1024;c.height=64;const g=c.getContext('2d');const items=[['#0b1c4a','#fff','ALONEK27 FOOTBALL'],['#ffffff','#0b1c4a','LIGUE DES CHAMPIONS'],['#ff6a3d','#1b0b04','AU DOIGT'],['#1d8a52','#fff','SCORE · PASSE · BUT']];
   items.forEach((it,i)=>{g.fillStyle=it[0];g.fillRect(i*256,0,256,64);g.fillStyle=it[1];g.font='italic 800 30px Barlow Condensed, Arial Narrow, sans-serif';g.textAlign='center';g.fillText(it[2],i*256+128,44)});
   const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;HD.boardTex=t;
-  const m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 wp=(modelMatrix*vec4(position,1.)).xyz;vB=vec2((wp.x+wp.z)/18.,position.y/0.9);');
+  const m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 wp=(modelMatrix*vec4(position,1.)).xyz;float uu=abs(wp.z)>32.?wp.x*sign(wp.z):-wp.z*sign(wp.x);vB=vec2(uu/18.,position.y/0.9);');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vec2(vB.x,1.-clamp(vB.y,0.,1.)));diffuseColor*=sampledDiffuseColor;')};return m}
 function hdReady(){if(HD.stade&&HD.poses&&HD.poses.length){HD.st='ready';HD.players=new Map();HD.kitMats=new Map()}}
-// maillot : couleurs par zones de hauteur du corps (comme dans Blender), motif rayé / bande / col
-function hdKitMat(e){const T=HD.T,k=e.kit,key=[k.shirt,k.trim,k.shorts,k.socks,k.stripe,e.skin].join('|');let m=HD.kitMats.get(key);if(m)return m;
-  m=new T.MeshStandardMaterial({roughness:.62});const U={uSh:{value:new T.Color(...k.shirt)},uTr:{value:new T.Color(...k.trim)},uSo:{value:new T.Color(...(k.shorts||k.trim))},uSk:{value:new T.Color(...(k.socks||k.shirt))},uSkin:{value:new T.Color(...e.skin)},uPat:{value:k.stripe?1:0}};
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;');
+// course animée en douceur directement sur la carte graphique : hanches, genoux et bras pivotent (plus de poses figées)
+const HD_DEFORM=`uniform float uPh,uAmp;
+vec3 rz(vec3 p,vec3 c,float a){p-=c;float s=sin(a),k=cos(a);p.xy=vec2(k*p.x-s*p.y,s*p.x+k*p.y);return p+c;}
+vec3 runPose(vec3 p){float sd=p.z>0.?1.:-1.;float az=abs(p.z);
+  float leg=(1.-smoothstep(.86,.99,p.y))*(1.-smoothstep(.19,.24,az));
+  float ph=uPh+(sd>0.?0.:3.14159);float sw=sin(ph);
+  float knee=(1.-smoothstep(.44,.6,p.y))*leg;
+  float kb=uAmp*(.25+1.05*max(0.,-cos(ph)));
+  p=rz(p,vec3(0.,.52,p.z),-kb*knee);
+  p=rz(p,vec3(0.,.95,p.z),uAmp*.62*sw*leg);
+  float arm=smoothstep(.17,.21,az)*(1.-smoothstep(1.36,1.47,p.y))*step(.9,p.y);
+  p=rz(p,vec3(0.,1.46,p.z),-uAmp*.75*sw*arm);
+  float elb=arm*(1.-smoothstep(1.12,1.24,p.y));
+  p=rz(p,vec3(.02,1.2,p.z),uAmp*.55*elb);
+  return p;}`;
+function hdDeform(s,U){Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+HD_DEFORM).replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed=runPose(transformed);')}
+function hdBodyMat(e){const T=HD.T,k=e.kit;
+  const m=new T.MeshStandardMaterial({roughness:.62});const U={uSh:{value:new T.Color(...k.shirt)},uTr:{value:new T.Color(...k.trim)},uSo:{value:new T.Color(...(k.shorts||k.trim))},uSk:{value:new T.Color(...(k.socks||k.shirt))},uSkin:{value:new T.Color(...e.skin)},uPat:{value:k.stripe?1:0},uPh:{value:0},uAmp:{value:0}};
+  m.onBeforeCompile=s=>{hdDeform(s,U);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;').replace('transformed=runPose(transformed);','vP=position;transformed=runPose(transformed);');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;uniform vec3 uSh,uTr,uSo,uSk,uSkin;uniform float uPat;')
      .replace('#include <color_fragment>',`#include <color_fragment>
      float y=vP.y,az=abs(vP.z);vec3 c=uSkin;
@@ -3149,18 +3184,36 @@ function hdKitMat(e){const T=HD.T,k=e.kit,key=[k.shirt,k.trim,k.shorts,k.socks,k
      if(y<.52)c=uSk;if(y<.12)c=vec3(.04,.04,.05);
      if(y>.78&&y<1.06)c=uSo;
      bool arm=az>.2;if(y>1.05&&y<1.6&&(!arm||y>1.27))c=shirt;
-     diffuseColor.rgb=c;`)};m.customProgramCacheKey=()=>'kit';HD.kitMats.set(key,m);return m}
-function hdPlayer(e){let P=HD.players.get(e);if(P)return P;const T=HD.T;const g=new T.Group();const body=new T.Mesh(HD.poses[0],hdKitMat(e));body.castShadow=true;g.add(body);
-  const hm=new T.MeshStandardMaterial({color:new T.Color(...(e.hair||[.05,.04,.03])),roughness:.8}),sph=new T.SphereGeometry(1,16,10);
-  const hs=e.hs==null?0:e.hs%4;if(hs!==1){const h=new T.Mesh(sph,hm);h.position.set(-.012,hs===3?1.8:1.775,0);h.scale.set(...(hs===3?[.15,.13,.14]:hs===2?[.125,.115,.112]:[.118,.1,.106]));h.castShadow=true;g.add(h)}
-  const em=new T.MeshStandardMaterial({color:0x111111,roughness:.3});for(const s of[-1,1]){const ey=new T.Mesh(sph,em);ey.position.set(.105,1.74,s*.038);ey.scale.set(.012,.014,.012);g.add(ey)}
-  if(e.beard){const b=new T.Mesh(sph,hm);b.position.set(.045,1.67,0);b.scale.set(.085,.06,.092);g.add(b)}
-  HD.S.add(g);P={g,body,last:-1};HD.players.set(e,P);return P}
+     diffuseColor.rgb=c;`)};m.customProgramCacheKey=()=>'kit2';
+  const dm=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});dm.onBeforeCompile=s=>hdDeform(s,U);dm.customProgramCacheKey=()=>'kitd2';
+  return{m,dm,U}}
+// tête : vraie tête ovale posée sur le cou du corps Blender, visage (yeux, sourcils, nez, oreilles, bouche), cheveux en calotte
+function hdHead(g,e){const T=HD.T,sph=HD.sph||(HD.sph=new T.SphereGeometry(1,22,16)),skinC=new T.Color(...e.skin),skin=new T.MeshStandardMaterial({color:skinC,roughness:.55}),
+  hm=new T.MeshStandardMaterial({color:new T.Color(...(e.hair||[.05,.04,.03])),roughness:.85}),H=[.012,1.69,0];
+  const add=(geo,mat,p,sc,rot)=>{const o=new T.Mesh(geo,mat);o.position.set(H[0]+p[0],H[1]+p[1],H[2]+p[2]);o.scale.set(...sc);if(rot)o.rotation.set(...rot);g.add(o);return o};
+  const white=HD.white||(HD.white=new T.MeshStandardMaterial({color:0xefede6,roughness:.3})),dark=HD.dark||(HD.dark=new T.MeshStandardMaterial({color:0x1a120c,roughness:.3})),lip=new T.MeshStandardMaterial({color:skinC.clone().multiplyScalar(.6),roughness:.5});
+  add(sph,skin,[0,0,0],[.098,.118,.088]).castShadow=true;                    // crâne + visage
+  add(sph,skin,[.03,-.07,0],[.07,.05,.07]);                                    // mâchoire / menton
+  for(const s of[-1,1]){add(sph,white,[.083,.022,s*.034],[.012,.012,.016]);add(sph,dark,[.093,.022,s*.034],[.005,.0075,.008]);
+    add(sph,hm,[.088,.046,s*.036],[.006,.005,.02],[0,0,-.12]);add(sph,skin,[-.004,.0,s*.086],[.016,.026,.01])}
+  add(sph,skin,[.098,-.008,0],[.018,.026,.013]);add(sph,lip,[.088,-.05,0],[.007,.006,.022]);
+  const cg=HD.capG||(HD.capG=new T.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI*.5)),hs=e.hs==null?0:e.hs%4;
+  if(hs===3)add(sph,hm,[-.012,.03,0],[.125,.13,.118]);                        // afro
+  else if(hs!==1){add(cg,hm,[-.008,.006,0],[.104,.128,.094],[0,0,.32]).castShadow=true;if(hs===2)add(sph,hm,[-.062,-.055,0],[.055,.085,.082])}
+  if(e.beard)add(sph,hm,[.055,-.07,0],[.05,.042,.072])}
+function hdPlayer(e){let P=HD.players.get(e);if(P)return P;const T=HD.T;const g=new T.Group();const bm=hdBodyMat(e);const body=new T.Mesh(HD.poses[0],bm.m);body.customDepthMaterial=bm.dm;body.castShadow=true;g.add(body);
+  const head=new T.Group();hdHead(head,e);g.add(head);
+  HD.S.add(g);P={g,body,head,U:bm.U,amp:0};HD.players.set(e,P);return P}
 function hdBall(){if(HD.ball)return HD.ball;const T=HD.T;const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');x.fillStyle='#f4f4f4';x.fillRect(0,0,256,128);x.fillStyle='#1b1d28';
   for(let i=0;i<12;i++){const u=(i*53)%256,v=(i*37)%128;x.beginPath();for(let k=0;k<5;k++){const a=k/5*Math.PI*2;x.lineTo(u+Math.cos(a)*11,v+Math.sin(a)*11)}x.fill()}
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;HD.ball=new T.Mesh(new T.SphereGeometry(.11,24,16),new T.MeshStandardMaterial({map:t,roughness:.45}));HD.ball.castShadow=true;HD.S.add(HD.ball);
   HD.ring=new T.Mesh(new T.RingGeometry(.62,.8,40),new T.MeshBasicMaterial({color:0xffd34d,transparent:true,opacity:.9,depthWrite:false}));HD.ring.rotation.x=-Math.PI/2;HD.S.add(HD.ring);
   HD.ring2=HD.ring.clone();HD.ring2.material=HD.ring.material.clone();HD.ring2.material.color.set(0x5ee08c);HD.ring2.material.opacity=.7;HD.S.add(HD.ring2);return HD.ball}
+function hdNets(){const T=HD.T;HD.nets=HD.nets||{};
+  for(const s of[-1,1]){let n=HD.nets[s];if(!n){const mk=(op)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(6),3));const l=new T.LineSegments(g,new T.LineBasicMaterial({color:0xffffff,transparent:true,opacity:op,depthWrite:false}));l.frustumCulled=false;HD.S.add(l);return l};n=HD.nets[s]={L:mk(.5),E:mk(.9),done:false}}
+    const live=GM.N&&GM.N.side===s;if(n.done&&!live&&!n.wasLive)continue;
+    const r=goalNet(s);const set=(l,arr)=>{const a=l.geometry.getAttribute('position');if(a.array.length!==arr.length){l.geometry.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(arr),3))}else{a.array.set(arr);a.needsUpdate=true}};
+    set(n.L,r.Ls);set(n.E,r.edge);n.done=true;n.wasLive=live}}
 function hdShow(on){if(!HD.cv)return;HD.cv.style.display=on?'block':'none';cv.style.visibility=on?'hidden':''}
 function hdRender(dt,eye,tgt,fov){const T=HD.T,r=HD.r;
   if(r.domElement.width!==Math.round(innerWidth*r.getPixelRatio())||r.domElement.height!==Math.round(innerHeight*r.getPixelRatio())){r.setSize(innerWidth,innerHeight,false)}
@@ -3169,17 +3222,19 @@ function hdRender(dt,eye,tgt,fov){const T=HD.T,r=HD.r;
   if(HD.crowdU)HD.crowdU.value=performance.now()/1000;if(HD.boardTex)HD.boardTex.offset.x=(performance.now()/40000)%1;
   const all=GM.teams[0].ply.concat(GM.teams[1].ply),seen=new Set();
   for(const e of all){const P=hdPlayer(e);seen.add(e);
-    const run=e.spd>.6;let pi=0;if(run){const c=Math.floor((e.phase||0)/Math.PI*2)&3;pi=[1,0,2,3][c]}if(e.celeb)pi=e.celebType===1?3:0;
-    if(pi!==P.last){P.body.geometry=HD.poses[pi]||HD.poses[0];P.last=pi}
-    P.g.position.set(e.x,(e.y||0),e.z);P.g.rotation.set(0,Math.PI/2-(e.face||0),0);
+    const tgtA=e.dive||e.slide?0:Math.min(1,(e.spd||0)*1.15)*(e.celeb?.6:1);P.amp+=(tgtA-P.amp)*Math.min(1,dt*8);
+    const ph=(e.phase||0)*.85;P.U.uPh.value=ph;P.U.uAmp.value=P.amp;
+    const bob=Math.abs(Math.sin(ph))*.045*P.amp;
+    P.g.position.set(e.x,(e.y||0)+bob,e.z);P.g.rotation.set(0,Math.PI/2-(e.face||0),0);P.g.rotateZ(-.13*P.amp);P.head.rotation.z=.08*P.amp;
     if(e.dive){P.g.rotation.x=(e.diveDir||1)*Math.min(1,e.dive)*1.3;P.g.position.y+=Math.min(1,e.dive)*.4}
     else if(e.slide){P.g.rotation.z=.9*Math.min(1,e.slide*3)}}
   for(const [e,P] of HD.players)if(!seen.has(e)){HD.S.remove(P.g);HD.players.delete(e)}
+  hdNets();
   const B=GM.ball,b=hdBall();b.position.set(B.x,B.y+.11,B.z);b.rotation.set(0,B.axis||0,0);b.rotateZ(-(B.spin||0));
   const me=GM.teams[GM.view],cp=me.human?me.ply[me.ctrl]:null;HD.ring.visible=!!cp;if(cp){const pul=1+.08*Math.sin(performance.now()/150);HD.ring.position.set(cp.x,.03,cp.z);HD.ring.scale.set(pul,pul,pul)}
   HD.ring2.visible=!!(B.recv&&B.recv.t===GM.view);if(HD.ring2.visible)HD.ring2.position.set(B.recv.x,.03,B.recv.z);
   r.render(HD.S,cam)}
-function hdDispose(){if(!HD.players)return;for(const [,P] of HD.players)HD.S.remove(P.g);HD.players.clear();hdShow(false)}
+function hdDispose(){if(HD.nets){for(const k in HD.nets){HD.S.remove(HD.nets[k].L);HD.S.remove(HD.nets[k].E)}HD.nets=null}if(!HD.players)return;for(const [,P] of HD.players)HD.S.remove(P.g);HD.players.clear();hdShow(false)}
 
 // ---- rendu
 let HY2=0;
