@@ -302,7 +302,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='12.4';
+const APP_VER='12.5';
 
 // =====================================================================  données
 function parse(src){
@@ -3416,6 +3416,7 @@ function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.s
     cg.forEach(o=>{o.updateMatrix();o.geometry=o.geometry.clone();o.geometry.applyMatrix4(o.matrix);o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.geometry.scale(1,1,34/32);o.geometry.computeVertexNormals()});
     S.add(root);HD.stade=root;try{const pm=new T.PMREMGenerator(r);S.environment=pm.fromScene(S,.04,.1,300).texture;S.environmentIntensity=.5;pm.dispose()}catch(e){console.warn('env',e)}hdReady()},undefined,e=>{console.warn('stade.glb',e);HD.st='fail'});
   L.load(base+'joueur_reel.glb?v='+APP_VER,g=>{HD.realSrc=g.scene;HD.clips={};
+      try{hdAnalyze(g.scene,g.animations.map(c=>c.clone()))}catch(err){console.warn('anim',err)}
       let hb=null;g.scene.traverse(o=>{if(o.isBone&&/Hips$/.test(o.name)&&!hb)hb=o});const hx=hb?hb.position.x:0,hy=hb?hb.position.y:0;g.animations.forEach(c=>{c.tracks.forEach(t=>{if(/Hips\.position$/.test(t.name)){const v=t.values;for(let i=0;i<v.length;i+=3){v[i]=hx;v[i+1]=hy}}});HD.clips[c.name]=c});
       HD.realOk=true;hdReady()},undefined,e=>{console.warn('joueur_reel.glb',e);HD.realOk=false;HD.loadPoses()});
   HD.loadPoses=()=>L.load(base+'joueurs.glb',g=>{HD.poses=[];g.scene.traverse(o=>{if(o.isMesh&&/corps_pose/i.test(o.name))HD.poses[+o.name.replace(/\D/g,'').slice(-1)]=o.geometry});hdReady()},undefined,e=>{console.warn('joueurs.glb',e);HD.st='fail'});
@@ -3423,7 +3424,7 @@ function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.s
 function hdBoards(T){const c=document.createElement('canvas');c.width=1024;c.height=64;const g=c.getContext('2d');const items=[['#0b1c4a','#fff','ALONEK27 FOOTBALL'],['#ffffff','#0b1c4a','LIGUE DES CHAMPIONS'],['#ff6a3d','#1b0b04','AU DOIGT'],['#1d8a52','#fff','SCORE · PASSE · BUT']];
   items.forEach((it,i)=>{g.fillStyle=it[0];g.fillRect(i*256,0,256,64);g.fillStyle=it[1];g.font='italic 800 30px Barlow Condensed, Arial Narrow, sans-serif';g.textAlign='center';g.fillText(it[2],i*256+128,44)});
   const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;HD.boardTex=t;
-  const m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 wp=(modelMatrix*vec4(position,1.)).xyz;float uu=abs(wp.z)>32.?-wp.x*sign(wp.z):wp.z*sign(wp.x);vB=vec2(uu/18.,position.y/0.9);');
+  const m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 wp=(modelMatrix*vec4(position,1.)).xyz;float uu=abs(wp.z)>32.?wp.x*sign(wp.z):wp.z*sign(wp.x);vB=vec2(uu/18.,position.y/0.9);');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vec2(vB.x,1.-clamp(vB.y,0.,1.)));diffuseColor*=sampledDiffuseColor;')};return m}
 function hdReady(){if(HD.stade&&HD.realOk!==undefined&&(HD.realOk||(HD.poses&&HD.poses.length))){HD.st='ready';HD.players=new Map();HD.kitMats=new Map()}}
 // course animée en douceur directement sur la carte graphique : hanches, genoux et bras pivotent (plus de poses figées)
@@ -3513,13 +3514,53 @@ function hdCapFit(head){const T=HD.T;const ws=new T.Vector3();head.getWorldScale
   // décalage voulu dans le repère du corps (mètres) : au-dessus de l'os de la tête, un peu vers l'arrière
   const pos=new T.Vector3(0,.06,-.012).applyQuaternion(qi).multiplyScalar(s),up=new T.Vector3(0,1,0).applyQuaternion(qi).multiplyScalar(s);
   const q=qi.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(-.12,0,0)));return{pos,up,q,r:.104*s}}
-function hdAnimReal(P,e,dt){const A=P.A,T=HD.T;
-  // déclencheurs : gestes ponctuels joués une fois puis retour à la course
-  const trig=(name,cond,key)=>{const on=!!cond;if(on&&!P.prev[key]&&A[name]){if(P.one)P.one.fadeOut(.08);const a=A[name];a.reset();a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.timeScale=name==='frappe'||name==='penalty'?1.35:1.15;a.fadeIn(.08).play();P.one=a;P.oneT=0}P.prev[key]=on};
-  trig(e.gk?'g_plongeon':'tacle',e.gk?e.dive:e.slide,'d');trig('frappe',e.kick&&e.kick<.3,'k');trig('tete',e.head,'h');trig('retourne',e.bike,'b');trig('touche',e.throwT>0,'t');
-  if(P.one){P.oneT+=dt;const c=P.one.getClip().duration/P.one.timeScale;if(P.oneT>c-.18){P.one.fadeOut(.18);P.one=null}}
-  const sp=Math.min(1,(e.spd||0)*1.1),oneW=P.one?P.one.getEffectiveWeight():0;
-  A.course.setEffectiveWeight(sp*(1-oneW));A[P.base].setEffectiveWeight((1-sp)*(1-oneW));A.course.timeScale=.75+sp*.75;
+function hdAnalyze(src,clips){const T=HD.T,SU=window.__HD3.SU,root=SU.clone(src);const bb=new T.Box3().setFromObject(src,true);const sc=1.8/Math.max(.1,bb.max.y-bb.min.y);root.scale.setScalar(sc);
+  let hip=null,rf=null,lf=null,hd=null;root.traverse(o=>{if(!o.isBone)return;if(/Hips$/.test(o.name))hip=o;if(/RightFoot$/.test(o.name))rf=o;if(/LeftFoot$/.test(o.name))lf=o;if(/Head$/.test(o.name))hd=o});
+  const mx=new T.AnimationMixer(root),I={},v=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3(),pr=new T.Vector3(),pl=new T.Vector3();
+  for(const c of clips){const ac=mx.clipAction(c);ac.setLoop(T.LoopOnce,1);ac.clampWhenFinished=true;ac.play();const N=Math.max(8,Math.round(c.duration*60)),dt=c.duration/N;let h0=null,hz=null,best=0,bt=0,hm=0,ht=0,lat=0,minY=9,y0=0,pr0=null,pl0=null,hp=null;
+    for(let i=0;i<N;i++){mx.setTime(i*dt);root.updateMatrixWorld(true);hip.getWorldPosition(v);rf.getWorldPosition(a);lf.getWorldPosition(b);
+      if(!h0){h0=v.clone();y0=v.y}hz=v.clone();if(Math.abs(v.x-h0.x)>Math.abs(lat))lat=v.x-h0.x;minY=Math.min(minY,v.y);
+      if(pr0){const sp=Math.max(a.distanceTo(pr0),b.distanceTo(pl0))/dt;if(sp>best&&i>2){best=sp;bt=i*dt}}pr0=a.clone();pl0=b.clone();
+      if(hp){const hs=Math.hypot(v.x-hp.x,v.z-hp.z)/dt;if(hs>hm){hm=hs;ht=i*dt}}hp=v.clone()}
+    I[c.name]={dur:c.duration,fwd:(hz.z-h0.z)/c.duration,side:(hz.x-h0.x)/c.duration,lat:Math.sign(lat)||1,drop:y0-minY,contact:bt,launch:ht};ac.stop();mx.uncacheAction(c)}
+  HD.ci=I}
+// côté du corps (+1 = droite du joueur) d'une direction du monde, selon son orientation
+const hdRightOf=(face,dx,dz)=>{const fx=Math.sin(face),fz=-Math.cos(face);return dx*(-fz)+dz*fx};
+function hdAnimReal(P,e,dt){const A=P.A,T=HD.T,I=HD.ci||{};
+  // vitesse réelle au sol (m/s), lissée
+  let vx=e.vx,vz=e.vz;if(vx==null){const px=P.px==null?e.x:P.px,pz=P.pz==null?e.z:P.pz;vx=dt>0?(e.x-px)/dt:0;vz=dt>0?(e.z-pz)/dt:0}P.px=e.x;P.pz=e.z;
+  const v=Math.hypot(vx,vz);P.v=P.v==null?v:P.v+(v-P.v)*Math.min(1,dt*10);
+  // gestes ponctuels : on démarre l'animation juste avant l'instant où le pied touche le ballon
+  const start=(name,t0,ts,mir)=>{const a=A[name];if(!a)return;if(P.one)P.one.fadeOut(.1);a.reset();a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;a.timeScale=ts;a.time=Math.max(0,t0);a.fadeIn(.07).play();P.one=a;P.oneEnd=null;P.mir=mir?-1:1;P.root.scale.x=Math.abs(P.root.scale.x)*P.mir};
+  const edge=(key,cond)=>{const on=!!cond,r=on&&!P.prev[key];P.prev[key]=on;return r};
+  if(edge('d',e.gk?e.dive:e.slide)){
+    if(e.gk){// plongeon : on choisit le côté (droite/gauche du gardien) et on calque l'envol
+      const dz=(e.diveTo!=null?e.diveTo:e.z)-e.z,dx=e.diveDir&&e.diveTo==null?e.diveDir:0;const right=hdRightOf(e.face||0,dx,dz)>0;
+      // les deux plongeons Mixamo partent chacun d'un côté : on prend celui du bon côté (sinon on retourne le corps)
+      const cands=['g_plongeon','g_plongeon2'].filter(n=>A[n]);let nm=cands.find(n=>I[n]&&(I[n].lat<0)===right)||cands[0];const ci=I[nm]||{lat:1,launch:.4};
+      start(nm,(ci.launch||.4)-.22,1.3,(ci.lat<0)!==right)}
+    else{const ci=I.tacle||{launch:.3};start('tacle',(ci.launch||.3)-.2,1.2,false)}}
+  if(edge('k',e.kick&&e.kick<.3)){const nm=A.frappe?'frappe':null;if(nm){const ci=I.frappe||{contact:.6};const sp=Math.hypot(GM.ball.vx,GM.ball.vy,GM.ball.vz);const pass=sp<17;
+      start(nm,ci.contact-(pass?.1:.16),pass?1.45:1.25,false);P.oneEnd=ci.contact+(pass?.3:.5)}}
+  if(edge('h',e.head)&&A.tete){const ci=I.tete||{contact:.5};start('tete',ci.contact-.2,1.2,false);P.oneEnd=ci.contact+.35}
+  if(edge('b',e.bike)&&A.retourne){const ci=I.retourne||{contact:.6};start('retourne',ci.contact-.3,1.15,false)}
+  if(edge('t',e.throwT>0)&&A.touche)start('touche',0,1.1,false);
+  if(P.one){const a=P.one,end=P.oneEnd!=null?P.oneEnd:a.getClip().duration-.15;
+    if(a.time>=end||(!a.isRunning()&&a.time>=a.getClip().duration-.02)||(e.gk&&!e.dive&&a.getClip().name.startsWith('g_plongeon')&&a.time>end-.1)){a.fadeOut(e.gk?.35:.22);P.one=null;P.fading=e.gk?.35:.22}}
+  if(!P.one&&P.mir===-1){P.fading=(P.fading||0)-dt;if(P.fading<=0){P.mir=1;P.root.scale.x=Math.abs(P.root.scale.x)}}
+  // locomotion : arrêt / course / recul / pas chassés selon le sens du déplacement par rapport au regard
+  const f=e.face||0,fx=Math.sin(f),fz=-Math.cos(f),vv=Math.max(P.v,1e-4),fw=(vx*fx+vz*fz)/vv,sd=hdRightOf(f,vx,vz)/vv;
+  const mv=Math.min(1,Math.max(0,(P.v-.25)/1.1));let wF=0,wB=0,wS=0;
+  if(fw>.35||!A.recul)wF=1;else if(fw<-.55)wB=1;else wS=1;if(!A.pas_lateral&&wS){wS=0;wF=1}
+  P.w=P.w||{f:0,b:0,s:0,m:0};const k=Math.min(1,dt*9);P.w.f+=(wF-P.w.f)*k;P.w.b+=(wB-P.w.b)*k;P.w.s+=(wS-P.w.s)*k;P.w.m+=(mv-P.w.m)*Math.min(1,dt*7);
+  const oneW=P.one?P.one.getEffectiveWeight():0,free=1-oneW,m=P.w.m;
+  const nat=(n,def)=>{const c=I[n];return c?Math.max(1,Math.hypot(c.fwd,c.side)):def};
+  A.course.setEffectiveWeight(m*P.w.f*free);A.course.timeScale=Math.min(2.3,Math.max(.7,P.v/nat('course',2.3)));
+  if(A.recul){if(!A.recul.isRunning())A.recul.play();A.recul.setEffectiveWeight(m*P.w.b*free);A.recul.timeScale=Math.min(1.4,Math.max(.6,P.v/nat('recul',2.2)))}
+  if(A.pas_lateral){if(!A.pas_lateral.isRunning())A.pas_lateral.play();A.pas_lateral.setEffectiveWeight(m*P.w.s*free);A.pas_lateral.timeScale=Math.min(1.4,Math.max(.6,P.v/nat('pas_lateral',2.2)))*(sd>0?-1:1)}
+  A[P.base].setEffectiveWeight((1-m)*free);
+  // le corps penche dans les virages et vers l'avant en sprint
+  const lean=(e.lean||0)*1.3,tilt=Math.min(.16,Math.max(0,(P.v-3)*.03))*P.w.f*free;P.g.rotation.order='YXZ';P.g.rotation.x=tilt;P.g.rotation.z=lean*m;
   P.acc+=GM.paused?0:dt;const far=HD.cam&&P.g.position.distanceToSquared(HD.cam.position)>1600&&!P.one;if(!far||(HD.fr&1)===(P.odd||0)){P.mixer.update(P.acc);P.acc=0}}
 function hdPlayer(e){if(HD.realOk){let P=HD.players.get(e);if(P)return P;P=hdPlayerReal(e);HD.players.set(e,P);return P}
 let P=HD.players.get(e);if(P)return P;const T=HD.T;const g=new T.Group();const bm=hdBodyMat(e);const body=new T.Mesh(HD.poses[0],bm.m);body.customDepthMaterial=bm.dm;body.castShadow=true;g.add(body);
@@ -3632,7 +3673,7 @@ function hdRender(dt,eye,tgt,fov){const T=HD.T,r=HD.r;HD.fr=(HD.fr||0)+1;
   if(HD.crowdU)HD.crowdU.value=performance.now()/1000;if(HD.boardTex)HD.boardTex.offset.x=(performance.now()/40000)%1;
   const all=GM.teams[0].ply.concat(GM.teams[1].ply),seen=new Set();
   for(const e of all){const P=hdPlayer(e);seen.add(e);
-    if(P.real){P.g.position.set(e.x,e.y||0,e.z);P.g.rotation.set(0,Math.PI-(e.face||0),0);if(P.blob)P.blob.position.y=.025-(e.y||0);if(P.odd==null)P.odd=HD.players.size&1;hdAnimReal(P,e,dt);if(P.cap)hdCapPlace(P);continue}
+    if(P.real){P.g.position.set(e.x,e.y||0,e.z);P.g.rotation.y=Math.PI-(e.face||0);if(P.blob)P.blob.position.y=.025-(e.y||0);if(P.odd==null)P.odd=HD.players.size&1;hdAnimReal(P,e,dt);if(P.cap)hdCapPlace(P);continue}
     const tgtA=e.dive||e.slide?0:Math.min(1,(e.spd||0)*1.15)*(e.celeb?.6:1);P.amp+=(tgtA-P.amp)*Math.min(1,dt*8);
     const ph=(e.phase||0)*.85;P.U.uPh.value=ph;P.U.uAmp.value=P.amp;
     const bob=Math.abs(Math.sin(ph))*.045*P.amp;
