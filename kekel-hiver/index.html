@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Notre premier hiver</title>
-<meta name="claude:search" content="Un parc en 3D sous la neige, la nuit, à visiter étape par étape : allée de lanternes qui s'allument, arbre décoré de photos polaroïd, lac gelé où l'on grave deux prénoms, banc avec chocolats chauds, ciel avec aurores boréales et étoiles filantes, puis un compte à rebours et des lanternes à lâcher. Une carte d'amour interactive.">
+<meta name="claude:search" content="Un parc en 3D sous la neige, la nuit, à visiter étape par étape : allée de lanternes qui s'allument, arbre décoré de photos polaroïd, lac gelé où l'on grave deux prénoms, banc avec chocolats chauds, ciel avec aurores boréales et étoiles filantes, puis un compte à rebours et des étoiles à envoyer. Une carte d'amour interactive.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
@@ -148,7 +148,7 @@ const gateL=new THREE.Group(),gateR=new THREE.Group();
   const lampG=new THREE.Sprite(new THREE.SpriteMaterial({map:GOLD,depthWrite:false,blending:THREE.AdditiveBlending}));lampG.position.set(x,6.1,0);lampG.scale.set(3,3,1);scene.add(lampG)});
  const arch=new THREE.Mesh(new THREE.TorusGeometry(3.9,.16,8,40,Math.PI),iron);arch.position.set(0,5.2,0);scene.add(arch);
  const sg=textTex(1024,300,(x,w,h)=>{x.fillStyle='#16203f';x.fillRect(0,0,w,h);x.strokeStyle='#ffd38a';x.lineWidth=10;x.strokeRect(14,14,w-28,h-28);
-  x.fillStyle='#ffd38a';x.textAlign='center';x.font='700 112px Caveat, cursive';x.fillText('Parc Kekel & Nanouche',w/2,150);
+  x.fillStyle='#ffd38a';x.textAlign='center';x.font='700 112px Caveat, cursive';x.fillText('Parc Kekel & Nanouche',w/2,150);x.font='700 34px Arial, sans-serif';x.fillStyle='#ffb3cf';x.textAlign='right';x.fillText('בס״ד',w-36,62);x.textAlign='center';
   x.fillStyle='#ffb3cf';x.font='700 54px Nunito, sans-serif';x.fillText('ouvert depuis le 10.02.2026',w/2,240)});
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(5,1.46),new THREE.MeshBasicMaterial({map:sg.t}));sign.position.set(0,7.3,.1);scene.add(sign);
  [[gateL,-3.4,1],[gateR,3.4,-1]].forEach(([g,x,d])=>{g.position.set(x,0,0);
@@ -169,15 +169,15 @@ const lamps=[];
   lamps.push({z,bulb,g,on:0,lit:false})})}}
 
 /* l'arbre à souvenirs */
-const pols=[];const fairy={m:null};
+const pols=[];
 {const T=new THREE.Group();T.position.set(10,0,-44);scene.add(T);
  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.6,1.1,7,8),flat(0x5a3d2b));tr.position.y=3.5;T.add(tr);
  [[0,8,0,3.6],[-2.6,7,1,2.6],[2.6,7.3,-.6,2.7],[1,9.6,1.4,2.4],[-1.4,9.4,-1.6,2.3],[0,11,0,2]].forEach(([x,y,z,r])=>{
   const f=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),flat(0x2a5a47));f.position.set(x,y,z);T.add(f);
   const s=new THREE.Mesh(new THREE.IcosahedronGeometry(r*.72,1),flat(0xf4f7ff));s.position.set(x,y+r*.42,z);s.scale.y=.45;T.add(s)});
- const n=300,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=R(0,6.283),h=R(5.5,12),r=(12.5-h)*.55+R(.5,1.6);p[i*3]=Math.cos(a)*r;p[i*3+1]=h;p[i*3+2]=Math.sin(a)*r}
- const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(p,3));
- fairy.m=new THREE.PointsMaterial({color:0xffd38a,size:.22,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending});T.add(new THREE.Points(fg,fairy.m));
+ const red=new THREE.MeshLambertMaterial({color:0xc4163a}),crown=lam(0x8a1028);
+ for(let k=0;k<34;k++){const a=R(0,6.283),h=R(5.6,11.6),r=(12.6-h)*.55+R(.9,1.5);const g=new THREE.Group();g.position.set(Math.cos(a)*r,h,Math.sin(a)*r);
+  const b=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),red);g.add(b);const c=new THREE.Mesh(new THREE.ConeGeometry(.1,.16,6),crown);c.position.y=.34;g.add(c);T.add(g)}
  const keys=Object.keys(PH),sm=new THREE.LineBasicMaterial({color:0xddddcc,transparent:true,opacity:.6});
  keys.forEach((k,i)=>{
   const a=i/keys.length*6.283+.4,lvl=i%3,r=[4.3,3.6,2.8][lvl],y=[6.1,7.9,9.6][lvl];
@@ -228,19 +228,15 @@ const steam=[];
  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:GOLD,depthWrite:false,blending:THREE.AdditiveBlending}));gl.position.set(2.3,3.75,.3);gl.scale.set(3.4,3.4,1);B.add(gl);}
 
 const fx=[];
-/* bonhommes de neige (nous deux) */
-{const W=lam(0xf8faff),blk=lam(0x15151c),org=lam(0xff8a3d);
- [[-4.9,0x4f8fe0,-.16],[-3.7,0xff7fae,.16]].forEach(([x,sc,lean])=>{const g=new THREE.Group();g.position.set(x,0,-24);g.rotation.z=lean;scene.add(g);
-  [[.8,.75],[.56,1.9],[.4,2.75]].forEach(([r,y])=>{const b=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),W);b.position.y=y;g.add(b)});
-  const n=new THREE.Mesh(new THREE.ConeGeometry(.07,.38,8),org);n.rotation.x=Math.PI/2;n.position.set(0,2.75,.52);g.add(n);
-  [-.13,.13].forEach(ex=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),blk);e.position.set(ex,2.88,.36);g.add(e)});
-  for(let i=0;i<3;i++){const bt=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),blk);bt.position.set(0,1.65+i*.22,.55);g.add(bt)}
-  const sf=new THREE.Mesh(new THREE.TorusGeometry(.38,.09,8,20),lam(sc));sf.rotation.x=Math.PI/2;sf.position.y=2.42;g.add(sf);
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(.16,.5,.06),lam(sc));tail.position.set(.22,2.15,.34);tail.rotation.z=.2;g.add(tail);
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1,5),lam(0x5a3d2b));arm.rotation.z=Math.PI/2;arm.position.set(x<-4?.85:-.85,1.95,0);g.add(arm)});
- const h=new THREE.Sprite(new THREE.SpriteMaterial({map:PINK,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));h.position.set(-4.3,3.8,-24);h.scale.set(1.4,1.4,1);scene.add(h);fx.push({type:'bob',s:h,y:3.8});
- const ht=textTex(128,128,(x)=>{x.fillStyle='#ff4f8b';x.font='100px serif';x.textAlign='center';x.fillText('♥',64,100)});
- const hs=new THREE.Sprite(new THREE.SpriteMaterial({map:ht.t,transparent:true,depthWrite:false}));hs.position.set(-4.3,3.8,-24);hs.scale.set(.7,.7,1);scene.add(hs);fx.push({type:'bob',s:hs,y:3.8});}
+/* cœur sculpté dans la neige */
+{const sh=new THREE.Shape();sh.moveTo(0,-1.6);sh.bezierCurveTo(-.4,-1.1,-2,-.2,-2,.7);sh.bezierCurveTo(-2,1.6,-.8,2.1,0,1.2);sh.bezierCurveTo(.8,2.1,2,1.6,2,.7);sh.bezierCurveTo(2,-.2,.4,-1.1,0,-1.6);
+ const g=new THREE.ExtrudeGeometry(sh,{depth:.7,bevelEnabled:true,bevelThickness:.25,bevelSize:.22,bevelSegments:4,curveSegments:24});
+ const h=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0xf8faff}));h.position.set(-4.6,1.75,-24.3);h.rotation.y=.35;scene.add(h);
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.9,.35,16),lam(0xf1f4fc));base.position.set(-4.6,.17,-24);scene.add(base);
+ const tt=textTex(256,128,(x,w,hh)=>{x.fillStyle='#fff8f2';x.fillRect(0,0,w,hh);x.strokeStyle='#d23a73';x.lineWidth=6;x.strokeRect(6,6,w-12,hh-12);x.fillStyle='#d23a73';x.textAlign='center';x.font='700 76px Caveat, cursive';x.fillText('K + N',w/2,88)});
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1,6),lam(0x5a3d2b));post.position.set(-2.6,.5,-23);scene.add(post);
+ const pl=new THREE.Mesh(new THREE.PlaneGeometry(.8,.4),new THREE.MeshBasicMaterial({map:tt.t}));pl.position.set(-2.6,1.1,-22.97);pl.rotation.y=.35;scene.add(pl);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:PINK,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));sp.position.set(-4.6,1.9,-23.6);sp.scale.set(5.5,5.5,1);scene.add(sp);}
 
 /* nos traces de pas */
 {const n=420,m=new THREE.InstancedMesh(new THREE.CircleGeometry(.1,8),new THREE.MeshLambertMaterial({color:0xaab6d6}),n);const M=new THREE.Matrix4(),Q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2),S=new THREE.Vector3(1,1.7,1),P=new THREE.Vector3();let k=0;
@@ -286,7 +282,7 @@ function shootingStar(){
   chime(R(1800,2400),.07);vib(15);
 }
 function lantern(){
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:Math.random()<.3?PINK:GOLD,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:Math.random()<.3?PINK:WHITE,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
   s.scale.set(1.6,1.6,1);scene.add(s);
   fx.push({type:'lan',s,pos:new THREE.Vector3(R(-2,2),2.2,-104+R(-1,1)),ph:R(0,6),life:14});
   chime(R(900,1300),.06);vib(20);
@@ -295,8 +291,8 @@ function lantern(){
 /* ---------- étapes ---------- */
 const S=[
  {p:[0,2.6,17],l:[0,3.6,0],w:'L\'entrée',k:'Un souvenir qui existe pas encore',h:'Notre premier hiver',t:`<p>Ce parc existe nulle part. Je l'ai construit pour toi, pour qu'on ait un souvenir à nous deux… même de loin.</p><p style="font-size:14px;color:var(--soft)">Les deux traces de pas dans la neige, c'est nous.</p>`,b:'Entrer ›'},
- {p:[0,2.1,-6],l:[0,2.3,-40],w:'L\'allée des lanternes',k:'Regarde bien',h:'Elles s\'allument quand tu passes',t:`<p>Comme moi quand ton prénom s'affiche sur mon écran.</p><p style="font-size:14px;color:var(--soft)">Et les deux bonhommes de neige qui se tiennent la main à gauche… ouais, c'est nous aussi 🤭</p>`,b:'On avance ›'},
- {p:[1.2,2.9,-30],l:[10,6.2,-44],w:'L\'arbre à souvenirs',k:'Le seul de son espèce',h:'L\'arbre qui pousse avec nos photos',t:`<p>Il reste plein de branches vides. On a toute la vie pour les remplir.</p>`,b:'On avance ›'},
+ {p:[0,2.1,-6],l:[0,2.3,-40],w:'L\'allée des lanternes',k:'Regarde bien',h:'Elles s\'allument quand tu passes',t:`<p>Comme moi quand ton prénom s'affiche sur mon écran.</p><p style="font-size:14px;color:var(--soft)">Et le cœur en neige à gauche, c'est moi qui l'ai sculpté. Pour toi 🤭</p>`,b:'On avance ›'},
+ {p:[1.2,2.9,-30],l:[10,6.2,-44],w:'L\'arbre à souvenirs',k:'Le seul de son espèce',h:'Un grenadier rempli de nos photos',t:`<p>Paraît qu'une grenade a 613 graines. Moi j'ai encore plus de raisons de t'aimer.</p><p style="font-size:14px;color:var(--soft)">Et il reste plein de branches vides : on a toute la vie pour les remplir.</p>`,b:'On avance ›'},
  {p:[1,4.4,-50],l:[-9.5,0,-61],w:'Le lac gelé',k:'À toi de jouer',h:'Touche la glace',t:`<p>Vas-y, touche l'écran.</p>`,b:'On avance ›',lockUntil:'carve',
    act(){if(carve.go)return;carve.go=true;vib([20,40,20]);chime(1318,.1);later(()=>setText(`<p>Gravé. Même quand la glace fondra, ça restera.</p>`),2400)}},
  {p:[2.4,2.1,-66.5],l:[6.6,1.1,-74],w:'Le banc',k:'Assieds-toi',h:'Ta place est gardée',t:`<p>Deux Red Bull Ice bien frais. Notre Red Bull ❤️</p><p>Et la canette qui traîne par terre… tkt, je l'ai gardée 😏</p>`,b:'On avance ›'},
@@ -304,7 +300,7 @@ const S=[
    act(){if(locked)return;locked=true;chime(880,.12);later(()=>chime(1318,.1),160);vib([30,50,60]);later(()=>setText(`<p>Accroché 🔒</p><p>La clé, je l'ai jetée dans le ruisseau. Pour toujours.</p>`),900)}},
  {p:[0,2.6,-88],l:[0,40,-170],w:'Le ciel du parc',k:'Lève la tête',h:'Fais un vœu',t:`<p>Touche le ciel pour faire filer une étoile.</p><p style="font-size:14px;color:var(--soft)">Et oui, y'a des aurores boréales. Dans mon parc, je fais ce que je veux.</p>`,b:'On avance ›',lockUntil:'wish',
    enter(){auroraT=1},act(){shootingStar();if(!wished){wished=true;later(()=>setText(`<p>Je sais pas ce que t'as souhaité… mais j'espère que c'est moi 😏</p><p style="font-size:14px;color:var(--soft)">Tu peux en faire filer d'autres.</p>`),900)}}},
- {p:[0,2.4,-97],l:[0,24,-150],w:'Bientôt',k:'Le compte à rebours',h:'Avant nos 1 an',t:`<div class="cd" id="cd"></div><p class="tip">Touche le ciel pour lâcher une lanterne</p><p id="kc" style="text-align:center;color:var(--rose);font-weight:800;margin:0"></p>`,final:true,
+ {p:[0,2.4,-97],l:[0,24,-150],w:'Bientôt',k:'Le compte à rebours',h:'Avant nos 1 an',t:`<div class="cd" id="cd"></div><p class="tip">Touche le ciel pour envoyer une étoile</p><p id="kc" style="text-align:center;color:var(--rose);font-weight:800;margin:0"></p>`,final:true,
    enter(){heartU.o=1;tick();timers.push(setInterval(tick,1000))},act(){lantern();kisses++;$('kc').textContent='Bisous que tu me dois : '+kisses+' 😏'}}
 ];
 let cur=-1,moving=0,from=null,to=null,auroraT=0,wished=false,kisses=0,timers=[],lookYaw=0,lookPitch=0,tYaw=0,tPitch=0;
@@ -367,7 +363,6 @@ function loop(now){
     l.on+=((l.lit?1:0)-l.on)*dt*2.5;l.g.material.opacity=l.on*(.85+.15*Math.sin(T*3+l.z));l.bulb.material.color.setRGB(.23+l.on*.77,.23+l.on*.62,.29+l.on*.2)});
   /* arbre */
   pols.forEach(p=>{p.sp.position.x=p.x+Math.sin(T*1.1+p.ph)*.08;p.sp.material.rotation=Math.sin(T*.9+p.ph)*.08});
-  fairy.m.opacity=.6+.4*Math.sin(T*2.3);
   /* gravure */
   if(carve.go&&carve.p<1){carve.p=Math.min(1,carve.p+dt/2.2);drawCarve()}
   /* vapeur */
