@@ -482,7 +482,8 @@ const CH=[
  await say([['','Tous les mercredis, je trouve une excuse pour sortir de la yeshiva.'],['','Le mercredi, c\'est le seul jour où tu vas seule à l\'école.']]);
  pompStation(true);P=spawn(NAN,0,1,0);
  const hand=scene.getObjectByName('hand');
- for(const [i,txt] of [[0,'Nanouche : « Elle est encore en retard… 🙄 »'],[1,'…toujours pas là 😂']].entries()){cap(txt);await cine(3,(t)=>{hand.rotation.z=-(i*3+t)*2;look(4,3,6,0,1.6,-1)})}
+ cap('Tous les mercredis, je t\'attends à Pompadour… et t\'es toujours en retard 🤣');await cine(3,(t)=>{hand.rotation.z=-t*2;look(4,3,6,0,1.6,-1)});
+ cap('Un des mercredis, encore plus que d\'habitude… « Elle est encore en retard 🙄 »');await cine(3,(t)=>{hand.rotation.z=-(6+t)*2;look(4,3,6,0,1.6,-1)});
  K=spawn(KEK,-12,1,Math.PI/2);cap('Te voilà enfin, en courant !');
  await cine(2.5,(t,dt)=>{K.position.x=Math.min(-.8,-12+t*6);anim(K,1,dt);look(4,3,6,-2,1.4,0)});face(K,P);face(P,K);cap();
  await say([['Kekel','Pardon pardon pardon !!'],['Nanouche','Comme d\'hab 🤣']]);
@@ -675,23 +676,25 @@ const CH=[
  // IKEA pouf
  setup('#f5f1e8','#f5f1e8',{B:[-9,9,-7,7]});ground(22,18,'#e2cfa8');[[0,-7.5,22,.3],[-9.5,0,.3,18],[9.5,0,.3,18]].forEach(w=>box(w[2],3.2,w[3],'#ffffff',w[0],w[1],0,1));for(let i=-8;i<8;i+=2)box(1,.02,.4,'#ffd200',i,5.5,.02);
  const sofa=(x,z,ry,c)=>{const g=new THREE.Group();[[0,.3,0,2.4,.6,1],[0,.65,-.42,2.4,.7,.2],[-1.12,.45,0,.18,.4,1],[1.12,.45,0,.18,.4,1]].forEach(a=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a[3],a[4],a[5]),M(c));m.position.set(a[0],a[1],a[2]);m.castShadow=true;g.add(m)});g.position.set(x,0,z);g.rotation.y=ry;scene.add(g)};
- sofa(3,-2.6,0,'#8a8a8a');sofa(3,.6,Math.PI,'#8a8a8a');cols.push([1.8,4.2,-3.2,1.2]);
- cyl(.55,.55,.45,'#ffd23f',-3,1.5,0,14);cyl(.5,.5,.45,'#d9b48a',3,-1,0,14);
- const look1=[];[[-6,-3],[-6.5,3],[0,4.5],[-1,-5],[6,4],[7,-4]].forEach(([x,z],i)=>{const n=npc(i,x,z,0);look1.push(n)});
- P=spawn(NANW,-2.6,1.6,0);K=spawn(KEKW,-3.4,1.6,0);sit(P,.45);sit(K,.45);look1.forEach(n=>face(n,P));
- cap('On s\'assoit sur le premier pouf… mais tout le monde nous voit 😳');
- await cine(4,(t)=>{look(-3,4.5,8,-3,.8,1.4)});
+ sofa(3,-.18,0,'#8a8a8a');sofa(3,-1.02,Math.PI,'#8a8a8a');cols.push([1.8,4.2,-1.6,.4]);
+ cyl(.55,.55,.45,'#ffd23f',5.4,-.6,0,14);cyl(.55,.55,.45,'#d9b48a',.6,-.6,0,14);box(1.6,2.2,.6,'#6b4a33',-.6,-2.2,0,1);cyl(.35,.3,.6,'#c96',-.4,.9);ball(.55,'#4e9a52',-.4,1.1,.9);
+ sign('Entrée →',8.6,2.2,2.5,1.6,.45,'#1d4f9c','#ffd200',-Math.PI/2);
+ const look1=[];[[7.5,2.5],[6.5,4],[8,0],[4.5,4.5],[7,-3],[2.5,4]].forEach(([x,z],i)=>{const n=npc(i,x,z,0);look1.push(n)});
+ P=spawn(NANW,5.7,-.6,0);K=spawn(KEKW,5.1,-.6,0);sit(P,.45);sit(K,.45);look1.forEach(n=>face(n,P));
+ cap('On s\'assoit d\'abord sur le pouf de droite, vers l\'entrée… mais tout le monde nous voit 😳');
+ await cine(4,(t)=>{look(5.6,4.2,6.5,5.4,.8,-.6)});
  await say([['Kekel','Viens mvi.']]);
- cap('Tu changes de place : l\'autre pouf, caché entre les deux canapés qui se font face.');
+ cap('On change pour le pouf de gauche, de l\'autre côté des canapés collés dos à dos.');
  [P,K].forEach(p=>{p.userData.lL.rotation.x=p.userData.lR.rotation.x=0;p.position.y=0;p.userData.sit=0});
- await cine(3,(t,dt)=>{const k=Math.min(1,t/2.4);P.position.set(-2.6+k*(3.3+2.6),0,1.6+k*(-1-1.6));K.position.set(-3.4+k*(2.7+3.4),0,1.6+k*(-1-1.6));anim(P,1,dt);anim(K,1,dt);look(-1,6,7,2,.5,-1)});
- P.position.set(3,0,-.7);K.position.set(3,0,-1.3);P.rotation.y=K.rotation.y=Math.PI/2;sit(P,.45);sit(K,.45);
- const mot=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.6,.04),M('#fff8e1'));mot.position.set(3.7,1.3,-1);mot.rotation.y=Math.PI/2;mot.scale.setScalar(.01);scene.add(mot);
+ {const pp=[[5.7,-.6],[5.7,1.2],[.9,1.2],[.9,-.6]],kp=[[5.1,-.6],[5.1,1.5],[.3,1.5],[.3,-.6]];
+ await cine(4.5,(t,dt)=>{pathAt(P,pp,t*2.6);pathAt(K,kp,t*2.6);anim(P,1,dt);anim(K,1,dt);look(3,6.5,7,3,.5,-.6)});}
+ P.position.set(.9,0,-.6);K.position.set(.3,0,-.6);P.rotation.y=K.rotation.y=-Math.PI/2;sit(P,.45);sit(K,.45);
+ const mot=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.6,.04),M('#fff8e1'));mot.position.set(-.2,1.3,-.6);mot.rotation.y=-Math.PI/2;mot.scale.setScalar(.01);scene.add(mot);
  cap('Rien qu\'à nous. Tu me donnes un mot… énorme 😳');
- await cine(3.5,(t)=>{mot.scale.setScalar(Math.min(1,Math.max(.01,t/1.4)));look(6.6,2.3,-1,3,1,-1)});mot.visible=false;
+ await cine(3.5,(t)=>{mot.scale.setScalar(Math.min(1,Math.max(.01,t/1.4)));look(-3.4,2.3,.4,.6,1,-.6)});mot.visible=false;
  await say([['Nanouche','Et moi… joyeux anniversaire mviii.'],['','Les AirPods, le stylo Harry Potter, les cœurs de savon.'],['Kekel','T\'es fou… ❤️']]);
- cap('Des bisous, des câlins… et tu me laisses ton chouchou. Je l\'ai pas enlevé depuis.');hearts(3,1.8,-1,14);
- await cine(3.5,()=>look(6.6,2.3,-1,3,1,-1));
+ cap('Des bisous, des câlins… et tu me laisses ton chouchou. Je l\'ai pas enlevé depuis.');hearts(.6,1.8,-.6,14);
+ await cine(3.5,()=>look(-3.4,2.3,.4,.6,1,-.6));
  await photos([['airpods','Les AirPods'],['chouchou','Ton chouchou ♥'],['coeur','22 novembre ♥'],['n1','Toujours incroyable d\'être avec toi'],['n2','Nous'],['n5','Entre Action et IKEA'],['n6','✌️']]);
  cap('On retourne à l\'ascenseur… et je te ramène jusqu\'à Rouget de Lisle.');await fade(1);
  // TVM
