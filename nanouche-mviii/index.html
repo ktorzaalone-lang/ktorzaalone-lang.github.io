@@ -400,7 +400,6 @@ const CH=[
  cap('Tu mets ta main devant ton visage. Je te l\'enlève.');
  await cine(3,(t)=>{P.userData.lockA=1;P.userData.aR.rotation.x=-Math.min(t,1)*1.6;if(t>1.2)hideFace(K,false);look(.2,2.2,4.2,2.5,1.4,1)});P.userData.lockA=0;P.userData.aR.rotation.x=0;
  cap('Le froid se casse.');hearts(2.5,2.2,1,6);await cine(2.5,()=>{});
- liftScene();await liftKiss(false);
  setup('#a9cdf0','#eef4fa',{fog:14,fog2:40});ground(30,30,'#555');rerInside();P=spawn(NAN,.35,-.95,0);K=spawn(KEK,-.35,-.95,0);sit(P);sit(K);
  cap('RER D → Gare du Nord');await cine(3,(t)=>{look(1.2,2.3,2.6,0,1,-1)});cap();
  // gare du nord
@@ -419,7 +418,7 @@ const CH=[
  setup('#e9e4d8','#f6f3ec',{B:[-8,8,-1,3]});ground(30,12,'#9b958a');box(30,4,.3,ctexMat(tiles()),0,-1.6);track(0,-3.2,30);
  const l5=new THREE.Mesh(new THREE.CircleGeometry(.45,20),new THREE.MeshBasicMaterial({map:labelTex('5',90,90,'#f2a900','#000')}));l5.position.set(-2,2.6,-1.42);scene.add(l5);sign('Ligne 5',0,2.6,-1.42,2,.5,'#003ca6','#fff');
  P=spawn(NAN,.3,-.8,Math.PI);K=spawn(KEK,-.3,-.9,0);face(P,K);face(K,P);
- cap('En bas, en attendant le métro, contre un mur : encore des bisous.');
+ cap('En bas, en attendant le métro, contre un mur : notre premier bisou.');
  await cine(4,(t)=>{look(3,2.2,3.5,0,1.4,-1);if(t>1.6&&t<1.7)hearts(0,2.3,-.9,10)});
  setup('#bfe2ff','#f0f6fb',{fog:14,fog2:40});ground(30,30,'#555');rerInside('#2a7a52');P=spawn(NAN,0,0,0);K=spawn(KEK,0,0,0);P.position.set(.3,0,0);K.position.set(-.3,0,0);face(P,K);face(K,P);
  look(2.8,2.4,3,0,1.3,0);
@@ -486,7 +485,9 @@ const CH=[
  for(const [i,txt] of [[0,'Nanouche : « Elle est encore en retard… 🙄 »'],[1,'…toujours pas là 😂']].entries()){cap(txt);await cine(3,(t)=>{hand.rotation.z=-(i*3+t)*2;look(4,3,6,0,1.6,-1)})}
  K=spawn(KEK,-12,1,Math.PI/2);cap('Te voilà enfin, en courant !');
  await cine(2.5,(t,dt)=>{K.position.x=Math.min(-.8,-12+t*6);anim(K,1,dt);look(4,3,6,-2,1.4,0)});face(K,P);face(P,K);cap();
- await say([['Kekel','Pardon pardon pardon !!'],['Nanouche','Comme d\'hab 🤣'],['','Et après, Pompadour. Notre parc, notre ciel bleu.']]);
+ await say([['Kekel','Pardon pardon pardon !!'],['Nanouche','Comme d\'hab 🤣']]);
+ liftScene();cap('Pour aller au parc, on prend l\'ascenseur…');await cine(2.5,()=>look(0,2.6,4.6,0,1.3,0));await liftKiss(false);
+ await say([['','Et après, notre parc. Notre ciel bleu.']]);
  park(false);P=spawn(NAN,0,14,Math.PI);K=spawn(KEK,-.8,14.6,Math.PI);FOL=K;snapCam();
  const posts=[[-4,9,'park_entree','Notre entrée'],[4,7,'park_nous1','Nous'],[-5,3,'pomp4','Pompadour ♥'],[5,1,'pomp1','Le bisou'],[-4,-3,'park_nous3','Ce ciel'],[4,-4,'pomp3','Toi et moi']];
  const its=posts.map(([x,z,k,c])=>{polPost(x,z,k,c,x<0?.5:-.5);return{x,z,k,c,r:2}});let seen=0,busyP=0;
@@ -553,13 +554,13 @@ const CH=[
  {const br=new THREE.Mesh(new THREE.TorusGeometry(.28,.04,8,24),M('#6b3d1f'));br.position.set((P.position.x+K.position.x)/2,1.3,(P.position.z+K.position.z)/2);scene.add(br);
  cap('Tu me donnes ton bracelet marron.');await cine(3.5,(t)=>{br.rotation.y=t*2;br.rotation.x=.6;br.position.y=1.3+Math.sin(t*3)*.08;if(t>1.5&&t<1.55)hearts(br.position.x,1.6,br.position.z,6);look(br.position.x+2.2,2.2,br.position.z+2.6,br.position.x,1.3,br.position.z)})}
  await photos([['bracelet2','Le bracelet du 2 mai'],['mai1','Rouget de Lisle']]);
- setup('#bfe2ff','#f0f6fb',{fog:14,fog2:40});ground(30,30,'#555');rerInside();P=spawn(NAN,.35,-.95,0);K=spawn(KEK,-.35,-.95,0);sit(P);sit(K);
- cap('On prend le RER ensemble jusqu\'à Créteil Pompadour.');await cine(3.5,()=>look(1.2,2.3,2.6,0,1,-1));
+ setup('#3a4670','#8a86a6',{fog:14,fog2:40});ground(30,30,'#555');rerInside('#c4475a');P=spawn(NAN,.35,-.95,0);K=spawn(KEK,-.35,-.95,0);sit(P);sit(K);
+ cap('6h. On prend le TVM ensemble jusqu\'à Créteil Pompadour.');await cine(3.5,()=>look(1.2,2.3,2.6,0,1,-1));
  liftScene();await liftKiss(true);
  cap('Les portes s\'ouvrent. On descend sur le quai.');await fade(1);
  pompStation();P=spawn(NAN,-6,2.4,Math.PI);K=spawn(KEK,-6.8,2.4,Math.PI);FOL=K;snapCam();await fade(0);
  await walk({obj:'Descendez sur le quai',to:[-2,.6],r:1.1,follow:1});FOL=null;face(P,K);face(K,P);
- await photos([['mai2','2 mai, 7h du mat, sur le quai de Pompadour ♥']]);
+ await photos([['six1','2 mai, 6h du mat ♥'],['six2','Nous, à 6h'],['mai2','Sur le quai de Pompadour ♥']]);
  setup('#bfe2ff','#f0f6fb',{fog:14,fog2:40});ground(30,30,'#555');rerInside();P=spawn(NAN,.35,-.95,0);K=spawn(KEK,-.35,-.95,0);sit(P);sit(K);
  cap('On prend le RER ensemble…');await cine(3,()=>look(1.2,2.3,2.6,0,1,-1));
  cap('Yerres. Tu descends… Bye mviii ❤️');
