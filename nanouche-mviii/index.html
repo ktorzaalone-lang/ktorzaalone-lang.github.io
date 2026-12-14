@@ -681,7 +681,10 @@ const CH=[
  P=spawn(NANW,.35,4,Math.PI);K=spawn(KEKW,-.35,4,Math.PI);
  await cine(3.5,(t,dt)=>{P.position.z=K.position.z=4-t*2.4;anim(P,1,dt);anim(K,1,dt);look(5,3,8,0,1.5,-2)});
  // IKEA pouf
- setup('#2a2230','#3a2f3c',{B:[-9,9,-7,7],night:1});ground(22,18,'#a8906c');[[0,-7.5,22,.3],[-9.5,0,.3,18],[9.5,0,.3,18]].forEach(w=>box(w[2],3.2,w[3],'#cfc6b8',w[0],w[1],0,1));for(let i=-8;i<8;i+=2)box(1,.02,.4,'#ffd200',i,5.5,.02);
+ setup('#9cc9ee','#e6f1f8',{B:[-9,9,-7,7]});scene.children.forEach(o=>{if(o.isLight)o.intensity*=.55});ground(80,80,'#7fb86a',0,0,-.02);ground(22,18,'#8a7458');
+ {const gl=new THREE.MeshPhongMaterial({color:'#cfe8f5',transparent:true,opacity:.28,shininess:90});[[0,-7.5,22,.12],[-9.5,0,.12,18],[9.5,0,.12,18]].forEach(w=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w[2],3.6,w[3]),gl);m.position.set(w[0],1.8,w[1]);scene.add(m);cols.push([w[0]-w[2]/2,w[0]+w[2]/2,w[1]-w[3]/2,w[1]+w[3]/2])});
+ for(let x=-9.5;x<=9.5;x+=2.375)box(.1,3.6,.1,'#3a3a40',x,-7.5);for(let z=-7.5;z<=7.5;z+=2.5){box(.1,3.6,.1,'#3a3a40',-9.5,z);box(.1,3.6,.1,'#3a3a40',9.5,z)}
+ for(const [x,z] of [[-13,-10],[-6,-12],[4,-11],[12,-9],[-14,2],[14,3]])tree(x,z,1.3,'#5fae5a',0);}for(let i=-8;i<8;i+=2)box(1,.02,.4,'#ffd200',i,5.5,.02);
  [[1,-2,'#ffc98a'],[5.5,1,'#ffd9a8'],[-3,2,'#ffc98a']].forEach(([x,z,c])=>{const l=new THREE.PointLight(c,1.2,9);l.position.set(x,2.6,z);scene.add(l);cyl(.02,.02,.8,'#222',x,z,2.6);ball(.25,'#fff1c9',x,2.5,z)});
  const sofa=(x,z,ry,c)=>{const g=new THREE.Group();[[0,.3,0,2.4,.6,1],[0,.65,-.42,2.4,.7,.2],[-1.12,.45,0,.18,.4,1],[1.12,.45,0,.18,.4,1]].forEach(a=>{const m=new THREE.Mesh(new THREE.BoxGeometry(a[3],a[4],a[5]),M(c));m.position.set(a[0],a[1],a[2]);m.castShadow=true;g.add(m)});g.position.set(x,0,z);g.rotation.y=ry;scene.add(g)};
  sofa(3,-.18,0,'#8a8a8a');sofa(3,-1.02,Math.PI,'#8a8a8a');cols.push([1.8,4.2,-1.6,.4]);
