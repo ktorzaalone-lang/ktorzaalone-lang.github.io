@@ -504,6 +504,9 @@ const CH=[
  await cine(4,(t)=>{look(1.2,2.2,2.4,0,1.1,-1);mj.scale.setScalar(Math.min(1,Math.max(.01,(t-1)*1.2)));mj.rotation.y=t;mj.position.x=.4-Math.min(1,Math.max(0,t-2))*.8;});
  cap('Le maillot du Bayern, blanc et rouge ❤️');hearts(0,1.9,-.9,6);await cine(2.5,(t)=>{mj.rotation.y=4+t});cap();
  await say([['Kekel','Il est trop beau 😍'],['Nanouche','Il est à toi.']]);
+ cap('Le soir, mon téléphone vibre…');await cine(1.6,()=>{});
+ await chat('Kekel ❤️',[['sys','Nouveau message de Kekel ❤️'],['her','📷 Photo'],['her','Trop beau merci mvii ❤️❤️❤️']],1);
+ await photos([['maillot','Trop beau merci mvii ❤️❤️❤️']]);
  // parc de Villeneuve
  setup('#9fc3e6','#e9eef2',{B:[-12,12,-7,9]});ground(40,30,'#7cb36a');ground(40,6,'#7d9fb0',0,-11,.02);cols.push([-20,20,-14,-8]);ground(3,30,'#d8cfb8',0,2,.01);
  for(let x=-9;x<=9;x+=6)box(1.2,4.2,1.2,'#a9a59e',x,-6.5,0,1);box(24,.8,4,'#b8b4ac',0,-7,4.2);box(24,.4,.3,'#8f8b84',0,-5,4.6);
@@ -617,7 +620,7 @@ const CH=[
 ];
 
 /* ---------- lieux réutilisés ---------- */
-const WA='';
+const WA='33783712455';
 async function resa(){const L=$('resa'),mm=['Le banc face au lac, à Pompadour','Les escaliers de Centrakor','La gare de Lyon, comme le premier jour','Les bisous dans le métro, ligne 5','Villeneuve-Saint-Georges','Les matins à 6h, jusqu\'à Rouget de Lisle'];let pick='',note=0;
  const upd2=()=>{const ok=pick&&note;const a=$('rsgo');a.classList.toggle('ok',!!ok);a.href='https://wa.me/'+WA+'?text='+encodeURIComponent(`Mviii a fini notre jeu ❤️\nMoment à revivre avec toi : ${pick}\nSa note : ${'❤️'.repeat(note)} (${note}/5)`)};
  $('rsm').innerHTML='';mm.forEach(m=>{const b=document.createElement('button');b.textContent=m;b.onclick=()=>{pick=m;[...$('rsm').children].forEach(c=>c.classList.toggle('on',c===b));upd2()};$('rsm').append(b)});
