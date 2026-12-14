@@ -709,14 +709,14 @@ const CH=[
  await photos([['airpods','Les AirPods'],['chouchou','Ton chouchou ♥'],['coeur','22 novembre ♥'],['n1','Toujours incroyable d\'être avec toi'],['n2','Nous'],['n5','Entre Action et IKEA'],['n6','✌️']]);
  cap('On retourne à l\'ascenseur… et je te ramène jusqu\'à Rouget de Lisle.');await fade(1);
  // TVM
- setup('#bfe2ff','#f0f6fb',{fog:14,fog2:40});ground(30,30,'#555');rerInside('#c4475a');P=spawn(NANW,.35,-.95,0);K=spawn(KEKW,-.35,-.95,0);sit(P);sit(K);face(P,K);face(K,P);await fade(0);
- cap('Dans le TVM de Thiais jusqu\'à Rouget, on parle tout le trajet.');
- await cine(4,(t)=>{look(1.2,2.3,2.6,0,1,-1);P.userData.head.rotation.y=Math.sin(t*2)*.2;K.userData.head.rotation.y=-Math.sin(t*2.3)*.2});
+ setup('#bfe2ff','#f0f6fb',{fog:14,fog2:40});ground(30,30,'#555');rerInside('#c4475a');P=spawn(NANW,.4,.75,0);K=spawn(KEKW,-.4,.75,0);P.rotation.y=-.25;K.rotation.y=.25;[P,K].forEach(p=>{p.userData.lockA=1});P.userData.aR.rotation.set(-2.7,0,.5);K.userData.aL.rotation.set(-2.7,0,-.5);await fade(0);
+ cap('Dans le TVM de Thiais jusqu\'à Rouget, debout l\'un à côté de l\'autre, on parle tout le trajet.');
+ await cine(4,(t)=>{look(.6,2.4,4.2,0,1.3,.4);P.userData.head.rotation.y=Math.sin(t*2)*.2;K.userData.head.rotation.y=-Math.sin(t*2.3)*.2});
  const D=spawn({skin:'#efc8a8',hair:'#2b1b12',top:'#c8102e',skirt:'#c8102e',legs:'#222',long:0},4.5,.4,-Math.PI/2);{const bun=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),M('#2b1b12'));bun.position.set(0,.6,-.2);D.userData.head.add(bun);}
  cap('Et là… la dame de ton école monte. Habillée en rouge, avec son chignon 😳');
- await cine(4,(t,dt)=>{D.position.x=Math.max(2,4.5-t*1.5);anim(D,t<1.7?1:0,dt);look(1.2,2.3,2.6,1,1.1,-.6)});
+ await cine(4,(t,dt)=>{D.position.x=Math.max(2,4.5-t*1.5);anim(D,t<1.7?1:0,dt);look(1.8,2.4,4.4,1,1.2,.4)});
  cap('Moi je la connais pas… mais toi, t\'as eu le bon réflexe 😅');
- await cine(3.5,(t)=>{K.rotation.y=lerpA(K.rotation.y,0,.1);K.position.x=Math.max(-1.6,-.35-t*.8);hideFace(K,true);look(1.2,2.3,2.6,0,1.1,-.6)});hideFace(K,false);
+ await cine(3.5,(t)=>{K.rotation.y=lerpA(K.rotation.y,-1.2,.1);K.position.x=Math.max(-1.8,-.4-t*.8);hideFace(K,true);look(.6,2.4,4.2,-.4,1.2,.4)});hideFace(K,false);
  await say([['','Arrivés à Rouget de Lisle. Bye mviii ❤️ La plus belle des retrouvailles.']]);
 }},
 {t:'Nos 1 an',d:'11 février 2027',async run(){
