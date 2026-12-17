@@ -302,7 +302,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='12.9';
+const APP_VER='13.0';
 
 // =====================================================================  données
 function parse(src){
@@ -2446,12 +2446,12 @@ device(){const d=devMode()||(matchMedia('(hover:hover) and (pointer:fine)').matc
   <button class="devb ${d==='pc'?'sel2':''}" data-a="devSet" data-v="pc"><b>💻 Mode ordinateur</b><span>Flèches / ZQSD · Espace passe · C tir · Maj sprint · Échap pause</span></button></div></div>`},
 quick(){const all=[];LEAGUES.forEach((l,li)=>l.clubs.forEach((c,ci)=>all.push([l.name,c])));const lv=S.qlv!=null?S.qlv:lvlPref();const me=S.qme||'OM',op=S.qop||'PSG',dur=S.qdur||180;
   const opt=sel=>LEAGUES.map(l=>`<optgroup label="${esc(l.name)}">${l.clubs.map(c=>`<option value="${esc(c.short)}" ${c.short===sel?'selected':''}>${esc(c.name)} (${c.str})</option>`).join('')}</optgroup>`).join('');
-  return`<div class="wrap">${top(S.qv?'🏙️ Volta · foot de rue':'⚽ Match contre le bot','menu')}<div class="stack">
+  return`<div class="wrap">${top(S.qv==='plage'?'🏖️ Beach soccer':S.qv?'🏙️ Volta · foot de rue':'⚽ Match contre le bot','menu')}<div class="stack">
   <div class="vs card" style="text-align:center"><div>${crestImg(clubByShort(me),44)}</div><div class="tv dim">VS</div><div>${crestImg(clubByShort(op),44)}</div></div>
   <label class="dim small" for="qme">Ton équipe</label><select id="qme" class="sel">${opt(me)}</select>
   <label class="dim small" for="qop">L'adversaire (le bot)</label><select id="qop" class="sel">${opt(op)}</select>
   <div class="dim small">Niveau du bot</div>${lvlRow(lv,'qlv')}
-  <div class="dim small">Format</div><div class="row">${[['11','11 contre 11'],['5','5 contre 5'],['volta','🏙️ Volta']].map(([f,l])=>`<button class="chip ${(S.qv?'volta':fmtPref())===f?'sel':''}" data-a="fmtSet" data-v="${f}">${l}</button>`).join('')}</div>${S.qv?'<p class="small dim" style="margin:0">Foot de rue la nuit : 5 contre 5, murs pour faire rebondir le ballon, pas de touche ni de corner.</p>':''}
+  <div class="dim small">Format</div><div class="row">${[['11','11 contre 11'],['5','5 contre 5'],['plage','🏖️ Plage'],['volta','🏙️ Volta']].map(([f,l])=>`<button class="chip ${(S.qv?(S.qv==='plage'?'plage':'volta'):fmtPref())===f?'sel':''}" data-a="fmtSet" data-v="${f}">${l}</button>`).join('')}</div>${S.qv?'<p class="small dim" style="margin:0">Foot de rue la nuit : 5 contre 5, murs pour faire rebondir le ballon, pas de touche ni de corner.</p>':''}
   <div class="dim small">Durée</div><div class="row">${[[120,'2 min'],[180,'3 min'],[300,'5 min']].map(([d,l])=>`<button class="chip ${dur===d?'sel':''}" data-a="qdur" data-v="${d}">${l}</button>`).join('')}</div>
   <div class="dim small">Compétition</div><div class="row">${[['0','Match amical'],['1','⭐ Ligue des Champions']].map(([v,l])=>`<button class="chip ${(S.qcl?'1':'0')===v?'sel':''}" data-a="qcl" data-v="${v}">${l}</button>`).join('')}</div>
   <button data-a="go" data-v="qxi">👕 Modifier la compo (${FORMS[qForm(clubByShort(me))][0]})</button>
@@ -2480,12 +2480,12 @@ Object.assign(ACT,{
   qxiPick(v){const i=+v,me=clubByShort(S.qme||'OM');if(S.qsel==null){S.qsel=i;render();return}if(S.qsel!==i){const xi=qXI(me);[xi[S.qsel],xi[i]]=[xi[i],xi[S.qsel]];S.qxiN=xi.map(p=>p.n);S.qxiC=me.short}S.qsel=null;render()},
   qxiSwap(v){const me=clubByShort(S.qme||'OM');if(S.qsel==null){toast('Touche d\'abord le titulaire à sortir');return}const xi=qXI(me),p=me.players.find(q=>q.n===v);if(!p)return;xi[S.qsel]=p;S.qxiN=xi.map(q=>q.n);S.qxiC=me.short;S.qsel=null;render()},
   passSet(v){try{localStorage.setItem('fc_pass',v)}catch(e){}keepScroll()},
-  fmtSet(v){if(v==='volta'){S.qv=true}else{S.qv=false;try{localStorage.setItem('fc_fmt',v)}catch(e){}}keepScroll()},
+  fmtSet(v){if(v==='volta'){S.qv=true}else if(v==='plage'){S.qv='plage'}else{S.qv=false;try{localStorage.setItem('fc_fmt',v)}catch(e){}}keepScroll()},
   volta(){S.qv=true;go('quick',{qv:true})},
   qgo(){const me=clubByShort(S.qme||'OM'),op=clubByShort(S.qop||'PSG');if(me===op){toast('Choisis deux équipes différentes');return}const lv=S.qlv!=null?S.qlv:lvlPref(),dur=S.qdur||180;
     leaveTemp();enterTemp(tempCareer('quick',me,{lvl:lv}));const keep={qme:me.short,qop:op.short,qlv:lv,qdur:dur,qcl:S.qcl,qf:S.qf,qxiN:S.qxiN,qxiC:S.qxiC,qv:S.qv};
-    const fmt=S.qv?'volta':fmtPref(),fA=FORMS[qForm(me)][1],fB=FORMS[oppForm(op)][1];
-    arcStart({home:me,away:op,fiveA:arcSquad(me,qXI(me),fA,fmt),fiveB:arcSquad(op,bestXI(op,fB),fB,fmt),fA,fB,fmt,humanA:'local',dur,lv,cl:S.qv?0:!!S.qcl,wx:S.qcl||S.qv?{kind:'night'}:pickWeather(R,me,op),
+    const fmt=S.qv?(S.qv==='plage'?'plage':'volta'):fmtPref(),fA=FORMS[qForm(me)][1],fB=FORMS[oppForm(op)][1];
+    arcStart({home:me,away:op,fiveA:arcSquad(me,qXI(me),fA,fmt),fiveB:arcSquad(op,bestXI(op,fB),fB,fmt),fA,fB,fmt,humanA:'local',dur,lv,cl:S.qv?0:!!S.qcl,wx:S.qv==='plage'?{kind:'clear'}:S.qcl||S.qv?{kind:'night'}:pickWeather(R,me,op),
       onEnd:res=>{leaveTemp();go('quickEnd',Object.assign({r:res,a:me,b:op,lv},keep))}})},
 });
 
@@ -2590,7 +2590,8 @@ function qXI(me){const f=FORMS[qForm(me)][1];if(S.qxiN&&S.qxiC===me.short){const
 // =====================================================================  MATCH EN TEMPS RÉEL (5 contre 5 ou 11 contre 11)
 // x = longueur (buts en x = ±L), z = largeur (±HW). L'équipe 0 attaque vers +x.
 const FMT={
-  '5':{n:5,L:20,HW:12.8,GW:1.75,GH:1.95,boards:true,s:1,boxX:14.5,boxZ:6.5,dur:180,name:'5 contre 5'},
+  '5':{n:5,L:20,HW:12.8,GW:1.75,GH:1.95,boards:true,s:1,boxX:14.5,boxZ:6.5,dur:180,name:'5 contre 5',arena:'stade5'},
+  'plage':{n:5,L:20,HW:12.8,GW:1.75,GH:1.95,boards:true,s:1,boxX:14.5,boxZ:6.5,dur:180,name:'Beach soccer',arena:'plage'},
   'volta':{n:5,L:20,HW:12.8,GW:1.75,GH:1.95,boards:true,s:1,boxX:14.5,boxZ:6.5,dur:180,name:'Volta',volta:true},
   '11':{n:11,L:50,HW:32,GW:3.66,GH:2.44,boards:false,s:2.5,boxX:33.5,boxZ:20.2,dur:240,name:'11 contre 11'}};
 const AR={DUR:180};
@@ -2778,8 +2779,8 @@ function ballSim(b,dt){const air=b.y>0||b.vy>0;
     const dec=Math.exp(-.5*dt);b.side*=dec;b.top*=dec}
   if(air)b.vy-=9.8*dt;
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
-  if(b.y<0){b.y=0;b.vy=b.vy<-1.6?-b.vy*.45:0;if(b.aero){b.side*=.35;b.top=0;b.kn=0;b.vx*=.9;b.vz*=.9}if(b.thr){b.thr=false;b.vx*=.4;b.vz*=.4;b.vy*=.5}}
-  if(b.y===0&&b.vy===0){const sp=Math.hypot(b.vx,b.vz),dec=(GM.wx.kind==='rain'?2.4:3.1)*dt;if(sp<=dec)b.vx=b.vz=0;else{b.vx*=(sp-dec)/sp;b.vz*=(sp-dec)/sp}}else if(!b.aero){b.vx*=1-.04*dt;b.vz*=1-.04*dt}}
+  if(b.y<0){const sand=GM.D&&GM.D.arena==='plage';b.y=0;b.vy=b.vy<-1.6?-b.vy*(sand?.22:.45):0;if(sand){b.vx*=.8;b.vz*=.8}if(b.aero){b.side*=.35;b.top=0;b.kn=0;b.vx*=.9;b.vz*=.9}if(b.thr){b.thr=false;b.vx*=.4;b.vz*=.4;b.vy*=.5}}
+  if(b.y===0&&b.vy===0){const sp=Math.hypot(b.vx,b.vz),dec=(GM.D&&GM.D.arena==='plage'?6.5:GM.wx.kind==='rain'?2.4:3.1)*dt;if(sp<=dec)b.vx=b.vz=0;else{b.vx*=(sp-dec)/sp;b.vz*=(sp-dec)/sp}}else if(!b.aero){b.vx*=1-.04*dt;b.vz*=1-.04*dt}}
 // simule un ballon jusqu'à la ligne x=tx : où et quand il la franchit
 function simTo(b0,vx,vy,vz,tx){const b={x:b0.x,y:b0.y,z:b0.z,vx,vy,vz,aero:b0.aero,side:b0.side||0,top:b0.top||0,kn:b0.kn||0,kw:b0.kw,kp:b0.kp,kt:b0.kt||0,thr:false},sg=Math.sign(tx-b0.x)||1,dt=1/60;
   for(let t=0;t<4;t+=dt){const px=b.x,py=b.y,pz=b.z;ballSim(b,dt);if((b.x-tx)*sg>=0){const f=(tx-px)/((b.x-px)||1e-6);return{t:t+dt*f,y:py+(b.y-py)*f,z:pz+(b.z-pz)*f,v:Math.hypot(b.vx,b.vy,b.vz)}}if(Math.hypot(b.vx,b.vz)<.4)return null}return null}
@@ -3482,7 +3483,19 @@ function crowdAtlas(){const CW=96,CH=84,NC=10,NR=6,cv=document.createElement('ca
         if(pose===2){hand(cx-8,by-10);hand(cx+8,by-10)}}
       g.restore();m.restore()}}
   return{cv,mk,NC,NR}}
-function hdWanted(){return hdOn()&&GM&&(GM.D.n===11||GM.D.volta)&&window.__HD3}
+function hdWanted(){return hdOn()&&GM&&(GM.D.n===11||GM.D.volta||GM.D.arena)&&window.__HD3}
+// arènes modélisées dans Blender (3d/stade5.glb, 3d/plage.glb)
+function hdArena(name){HD.arenas=HD.arenas||{};if(HD.arenas[name]!==undefined)return HD.arenas[name];HD.arenas[name]=null;const T=HD.T,X=window.__HD3;
+  new X.GLTFLoader().load('3d/'+name+'.glb?v='+APP_VER,g=>{const root=g.scene;root.traverse(o=>{if(!o.isMesh)return;const mn=(o.material&&o.material.name||'').toLowerCase();o.receiveShadow=true;
+      if(/gazon|sable_terrain/.test(mn))o.receiveShadow=true;else if(!/sable|beton|mer|ecume/.test(mn))o.castShadow=!HD.lo;
+      if(mn==='foule'){o.material=o.material.clone();HD.crowd(o.material)}
+      if(mn==='panneaux')o.material=hdBoards(T);
+      if(/led|ecran|enseigne/.test(mn)&&o.material.emissive){o.material.emissiveIntensity=Math.max(1.5,o.material.emissiveIntensity||1)}
+      if(mn==='mer'){o.material.transparent=false;o.material.roughness=.12;o.material.metalness=.15}});
+    {const D=GM.D,cm=new T.MeshStandardMaterial({color:name==='plage'?0xffd23a:0xf4f4f4,roughness:.3,metalness:.2}),r=.06;// cages
+      for(const sx of[-1,1]){const X=sx*(D.L+.03);for(const t of[-1,1]){const q=new T.Mesh(new T.CylinderGeometry(r,r,D.GH,12),cm);q.position.set(X,D.GH/2,t*(D.GW+r));q.castShadow=true;root.add(q)}
+        const b=new T.Mesh(new T.CylinderGeometry(r,r,2*D.GW+2*r,12),cm);b.rotation.x=Math.PI/2;b.position.set(X,D.GH,0);b.castShadow=true;root.add(b)}}
+    root.visible=false;HD.S.add(root);HD.arenas[name]=root;HD.vo=null},undefined,e=>{console.warn(name,e)});return null}
 function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.st='loading';const T=X.THREE;HD.T=T;HD.lo=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;HD.dprMax=Math.min(devicePixelRatio||1,HD.lo?1.75:2);HD.dpr=Math.min(HD.dprMax,HD.lo?1.1:1.5);HD.ft=0;HD.fn=0;
   try{
   const c=document.createElement('canvas');c.id='cv3';c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:1;display:none;touch-action:none';cv.parentNode.insertBefore(c,cv);HD.cv=c;
@@ -3805,8 +3818,9 @@ function hdNets(){const T=HD.T;HD.nets=HD.nets||{};
     set(n.L,r.Ls);set(n.E,r.edge);n.done=true;n.wasLive=live}}
 function hdShow(on){if(!HD.cv)return;HD.cv.style.display=on?'block':'none';cv.style.visibility=on?'hidden':''}
 function hdRender(dt,eye,tgt,fov){const T=HD.T,r=HD.r;HD.fr=(HD.fr||0)+1;
-  {const vo=!!GM.D.volta;if(vo&&!HD.volta)HD.volta=hdVolta();if(HD.vo!==vo){HD.vo=vo;if(HD.stade)HD.stade.visible=!vo;if(HD.fx)HD.fx.visible=!vo;if(HD.volta)HD.volta.visible=vo;
-    HD.S.background.set(vo?0x0a1024:0x05080f);HD.S.fog.color.set(vo?0x0a1024:0x05080f);HD.S.fog.near=vo?45:140;HD.S.fog.far=vo?140:260;HD.S.environmentIntensity=vo?.35:.5}}
+  {const ar=GM.D.volta?'volta':GM.D.arena||'stade',vo=ar==='volta';if(vo&&!HD.volta)HD.volta=hdVolta();const A=ar!=='stade'&&!vo?hdArena(ar):null;const key=ar+(A?'+':'');
+    if(HD.vo!==key){HD.vo=key;if(HD.stade)HD.stade.visible=ar==='stade';if(HD.fx)HD.fx.visible=ar==='stade';if(HD.volta)HD.volta.visible=vo;for(const k in HD.arenas||{})if(HD.arenas[k])HD.arenas[k].visible=k===ar;
+    const bg=ar==='plage'?0x9ccfee:vo?0x0a1024:ar==='stade5'?0x0b1226:0x05080f;HD.S.background.set(bg);HD.S.fog.color.set(bg);HD.S.fog.near=ar==='plage'?140:vo?45:ar==='stade5'?70:140;HD.S.fog.far=ar==='plage'?520:vo?140:ar==='stade5'?220:260;HD.S.environmentIntensity=ar==='plage'?.85:vo?.35:.5}}
   if(HD.uHome&&GM.o&&GM.o.home&&HD.homeC!==GM.o.home){HD.homeC=GM.o.home;try{HD.uHome.value.set(GM.o.home.c1);HD.uHome2.value.set(GM.o.home.c2)}catch(e){}}
   if(dt>0&&dt<.25){HD.ft+=dt;HD.fn++;if(HD.fn>=45){const a=HD.ft/HD.fn;HD.ft=HD.fn=0;let d=HD.dpr;
     if(a>.0215)d=Math.max(.7,d-(a>.03?.2:.1));else if(a<.0175&&!HD.capped)d=Math.min(HD.dprMax,d+.05);
@@ -3923,7 +3937,7 @@ function arcStart(o){GM=arcNew(o);goFull();cv.style.display='block';ov.style.dis
   else if(o.wx&&o.wx.derby)setTimeout(()=>arcBan('DERBY !','Le stade est en fusion','#ff6a3d'),400);
   if(o.t0)setTimeout(()=>arcBan(`${arcMin()}e minute`,`${GM.teams[0].score}-${GM.teams[1].score} : à toi de jouer`,'#ffd34d'),300)}
 // équipe complète selon le format
-function arcSquad(club,xi,f,fmt,noMe){return fmt==='5'||fmt==='volta'?pickFive(xi,noMe):pickXI(club,xi,noMe)}
+function arcSquad(club,xi,f,fmt,noMe){return fmt==='5'||fmt==='volta'||fmt==='plage'?pickFive(xi,noMe):pickXI(club,xi,noMe)}
 
 // ---- matchs de la carrière, défis, Coupe du Monde
 function arcFromM(M,o){o=o||{};const myClub=clubOf(K),opp=M.plan.oppClub,fmt=fmtPref();
