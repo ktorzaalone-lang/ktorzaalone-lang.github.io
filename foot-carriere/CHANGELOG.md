@@ -1,4 +1,8 @@
 # Changelog
+## v13.8 — 17/12/2026
+- **Premiers vrais personnages** (MakeHuman/MPFB) dans STRIDE LAB : Karim, Lina et 4 clients, chacun avec son visage, sa morphologie, sa coiffure et de **vrais vêtements 3D séparés** (polo, débardeur, sweat à capuche, pull, jeans, pantalons, baskets, chaussures de ville).
+- `3d/retarget.js` : les animations du jeu (Mixamo) sont transférées sur ces nouveaux squelettes (alignement de la pose de repos).
+- Crédits des ressources (CREDITS.md).
 ## v13.7 — 17/12/2026
 - **Carrière et vie fusionnées** : le bouton « Ma vie » du menu disparaît ; « Continuer ma carrière » ouvre directement ton joueur dans sa ville.
 - Horloge en temps réel (1 s = 2 min de jeu, ×10, ×60), jour/nuit progressif, salaire chaque jour.

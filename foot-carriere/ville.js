@@ -2,6 +2,7 @@
 //  Alonek27 Football — « Ma Vie » : monde ouvert (ville, PNJ, maison,
 //  boutiques, potes, petits matchs) + ville en ligne (Supabase Realtime)
 // =====================================================================
+import { makeRetargeter } from './3d/retarget.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
 const NAMES = ['Yanis','Inès','Karim','Léa','Moussa','Sarah','Nathan','Lina','Bilal','Chloé','Rayan','Maya','Enzo','Jade','Samy','Nour','Hugo','Aya','Ilyes','Manon','Adam','Emma','Sofiane','Camille'];
@@ -207,6 +208,26 @@ async function loadModel() {
   const hx = hb ? hb.position.x : 0, hy = hb ? hb.position.y : 0;
   g.animations.forEach(c => { c.tracks.forEach(t => { if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = hx; v[i + 1] = hy } } }); CLIPS[c.name] = c });
   const bb = new T.Box3().setFromObject(SRC, true); SCALE = 1.8 / Math.max(.1, bb.max.y - bb.min.y);
+}
+// ---------------------------------------------------------------- vrais personnages (MPFB / MakeHuman : visages, coiffures, vêtements 3D séparés)
+// chaque perso a son propre fichier (identité fixe : on le retrouve toujours pareil) ; les animations Mixamo du jeu sont retargetées dessus
+const PERSO = {};
+const ALPHA_MAT = /eyebrow|eyelash|short0|hair|ponytail|bob0|afro|braid|long0/i;
+function persoSrc(id) {
+  return PERSO[id] = PERSO[id] || new Promise((ok, ko) => new X.GLTFLoader().load('3d/persos/' + id + '.glb', ok, undefined, ko)).then(g => {
+    g.scene.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false; const M = m.material, a = ALPHA_MAT.test(M.name); M.transparent = false; M.depthWrite = true; M.opacity = 1; M.alphaTest = a ? .5 : 0; M.side = a ? T.DoubleSide : T.FrontSide });
+    const rt = makeRetargeter(X.SU.clone(SRC), g.scene), clips = {};
+    for (const k of ['idle', 'course']) if (CLIPS[k]) clips[k] = rt(CLIPS[k]);
+    return { scene: g.scene, clips };
+  });
+}
+async function makePerso(id) {
+  const s = await persoSrc(id), root = X.SU.clone(s.scene); root.traverse(o => { if (o.isMesh) o.frustumCulled = false });
+  const mixer = new T.AnimationMixer(root), A = { idle: mixer.clipAction(s.clips.idle), course: mixer.clipAction(s.clips.course) };
+  A.idle.play(); A.course.play(); A.course.setEffectiveWeight(0); A.idle.time = Math.random() * 2;
+  const g = new T.Group(); g.add(root);
+  const blob = new T.Mesh(new T.CircleGeometry(.4, 16).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .28, depthWrite: false })); blob.position.y = .02; g.add(blob);
+  return { g, root, mixer, A, v: 0, real: true };
 }
 const shirtCache = {};
 function shirtMat(orig, col, img, bb) {
@@ -900,11 +921,12 @@ const SHOP_WP = [[-7.5, -3.6], [-7.5, -1], [-7.5, 1.6], [7.5, -3.6], [7.5, -1], 
 function shopPath(n, to) { const g = n.P.g.position, rz = -3.8 - SH.z * 0; n.path = [[g.x - SH.x, rz], [to[0], rz], to]; n.tgt = to }
 function spawnShopPeople() {
   for (const n of V.shopNpcs || []) V.shopG.remove(n.P.g); V.shopNpcs = []; const kits = Object.values(V.api.KIT_IMG);
-  const mk = (look, name, role, x, z, ry, tagc) => { const P = makePerson(look); if (name) { const t = label(name, tagc || '#9cc3ff'); t.position.y = 2.3; P.g.add(t) } P.g.position.set(x, 0, z); P.g.rotation.y = ry || 0; V.shopG.add(P.g); const n = { P, name, role, wait: 2 + Math.random() * 5, path: null, cool: 0 }; V.shopNpcs.push(n); return n };
-  mk({ skin: 3, hair: 0, hairC: 0, col: '#111214', shorts: '#111214', shoesCol: '#f2f2f2', h: 1.02 }, '🧑‍💼 Karim · vendeur', 'caissier', 6.2, 2.25, 0);
-  mk({ skin: 1, hair: 0, hairC: 2, col: '#111214', shorts: '#111214', shoesCol: '#ff6a1a', h: .94 }, '👟 Lina · conseillère', 'conseil', 0, -1.8, 0);
-  for (let k = 0; k < 4; k++) { const w = SHOP_WP[(k * 4 + 1) % SHOP_WP.length], n = mk(randLook(kits), null, 'client', w[0], w[1], Math.random() * 6); n.wait = 1 + k * 2 }
-  const payer = mk(randLook(kits), null, 'client_caisse', 6.2, 4.2, Math.PI); payer.stay = 22;
+  const mk = (look, name, role, x, z, ry, tagc) => { const P = look.P || makePerson(look); if (name) { const t = label(name, tagc || '#9cc3ff'); t.position.y = 2.3; P.g.add(t) } P.g.position.set(x, 0, z); P.g.rotation.y = ry || 0; V.shopG.add(P.g); const n = { P, name, role, wait: 2 + Math.random() * 5, path: null, cool: 0 }; V.shopNpcs.push(n); return n };
+  const R = V.shopReal || {}, L = (id, fb) => R[id] ? { P: R[id] } : fb;
+  mk(L('karim', { skin: 3, hair: 0, hairC: 0, col: '#111214', shorts: '#111214', shoesCol: '#f2f2f2', h: 1.02 }), '🧑‍💼 Karim · vendeur', 'caissier', 6.2, 2.25, 0);
+  mk(L('lina', { skin: 1, hair: 0, hairC: 2, col: '#111214', shorts: '#111214', shoesCol: '#ff6a1a', h: .94 }), '👟 Lina · conseillère', 'conseil', 0, -1.8, 0);
+  ['client_moussa', 'client_mei', 'client_theo'].forEach((id, k) => { const w = SHOP_WP[(k * 4 + 1) % SHOP_WP.length], n = mk(L(id, randLook(kits)), null, 'client', w[0], w[1], Math.random() * 6); n.wait = 1 + k * 2 });
+  const payer = mk(L('client_bernard', randLook(kits)), null, 'client_caisse', 6.2, 4.2, Math.PI); payer.stay = 22;
 }
 function shopPeopleTick(dt) {
   const me = V.me.g.position, mx = me.x - SH.x, mz = me.z - SH.z;
@@ -928,7 +950,9 @@ async function enterShoeShop(s) {
   { const t = V.save.cal.t; if (t < 600 || t >= 1200) return toastV(`🌙 STRIDE LAB est fermé (ouvert de 10h à 20h, il est ${hm(t)}). ⏭️ Avance le temps depuis l'agenda 📱`) }
   closePanel(); toastV('👟 Ouverture de STRIDE LAB…');
   try { await loadBoutiques() } catch (e) { return shop('chaussures') }
-  buildShoeShop(); spawnShopPeople(); V.cart = []; V.shopOut = { x: s.x, z: s.z + 1.2 };
+  buildShoeShop();
+  if (!V.shopReal) { V.shopReal = {}; await Promise.all(['karim', 'lina', 'client_moussa', 'client_mei', 'client_theo', 'client_bernard'].map(id => makePerso(id).then(P => V.shopReal[id] = P).catch(e => console.warn('perso', id, e)))) }
+  spawnShopPeople(); V.cart = []; V.shopOut = { x: s.x, z: s.z + 1.2 };
   V.room = { id: 'shoes', o: SH, b: [-8.3, 8.3, -5.15, 5.75], cam: [-8.8, 8.8, -5.85, 5.95], cy: 3.3, spots: V.shopSpots, solids: V.shopSolids, name: '👟 STRIDE LAB' };
   V.inside = true; V.me.g.position.set(SH.x, 0, SH.z + 3.9); V.me.g.rotation.y = Math.PI; V.yaw = Math.PI; V.cam.position.set(SH.x, 2.4, SH.z + 5.9); V.r.toneMappingExposure = .72;
   setTimeout(() => toastV('Karim : « Bienvenue chez STRIDE LAB ! Fais le tour des rayons, je t\'encaisse à la caisse 👋 »'), 400);

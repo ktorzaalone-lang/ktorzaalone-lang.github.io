@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#222}</style>
+<script type="importmap">{"imports":{"three":"../3d/lib/three.module.min.js"}}</script></head><body>
+<script type="module">
+import * as T from 'three';import {GLTFLoader} from '../3d/lib/loaders/GLTFLoader.js';import * as SU from '../3d/lib/utils/SkeletonUtils.js';import {makeRetargeter} from '../3d/retarget.js';
+const q=new URLSearchParams(location.search),names=(q.get('p')||'karim').split(','),clip=q.get('c')||'idle',mode=q.get('m')||'direct',t0=+(q.get('t')||0.5),cam=q.get('cam')||'full';
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(innerWidth,innerHeight);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;document.body.appendChild(r.domElement);
+const S=new T.Scene();S.background=new T.Color(0x8a9099);S.add(new T.HemisphereLight(0xffffff,0x555555,1.4));const d=new T.DirectionalLight(0xffffff,2.2);d.position.set(2,4,3);S.add(d);
+const C=new T.PerspectiveCamera(30,innerWidth/innerHeight,.05,50);
+const L=new GLTFLoader();const ld=u=>new Promise((a,b)=>L.load(u,a,undefined,b));
+const ref=await ld('../3d/joueur_reel.glb');window.REF0=SU.clone(ref.scene);const clips={};ref.animations.forEach(c=>clips[c.name]=c);
+const all=[ref.scene,...(await Promise.all(names.map(n=>ld('../3d/persos/'+n+'.glb')))).map(g=>g.scene)];
+all.forEach((s,i)=>{let o=s;if(i===0){const bb=new T.Box3().setFromObject(s);o.scale.setScalar(1.8/(bb.max.y-bb.min.y))}
+  o.position.x=(i-(all.length-1)/2)*0.9;S.add(o);o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;if(i>0){const M=m.material;M.transparent=false;M.depthWrite=true;M.opacity=1;M.alphaTest=/eyebrow|eyelash|short0|hair|ponytail|bob|afro|braid|long0/i.test(M.name)?.5:0;M.side=/eyebrow|eyelash|short0|hair|ponytail|bob|afro|braid|long0/i.test(M.name)?T.DoubleSide:T.FrontSide}}});
+  const mx=new T.AnimationMixer(o);let c=clips[clip];
+  if(i>0&&c){const rt=makeRetargeter(SU.clone(window.REF0),o);c=rt(c)}
+  if(c){const a=mx.clipAction(c);a.play();mx.setTime(t0)}});
+const fx=cam==='face'?(1-(all.length-1)/2)*0.9:0,h=cam==='face'?1.62:0.95,dist=cam==='face'?1.1:4.2;C.position.set(fx,h,dist);C.lookAt(fx,h,0);if(cam==='face'){C.fov=20;C.updateProjectionMatrix()}
+all.forEach(s=>{s.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(s,true);console.log('BB',JSON.stringify(bb.min),JSON.stringify(bb.max))});{const A=all[0],B=all[1];const bn=r=>{const m={};r.traverse(o=>{if(o.isBone)m[o.name.replace(/^mixamorig:?/,'')]=o});return m};const a=bn(A),b=bn(B);const out=[];const v1=new T.Vector3(),v2=new T.Vector3(),w1=new T.Vector3(),w2=new T.Vector3();
+ for(const [n,c] of [['Hips','Spine'],['Spine','Spine1'],['Spine1','Spine2'],['Spine2','Neck'],['Neck','Head'],['LeftUpLeg','LeftLeg'],['LeftLeg','LeftFoot'],['LeftFoot','LeftToeBase'],['LeftArm','LeftForeArm'],['LeftForeArm','LeftHand']]){const f=k=>Object.keys(a).find(x=>x.endsWith(k)),g=k=>Object.keys(b).find(x=>x.endsWith(k));
+  if(!a[f(n)]||!b[g(n)]){out.push(n+':?');continue}a[f(n)].getWorldPosition(v1);a[f(c)].getWorldPosition(v2);b[g(n)].getWorldPosition(w1);b[g(c)].getWorldPosition(w2);const d1=v2.sub(v1).normalize(),d2=w2.sub(w1).normalize();out.push(n+':'+(Math.acos(Math.min(1,d1.dot(d2)))*57.3).toFixed(0))}
+ console.log('ANG '+out.join(' '));console.log('NAMES '+Object.keys(b).join(','))}
+r.render(S,C);window.done=1;
+</script></body></html>
