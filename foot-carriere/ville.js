@@ -63,7 +63,7 @@ function hud() {
 // ---------------------------------------------------------------- sauvegarde
 function load() {
   let s = null; try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') } catch (e) {}
-  s = Object.assign({ av: { skin: 2, hair: 0, hairC: 0, shoes: 0, kit: null, col: '#1d4ed8' }, houses: ['studio'], home: 'studio', items: [], friends: [], day: true, city: 'lyon', cal: { d: 1, slot: 0 }, money: 250000, unlimited: true, pop: 50, rel: null, forme: 80, cars: [], car: null }, s || {});
+  s = Object.assign({ av: { skin: 2, hair: 0, hairC: 0, shoes: 0, kit: null, col: '#1d4ed8' }, houses: ['studio'], home: 'studio', items: [], friends: [], day: true, city: 'lyon', cal: { d: 1, slot: 0 }, money: 250000, unlimited: true, pop: 50, rel: null, forme: 80, cars: [], car: null, created: false, name: '' }, s || {});
   return s;
 }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(V.save)) } catch (e) {} }
@@ -393,9 +393,37 @@ function panel(html, onclick) {
 function closePanel() { if (V.panelEl) { V.panelEl.remove(); V.panelEl = null } V.paused = false }
 
 // ---------------------------------------------------------------- avatar
-function myLook() { const a = V.save.av; return { skin: a.skin, hair: a.hair, hairC: a.hairC, kit: a.kit, col: a.col, shoesCol: SHOES[a.shoes % SHOES.length][1], shorts: '#1c1f27' } }
-function rebuildMe() { const old = V.me; const P = makePerson(myLook()); if (old) { P.g.position.copy(old.g.position); P.g.rotation.y = old.g.rotation.y; V.S.remove(old.g) } V.S.add(P.g); V.me = P }
-function relooking() {
+function myLook() { const a = V.save.av; return { skin: a.skin, hair: a.hair, hairC: a.hairC, kit: a.kit, col: a.col, shoesCol: SHOES[a.shoes % SHOES.length][1], shorts: a.shorts || '#1c1f27', h: a.h || 1 } }
+function rebuildMe() { const old = V.me; const P = makePerson(myLook()); if (V.save.name) { const t = label('⭐ ' + V.save.name, '#ffd34d'); t.position.y = 2.35; P.g.add(t) } if (old) { P.g.position.copy(old.g.position); P.g.rotation.y = old.g.rotation.y; V.S.remove(old.g) } V.S.add(P.g); V.me = P }
+const TENUES = ['#1d4ed8', '#e11d48', '#111827', '#f5f5f5', '#16a34a', '#f59e0b', '#7c3aed', '#0ea5e9'], SHORTS = ['#1c1f27', '#f5f5f5', '#1e3a8a', '#7f1d1d', '#3f3f46'];
+function creator(first) {
+  const a = V.save.av, c = V.api.career && V.api.career();
+  if (first && c && c.kit && !V.save.items.includes('kit:' + c.kit)) { V.save.items.push('kit:' + c.kit); a.kit = c.kit; save(); rebuildMe() }
+  if (!V.save.name) V.save.name = (c && c.me) || V.api.pseudo() || '';
+  const sw = (k, list, cur) => list.map((col, i) => `<button class="sw" data-v="${k}:${i}" style="background:${col};${cur === i ? 'outline:3px solid #ffd34d' : ''}"></button>`).join('');
+  panel(`<h2>${first ? '⭐ Crée ton joueur' : '🪞 Ton look'}</h2><p>${first ? 'Choisis la tête, le style et les habits de ton bonhomme. Tu pourras tout changer plus tard (bouton 🪞 ou le dressing chez toi).' : 'Change ton style quand tu veux.'}</p>
+    <b>Ton nom</b><div class="row"><input class="vname" value="${(V.save.name || '').replace(/"/g, '')}" maxlength="20" placeholder="Ton nom de joueur" style="flex:1;padding:10px;border-radius:12px;border:1px solid #fff3;background:#16213a;color:#fff;font:inherit"></div>
+    <b>Visage · couleur de peau</b><div class="row">${sw('skin', SKINS.map(c => `rgb(${c.map(v => v * 255 | 0)})`), a.skin)}</div>
+    <b>Coiffure</b><div class="row">${['💇 Cheveux courts', '🧑‍🦲 Crâne rasé'].map((n, i) => `<button class="btn ${a.hair === i ? 'on' : ''}" data-v="hair:${i}">${n}</button>`).join('')}</div>
+    <b>Couleur des cheveux</b><div class="row">${sw('hairC', HAIRC.map(c => `rgb(${c.map(v => v * 255 | 0)})`), a.hairC)}</div>
+    <b>Taille</b><div class="row">${[['Petit', .94], ['Moyen', 1], ['Grand', 1.06]].map(([n, h]) => `<button class="btn ${(a.h || 1) === h ? 'on' : ''}" data-v="h:${h}">${n}</button>`).join('')}</div>
+    <b>Haut</b><div class="row">${sw('col', TENUES, TENUES.indexOf(a.col))}${(V.save.items.filter(x => x.startsWith('kit:')).map(x => x.slice(4))).map(f => `<button class="btn ${a.kit === f ? 'on' : ''}" data-v="kit:${f}" style="padding:2px"><img src="3d/kits/${f}" style="width:38px;height:38px;border-radius:8px;display:block"></button>`).join('')}</div>
+    <b>Short</b><div class="row">${sw('shorts', SHORTS, SHORTS.indexOf(a.shorts || '#1c1f27'))}</div>
+    <b>Chaussures</b><div class="row">${SHOES.map((s, i) => V.save.items.includes('shoe:' + i) || i < 3 ? `<button class="btn ${a.shoes === i ? 'on' : ''}" data-v="shoes:${i}" style="border-color:${s[1]}">${s[0]}</button>` : '').join('')}</div>
+    <p style="font-size:13px">Plus de maillots et de chaussures dans les boutiques de la ville 🛍️</p>
+    <button class="big" data-v="ok">${first ? '🚀 Commencer ma vie' : 'C\'est bon'}</button>`,
+    (v, b) => {
+      V.creating = !(v === 'ok'); const nm = V.root.querySelector('.vname'); if (nm) V.save.name = nm.value.trim().slice(0, 20);
+      if (v === 'ok') { V.save.created = true; save(); rebuildMe(); closePanel(); net.sendLook(); if (first) { hud(); toastV('Bienvenue ' + (V.save.name || '') + ' ! Ta vie commence 🏙️'); setTimeout(() => toastV('📅 Regarde ton agenda dans le 📱 · va au stade avec le 🧭 GPS'), 2600) } return }
+      const [k, val] = v.split(':');
+      if (k === 'col') { a.col = TENUES[+val]; a.kit = null } else if (k === 'shorts') a.shorts = SHORTS[+val]; else if (k === 'kit') a.kit = val; else if (k === 'h') a.h = +val; else a[k] = +val;
+      save(); rebuildMe(); creator(first);
+    });
+  creatorLayout();
+}
+function relooking() { return creator(false) }
+function creatorLayout() { if (!V.panelEl) return; V.creating = true; V.panelEl.style.justifyContent = 'flex-start'; V.panelEl.style.background = 'linear-gradient(90deg,rgba(3,6,14,.85) 0,rgba(3,6,14,.5) 48%,transparent 60%)'; const c = V.panelEl.querySelector('.card'); c.style.maxWidth = '440px'; V.yaw = Math.PI; V.me.g.rotation.y = 0 }
+function relookingOld() {
   const a = V.save.av, kits = Object.entries(V.api.KIT_IMG);
   const html = `<h2>🪞 Relooking</h2><p>Change ton joueur : peau, cheveux, maillot, crampons. Tout est gratuit (budget illimité).</p>
   <b>Couleur de peau</b><div class="row">${SKINS.map((c, i) => `<button class="sw" data-v="skin:${i}" style="background:rgb(${c.map(v => v * 255 | 0)});${a.skin === i ? 'outline:3px solid #ffd34d' : ''}"></button>`).join('')}</div>
@@ -853,6 +881,7 @@ function collide(p) {
 function frame(now) {
   if (!V.on) return; requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now;
+  if (V.paused && V.me) animate(V.me, 0, dt);
   if (!V.paused && V.fly) flight(dt);
   if (!V.paused && V.driving) { drive(dt); animate(V.me, 0, dt) }
   if (!V.paused && !V.driving && !V.fly) {
@@ -882,7 +911,7 @@ function frame(now) {
   // caméra 3e personne
   if (V.driving) { const c = V.car; const ty = c.yaw + Math.PI / 2; let d = ty - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 3) }
   if (V.fly) { const F = V.fly; let d = (F.yaw + Math.PI / 2) - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 2.5) }
-  const p = V.me.g.position, dist = V.fly ? 24 : V.driving ? 10 : V.inside ? 3.4 : 7.5, h = V.fly ? 7 : V.driving ? 4.2 : V.inside ? 2.1 : 3.6; V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dist, p.y + h, p.z - Math.cos(V.yaw) * dist), .15); V.cam.lookAt(p.x, p.y + 1.4, p.z);
+  const p = V.me.g.position, dist = V.creating && V.panelEl ? 3.6 : V.fly ? 24 : V.driving ? 10 : V.inside ? 3.4 : 7.5, h = V.creating && V.panelEl ? 1.7 : V.fly ? 7 : V.driving ? 4.2 : V.inside ? 2.1 : 3.6; V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dist, p.y + h, p.z - Math.cos(V.yaw) * dist), .15); if (V.creating && V.panelEl) { const rx = Math.cos(V.yaw) * 1.1, rz = -Math.sin(V.yaw) * 1.1; V.cam.lookAt(p.x + rx, p.y + 1.25, p.z + rz) } else V.cam.lookAt(p.x, p.y + 1.4, p.z);
   if (V.inside) { V.cam.position.x = Math.max(IN.x - 9.6, Math.min(IN.x + 9.6, V.cam.position.x)); V.cam.position.z = Math.max(IN.z - 6.6, Math.min(IN.z + 6.7, V.cam.position.z)); V.cam.position.y = Math.min(3.1, V.cam.position.y); V.cam.lookAt(p.x, 1.3, p.z) }
   V.sun.position.set(p.x + 30, 60, p.z + 20); V.sun.target.position.set(p.x, 0, p.z);
   V.r.render(V.S, V.cam);
@@ -944,7 +973,8 @@ export async function open(api) {
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);
   spawnNPCs(); spawnGuests(); bindControls(); V.yaw = Math.PI;
   V.root.querySelector('.vload').remove(); V.on = true; V.last = 0; requestAnimationFrame(frame);
-  if (api.result) setTimeout(() => { if (/carrière/.test(api.result)) { const h = V.homes[V.save.home]; if (h) V.me.g.position.set(h[0], 0, h[1]); V.save.cal.slot = 2; save(); hud(); toastV('De retour à la maison après le match 🏠') } else press(api.result) }, 600);
+  if (api.create || !V.save.created) setTimeout(() => creator(true), 400);
+  else if (api.result) setTimeout(() => { if (/carrière/.test(api.result)) { const h = V.homes[V.save.home]; if (h) V.me.g.position.set(h[0], 0, h[1]); V.save.cal.slot = 2; save(); hud(); toastV('De retour à la maison après le match 🏠') } else press(api.result) }, 600);
   hud(); toastV('Bienvenue à ' + cityOf().n + ' 🏙️ Bouge avec le joystick, parle aux gens, entre partout !');
   net.start();
 }

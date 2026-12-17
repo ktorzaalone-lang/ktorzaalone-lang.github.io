@@ -302,7 +302,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='13.4';
+const APP_VER='13.5';
 
 // =====================================================================  données
 function parse(src){
@@ -1010,7 +1010,7 @@ function act(a,v){
   case'createGo':{const n=(S.name||'').trim();if(!n){toast('Écris ton nom d\'abord');return}go('league',{mode:'J',me:newMe(n.slice(0,20),S.pos||'A'),name:n,pos:S.pos});break}
   case'newM':go('league',{mode:'M'});break;
   case'league':S.league=+v;S.s='club';render();break;
-  case'club':KC=null;K=newCareer(S.mode,S.league,+v,S.me||null,(Date.now()^R.below(1e9))>>>0);K.lvl=S.lvl!=null?S.lvl:lvlPref();K.conf=60;save();go('hub');break;
+  case'club':KC=null;K=newCareer(S.mode,S.league,+v,S.me||null,(Date.now()^R.below(1e9))>>>0);K.lvl=S.lvl!=null?S.lvl:lvlPref();K.conf=60;save();if(window.__HD3)villeOpen(null,{create:true});else go('hub');break;
   case'play':{const cl=!!clMyTie(K);go('pre',{cl});break}
   case'kick':{try{const d=document.documentElement;if(d.requestFullscreen&&W<900)d.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}startMatch(S.cl,v==='sim');break}
   case'ht':S.M.ht=false;whistle(1);render();break;
@@ -4133,10 +4133,10 @@ if(/^https?:/.test(location.protocol))fetch('version.json?t='+Date.now(),{cache:
 {const q=new URLSearchParams(location.search).get('duel');if(q)openDuel(q)}
 // debug/tests
 // ---- « Ma vie » : monde ouvert (ville.js, chargé à la demande)
-function villeOpen(result){if(!window.__HD3){toast('Active la HD dans les paramètres pour le monde 3D');return}
-  import('./ville.js?v='+APP_VER).then(m=>m.open({KIT_IMG,pseudo,sb,result,netRoom:(code,host)=>netRoom(code,host,'match'),match:villeMatch,back:()=>go('menu'),career:villeCareer,
+function villeOpen(result,opt){if(!window.__HD3){toast('Active la HD dans les paramètres pour le monde 3D');return}
+  import('./ville.js?v='+APP_VER).then(m=>m.open({KIT_IMG,pseudo,sb,result,create:!!(opt&&opt.create),netRoom:(code,host)=>netRoom(code,host,'match'),match:villeMatch,back:()=>go('menu'),career:villeCareer,
     playCareer:()=>{window.__villeAfter=1;if(K&&K.temp)leaveTemp();if(!K)return go('menu');go('hub');setTimeout(()=>act('play'),30)},goCareer:sc=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');go(sc||'hub')}})).catch(e=>{console.error(e);toast('Le monde ouvert n\'a pas pu se charger')})}
-function villeCareer(){const k=K&&!K.temp?K:KC;if(!k)return null;try{const c=clubOf(k),f=myFixture(k),lg=LEAGUES[k.L];return{club:c.name,str:c.str,next:f?lg.clubs[f[0]].short+' - '+lg.clubs[f[1]].short:null,
+function villeCareer(){const k=K&&!K.temp?K:KC;if(!k)return null;try{const c=clubOf(k),f=myFixture(k),lg=LEAGUES[k.L];return{club:c.name,str:c.str,me:k.me&&k.me.name,kit:KIT_IMG[c.name]||null,col:c.c1,next:f?lg.clubs[f[0]].short+' - '+lg.clubs[f[1]].short:null,
   city:{OL:'lyon',OM:'marseille',PSG:'paris',PFC:'paris',ASM:'monaco',RMA:'madrid',ATM:'madrid',BAR:'barcelone',ARS:'londres',CHE:'londres',TOT:'londres'}[c.short]||null}}catch(e){return null}}
 function villeMatch(fmt,o){const me=clubByShort(S.qme||'OM'),op=clubByShort(S.qop||'PSG'),lv=lvlPref();o=o||{};
   leaveTemp();enterTemp(tempCareer('quick',me,{lvl:lv}));const fA=FORMS[qForm(me)][1],fB=FORMS[oppForm(op)][1];
