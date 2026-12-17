@@ -150,6 +150,8 @@ function animate(P, speed, dt) {
 let ASSETS = null;
 async function loadAssets() {
   if (ASSETS) return; const g = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/ville_assets.glb', ok, undefined, ko)); ASSETS = {};
+  const g2 = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/lieux.glb', ok, undefined, ko));
+  g2.scene.children.forEach(o => { ASSETS[o.name] = o; o.traverse(m => { if (m.isMesh) { m.castShadow = !/piste|tarmac|parvis|pelouse|sol/.test(m.material.name); m.receiveShadow = true; if (/lampe|lumiere|led|ecran|fenetre_jour/.test(m.material.name)) m.material.toneMapped = false } }) });
   g.scene.children.forEach(o => { ASSETS[o.name] = o; o.updateMatrixWorld(true); o.traverse(m => { if (m.isMesh && /lampe|feu_|phare/.test(m.material.name)) m.material.toneMapped = false }) });
 }
 function place(name, x, z, ry, s, col) { (V.inst[name] = V.inst[name] || []).push([x, z, ry || 0, s || 1, col]) }
@@ -167,6 +169,14 @@ function finalize(W) {
     });
   }
 }
+function model(name, x, z, ry, s, W) { const t = ASSETS[name]; if (!t) return new T.Group(); const o = t.clone(true); o.position.set(x, 0, z); o.rotation.y = ry || 0; o.scale.setScalar(s || 1); W.add(o); return o }
+const crowdCache = {};
+function crowdTex(C) {
+  if (crowdCache[C.id]) return crowdCache[C.id];
+  const seat = { marseille: '#2aa7e0', paris: '#1b2f6e', madrid: '#f2f2f2', barcelone: '#9e1b4f', londres: '#d2242a', lyon: '#c8102e', monaco: '#e2001a' }[C.id] || '#888';
+  const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#1b1d22'; g.fillRect(0, 0, w, h); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const r = Math.random(); g.fillStyle = r < .55 ? seat : r < .7 ? '#ffffff' : r < .8 ? '#222' : `hsl(${Math.random() * 360},40%,40%)`; g.fillRect(x * 8 + 1, y * 8 + 3, 6, 5); g.fillStyle = ['#f1c7a8', '#c68a62', '#6e452b', '#3f2618'][(Math.random() * 4) | 0]; g.beginPath(); g.arc(x * 8 + 4, y * 8 + 2, 1.8, 0, 7); g.fill() } }, [14, 3]);
+  return (crowdCache[C.id] = t);
+}
 function solidRaw(x, z, w, d) { V.solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }) }
 // ---------------------------------------------------------------- la ville
 const BLOCK = 44, ROAD = 12, N = 5, SPAN = N * BLOCK + (N + 1) * ROAD, HALF = SPAN / 2;
@@ -178,6 +188,7 @@ function buildCity(S) {
   const asph = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#2e3034'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = 30 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5) }
     g.strokeStyle = 'rgba(15,15,17,.6)'; g.lineWidth = 1.4; for (let i = 0; i < 14; i++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - .5) * 40; y += (Math.random() - .5) * 40; g.lineTo(x, y) } g.stroke() }
     for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(20,20,22,.35)'; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 30, 10 + Math.random() * 20, Math.random() * 3, 0, 7); g.fill() } }, [(SPAN + 400) / 14, (SPAN + 400) / 14]);
+  const terre = new T.Mesh(new T.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x5f8a45, roughness: 1 })); terre.position.y = -.06; W.add(terre);
   const ground = new T.Mesh(new T.PlaneGeometry(SPAN + 400, SPAN + 400).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: asph, roughness: .92 })); ground.receiveShadow = true; W.add(ground);
   const tiles = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a7a39c'; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = 150 + Math.random() * 30 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; g.fillRect(x * 32 + 1, y * 32 + 1, 30, 30) } }, [(BLOCK + 3) / 2, (BLOCK + 3) / 2]);
   const walk = new T.MeshStandardMaterial({ map: tiles, roughness: .9 }), curb = new T.MeshStandardMaterial({ color: 0xc9c6c0, roughness: .8 });
@@ -208,7 +219,7 @@ function buildCity(S) {
   const lot = (i, j) => { const [x, z] = lotCenter(i, j); const cb = new T.Mesh(new T.BoxGeometry(BLOCK + 3.4, .16, BLOCK + 3.4), curb); cb.position.set(x, .08, z); W.add(cb); const sw = new T.Mesh(new T.BoxGeometry(BLOCK + 3, .2, BLOCK + 3), walk); sw.position.set(x, .1, z); sw.receiveShadow = true; W.add(sw); return [x, z] };
   // occupation des îlots
   const plan = {};
-  plan['2,2'] = 'stade'; plan['1,2'] = 'concession'; plan['4,0'] = 'gare'; plan['0,0'] = 'aeroport'; plan['2,1'] = 'centre'; plan['1,0'] = 'apple'; plan['2,0'] = 'maillots'; plan['3,0'] = 'chaussures'; plan['0,2'] = 'city'; plan['4,2'] = 'immo';
+  plan['2,2'] = 'parc'; plan['1,2'] = 'concession'; plan['4,0'] = 'gare'; plan['3,1'] = 'boulangerie'; plan['1,1'] = 'fastfood'; plan['3,3'] = 'pizzeria'; plan['1,3'] = 'supermarche'; plan['2,1'] = 'centre'; plan['1,0'] = 'apple'; plan['2,0'] = 'maillots'; plan['3,0'] = 'chaussures'; plan['0,2'] = 'city'; plan['4,2'] = 'immo';
   plan['0,4'] = 'h_studio'; plan['1,4'] = 'h_maison'; plan['3,4'] = 'h_villa'; plan['4,4'] = 'h_penthouse'; plan['2,4'] = 'parc';
   let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
@@ -226,22 +237,18 @@ function buildCity(S) {
       const grass = new T.Mesh(new T.PlaneGeometry(BLOCK, BLOCK).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x3f7f3a, roughness: 1 })); grass.position.set(x, .19, z); grass.receiveShadow = true; W.add(grass);
       for (let k = 0; k < 8; k++) tree(x + (rnd() - .5) * (BLOCK - 6), z + (kind === 'parc' ? (rnd() - .5) * (BLOCK - 6) : (rnd() < .5 ? -1 : 1) * (BLOCK / 2 - 3)));
     }
-    if (kind === 'gare' || kind === 'aeroport') {
-      const air = kind === 'aeroport'; const b = new T.Mesh(new T.BoxGeometry(32, air ? 10 : 12, 16), new T.MeshStandardMaterial({ color: air ? 0xdfe6ee : 0xc9b79c, roughness: .6, metalness: air ? .3 : 0 })); b.position.set(x, air ? 5 : 6, z - 6); b.castShadow = b.receiveShadow = true; W.add(b); solid(x, z - 6, 32, 16);
-      if (!air) { const clock = new T.Mesh(new T.CylinderGeometry(1.6, 1.6, .3, 24).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff })); clock.position.set(x, 13.5, z + 2.2); W.add(clock); const tower = new T.Mesh(new T.BoxGeometry(5, 18, 5), new T.MeshStandardMaterial({ color: 0xb8a385 })); tower.position.set(x, 9, z); W.add(tower) }
-      else { const tw = new T.Mesh(new T.CylinderGeometry(1.2, 1.6, 22, 10), new T.MeshStandardMaterial({ color: 0xcfd8e3 })); tw.position.set(x - 13, 11, z - 10); W.add(tw); const cab = new T.Mesh(new T.CylinderGeometry(3, 2.4, 3, 10), new T.MeshStandardMaterial({ color: 0x5aa8d6, metalness: .4, roughness: .1 })); cab.position.set(x - 13, 23, z - 10); W.add(cab);
-        const plane = new T.Group(); const fus = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 16, 12).rotateZ(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff })); plane.add(fus); const wing = new T.Mesh(new T.BoxGeometry(3, .25, 18), new T.MeshStandardMaterial({ color: 0xe8e8e8 })); plane.add(wing); const tail = new T.Mesh(new T.BoxGeometry(2, 3.5, .3), new T.MeshStandardMaterial({ color: 0xff6a3d })); tail.position.set(-7, 2, 0); plane.add(tail); plane.position.set(x + 8, 1.6, z + 12); W.add(plane) }
-      const s = sign(air ? '✈ AÉROPORT' : '🚆 GARE', air ? '#0b4a7a' : '#7a1b1b', '#fff', 12); s.position.set(x, air ? 11.5 : 13, z + 2.05); W.add(s);
-      V.spots.push({ x, z: z + 4.5, r: 5, kind: 'travel', mode: air ? 'avion' : 'train', name: air ? 'Aéroport' : 'Gare' });
+    if (kind === 'gare') {
+      const g = model('gare', x + 6, z - 6, 0, 1, W); solidRaw(x + 6, z - 6 - 4, 64, 20);
+      const s = sign('🚆 GARE ' + cityOf().n.toUpperCase(), '#7a1b1b', '#fff', 16); s.position.set(x + 6, 20.5, z + 2.3); W.add(s);
+      V.spots.push({ x: x + 6, z: z + 5, r: 6, kind: 'travel', mode: 'train', name: 'Gare' });
       continue;
     }
-    if (kind === 'concession') {
-      const b = new T.Mesh(new T.BoxGeometry(30, 7, 14), new T.MeshStandardMaterial({ color: 0x1a1d24, metalness: .5, roughness: .3 })); b.position.set(x, 3.5, z - 12); b.castShadow = true; W.add(b); solidRaw(x, z - 12, 30, 14);
-      const g2 = new T.Mesh(new T.PlaneGeometry(28, 5), new T.MeshStandardMaterial({ color: 0x9fd3ff, roughness: .05, metalness: .6, transparent: true, opacity: .75 })); g2.position.set(x, 2.8, z - 4.98); W.add(g2);
-      const s = sign('ALONEK MOTORS', '#111', '#ffd34d', 14); s.position.set(x, 6.2, z - 4.95); W.add(s);
-      const floor = new T.Mesh(new T.PlaneGeometry(BLOCK - 4, 18).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x55585e, roughness: .4, metalness: .3 })); floor.position.set(x, .215, z + 8); W.add(floor);
-      CARS_SHOP.forEach((c, k) => { place(c.m, x - 16 + k * 8, z + 8, Math.PI / 2, 1, c.col) });
-      V.spots.push({ x, z: z + 1, r: 6, kind: 'cars', name: 'Alonek Motors' });
+    if (kind === 'boulangerie' || kind === 'fastfood' || kind === 'pizzeria' || kind === 'supermarche') {
+      const L = { boulangerie: ['BOULANGERIE', '#12264a', '#f3e3c3'], fastfood: ['BURGER HOUSE', '#c4161c', '#ffd21f'], pizzeria: ['PIZZERIA NAPOLI', '#0d5c2e', '#fff'], supermarche: ['SUPERMARCHÉ', '#0f6b38', '#fff'] }[kind];
+      model(kind, x, z - 4, 0, 1, W); solidRaw(x, z - 3, kind === 'supermarche' ? 36 : 22, kind === 'supermarche' ? 22 : 14);
+      const s = sign(L[0], L[1], L[2], 12); s.position.set(x, kind === 'supermarche' ? 9 : kind === 'fastfood' ? 9.8 : 7.6, z - 4 + (kind === 'supermarche' ? 6.4 : kind === 'fastfood' ? 7.3 : kind === 'pizzeria' ? 5.4 : 3.5)); W.add(s);
+      for (const t of [-1, 1]) tree(x + t * 18, z + 16);
+      V.spots.push({ x, z: z + 9, r: 5.5, kind: 'food', food: kind, name: L[0] });
       continue;
     }
     if (kind === 'centre') {
@@ -252,7 +259,6 @@ function buildCity(S) {
       V.spots.push({ x, z: z - 8, r: 6, kind: 'train', name: 'Centre d\'entraînement' });
       continue;
     }
-    if (kind === 'stade' && cityOf().style !== 'petit') { bigStadium(W, x, z, cityOf()); continue }
     if (kind === 'stade') { // stade 5v5 (modèle Blender) : on le charge réduit
       new X.GLTFLoader().load('3d/stade5.glb', g => { const r = g.scene; r.scale.setScalar(.62); r.position.set(x, .2, z); r.traverse(o => { if (o.isMesh) { o.receiveShadow = true; if (/panneaux/i.test(o.material.name)) o.material.color.set(0xff8a3d) } }); W.add(r) });
       const s = sign('STADE ALONEK27', '#0b1c4a', '#ffd34d', 10); s.position.set(x, 7, z + BLOCK / 2 + .2); W.add(s);
@@ -268,9 +274,8 @@ function buildCity(S) {
     }
     if (kind === 'apple' || kind === 'maillots' || kind === 'chaussures' || kind === 'immo') {
       const look = { apple: ['PHONE STORE', '#f5f5f7', '#111', 0xeef2f6], maillots: ['FOOT SHOP', '#0b1c4a', '#ffd34d', 0x16336e], chaussures: ['SNEAKERS & CRAMPONS', '#111', '#b8ff2e', 0x222428], immo: ['AGENCE IMMO', '#1d8a52', '#fff', 0xe8e1d4] }[kind];
-      const b = new T.Mesh(new T.BoxGeometry(26, 9, 18), new T.MeshStandardMaterial({ color: look[3], roughness: .5, metalness: kind === 'apple' ? .2 : 0 })); b.position.set(x, 4.5, z - 4); b.castShadow = b.receiveShadow = true; W.add(b); solid(x, z - 4, 26, 18);
-      const glass = new T.Mesh(new T.PlaneGeometry(20, 5), new T.MeshStandardMaterial({ color: 0x9fd3ff, roughness: .05, metalness: .5, transparent: true, opacity: .7 })); glass.position.set(x, 2.8, z + 5.02); W.add(glass);
-      const s = sign(look[0], look[1], look[2], 14); s.position.set(x, 7.6, z + 5.05); W.add(s);
+      model('boutique_luxe', x, z - 2, 0, 1, W); solid(x, z - 1, 26, 14);
+      const s = sign(look[0], look[1], look[2], 14); s.position.set(x, 10, z + .82); W.add(s);
       for (const t of [-1, 1]) tree(x + t * 16, z + 14);
       V.spots.push({ x, z: z + 7.5, r: 4.5, kind: 'shop', shop: kind, name: look[0] });
     }
@@ -310,6 +315,22 @@ function buildCity(S) {
   }
   for (let k = 0; k <= N; k++) for (let l = 0; l <= N; l++) { const cx = -HALF + ROAD / 2 + k * (BLOCK + ROAD), cz = -HALF + ROAD / 2 + l * (BLOCK + ROAD); if ((k + l) % 2) continue; place('feu', cx + ROAD / 2 + .4, cz + ROAD / 2 + .4, -Math.PI / 4, 1); place('feu', cx - ROAD / 2 - .4, cz - ROAD / 2 - .4, Math.PI * .75, 1); place('panneau', cx + ROAD / 2 + .5, cz - ROAD / 2 - .5, 0, 1) }
   finalize(W);
+  // grand stade (modèle Blender, style Vélodrome) au nord de la ville
+  { const C = cityOf(), sz = -HALF - 78, st = model('stade_grand', 0, sz, 0, .78, W);
+    st.traverse(o => { if (o.isMesh && o.material.name === 'foule') { o.material = o.material.clone(); o.material.map = crowdTex(C); o.material.color.set(0xffffff) } });
+    const s = sign(C.stade.toUpperCase(), '#0b1c4a', '#fff', 30); s.position.set(0, 31, sz + 58); W.add(s);
+    V.solids.push({ x0: -70, x1: 70, z0: sz - 56, z1: sz + 54 });
+    V.spots.push({ x: 0, z: sz + 62, r: 9, kind: 'club', name: C.stade });
+    const acc = new T.Mesh(new T.PlaneGeometry(ROAD, 20).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: asph, roughness: .9 })); acc.position.set(4, .01, -HALF - 6); W.add(acc) }
+  // aéroport + piste à l'ouest (route d'accès)
+  { const ax = -HALF - 150, az = 4; model('aeroport', ax, az, Math.PI / 2, 1, W); model('piste', ax - 120, az, Math.PI / 2, 1, W);
+    V.solids.push({ x0: ax - 15, x1: ax + 15, z0: az - 46, z1: az + 46 });
+    const a1 = model('avion_ligne', ax - 45, az - 30, Math.PI, 1, W), a2 = model('avion_ligne', ax - 45, az + 25, Math.PI, 1, W);
+    V.jet = { x: ax - 70, z: az + 60 }; const jp = model('jet_prive', V.jet.x, V.jet.z, Math.PI / 2, 1, W); V.jetObj = jp;
+    const s = sign('✈ AÉROPORT ' + cityOf().n.toUpperCase(), '#0b4a7a', '#fff', 22); s.position.set(ax + 24.5, 17, az); s.rotation.y = Math.PI / 2; W.add(s);
+    V.spots.push({ x: ax + 30, z: az, r: 8, kind: 'travel', mode: 'avion', name: 'Aéroport' });
+    V.spots.push({ x: V.jet.x + 8, z: V.jet.z, r: 7, kind: 'pilot', name: 'Ton jet privé' });
+    const road = new T.Mesh(new T.PlaneGeometry(150, ROAD).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: asph, roughness: .9 })); road.position.set(-HALF - 75, .012, az); W.add(road) }
   // mer au sud
   const sea = new T.Mesh(new T.PlaneGeometry(SPAN + 400, 200).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x1f7fae, roughness: .1, metalness: .2 })); sea.position.set(0, .05, HALF + 140); W.add(sea);
   const beach = new T.Mesh(new T.PlaneGeometry(SPAN + 400, 40).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xdcc08a, roughness: 1 })); beach.position.set(0, .03, HALF + 20); W.add(beach);
@@ -419,7 +440,8 @@ function house(id) {
   }
   const fr = V.save.friends, online = net.others();
   panel(`<h2>🏠 ${H.n}${V.save.home === id ? ' · chez toi' : ''}</h2><p>Tu es à l'intérieur. Que veux-tu faire ?</p>
-    <button class="big" data-v="look">🪞 Relooking / dressing</button>
+    ${V.inside ? '' : '<button class="big" data-v="enter">🚪 Entrer dans la maison</button>'}
+    <button class="big sec" data-v="look">🪞 Relooking / dressing</button>
     <button class="big sec" data-v="home">${V.save.home === id ? '✅ C\'est ta maison principale' : '🏠 En faire ma maison principale'}</button>
     <h3 style="margin:14px 0 6px">👥 Inviter des potes</h3>
     <div class="grid">${fr.length ? fr.map((f, i) => `<button class="it ${f.inv ? 'on' : ''}" data-v="inv:${i}">${f.inv ? '✅' : '➕'} ${f.n}</button>`).join('') : '<p>Pas encore de potes : va parler aux gens dans la rue 🤝</p>'}</div>
@@ -431,6 +453,7 @@ function house(id) {
     <button class="big sec" data-v="x">Sortir</button>`,
     v => {
       if (v === 'x') return closePanel();
+      if (v === 'enter') { if (id !== V.save.home) { V.save.home = id; save() } return enterHome() }
       if (v === 'look') return relooking();
       if (v === 'home') { V.save.home = id; save(); return house(id) }
       if (v === 'sleep') { V.save.day = !V.save.day; if (V.save.day) { V.save.cal.slot = 2; V.save.forme = Math.min(100, V.save.forme + 25); nextSlot() } else { V.save.cal.slot = 2 } save(); setDay(); hud(); toastV(V.save.day ? 'Bonjour ☀️ Nouvelle journée' : 'Bonne nuit 🌙'); return house(id) }
@@ -589,7 +612,7 @@ function travel(C, mode) {
   setTimeout(() => {
     V.save.city = C.id; save(); nextSlot(mode === 'avion' ? 2 : 1);
     for (const n of V.npcs || []) V.S.remove(n.P.g); for (const g of V.guests || []) V.S.remove(g.P.g);
-    gpsStop(); if (V.driving) exitCar(); if (V.car) { V.S.remove(V.car.g); V.car = null }
+    gpsStop(); if (V.driving) exitCar(); V.fly = null; V.inside = false; V.me.g.visible = true; if (V.car) { V.S.remove(V.car.g); V.car = null }
     if (V.world) V.S.remove(V.world); V.world = buildCity(V.S); setDay(); spawnNPCs(); spawnGuests();
     const st = V.spots.find(s => s.kind === 'travel' && s.mode === mode) || V.spots[0]; V.me.g.position.set(st.x, 0, st.z + 3); V.yaw = Math.PI;
     net.stop(); net.start(); ov.remove(); V.paused = false; hud(); toastV('Bienvenue à ' + C.n + ' 👋');
@@ -621,6 +644,80 @@ function press(res) {
     if (i >= Q.length) { panel(`<h2>🎤 Fin de la conférence</h2><p>Popularité : <b>${V.save.pop}</b>. Direction la maison 🏠</p><button class="big" data-v="home">Rentrer chez moi</button>`, () => { closePanel(); const h = V.homes[V.save.home]; if (h) V.me.g.position.set(h[0], 0, h[1]); V.yaw = Math.PI; V.save.cal.slot = 2; save(); hud(); toastV('De retour à la maison 🏠') }); return }
     const [q, A] = Q[i]; panel(`<h2>🎤 Conférence de presse</h2><p>${res}</p><p><b>Journaliste :</b> « ${q} »</p>${A.map((a, k) => `<button class="big ${k ? 'sec' : ''}" data-v="${k}">${a[0]}</button>`).join('')}`, v => { V.save.pop = Math.max(0, Math.min(100, V.save.pop + A[+v][1])); save(); i++; ask() });
   }; ask();
+}
+// ---------------------------------------------------------------- intérieur de la maison (on s'y déplace vraiment)
+const IN = { x: 3000, z: 3000 };
+function buildInterior() {
+  if (V.inter) return; const g = model('interieur', IN.x, IN.z, 0, 1, V.S); g.traverse(o => { if (o.isMesh) o.castShadow = false });
+  const l1 = new T.PointLight(0xfff0d8, 30, 18, 1.6); l1.position.set(IN.x - 4, 3, IN.z); V.S.add(l1); const l2 = new T.PointLight(0xfff0d8, 22, 14, 1.6); l2.position.set(IN.x + 6, 3, IN.z - 2); V.S.add(l2);
+  V.inter = g; V.inSpots = [
+    { x: -2, z: 6.1, r: 1.6, kind: 'in', a: 'sortir', name: 'Porte d\'entrée', ic: '🚪 Sortir' },
+    { x: -5, z: -1.3, r: 1.8, kind: 'in', a: 'canape', name: 'Canapé', ic: '🛋️ Canapé' },
+    { x: -5, z: 5.2, r: 1.8, kind: 'in', a: 'tv', name: 'Télé', ic: '📺 Télé' },
+    { x: -6.4, z: -5.1, r: 1.8, kind: 'in', a: 'cuisine', name: 'Cuisine', ic: '🍳 Cuisiner' },
+    { x: 6.5, z: -1.4, r: 1.7, kind: 'in', a: 'lit', name: 'Chambre', ic: '🛏️ Dormir' },
+    { x: 7.7, z: 1.8, r: 1.6, kind: 'in', a: 'miroir', name: 'Dressing', ic: '🪞 Dressing' }];
+  V.inSolids = [{ x0: 1.85, x1: 2.15, z0: -4, z1: 4 }, { x0: -4.2, x1: -1.8, z0: 2.3, z1: 3.4 }, { x0: -6.5, x1: -3.5, z0: -3.1, z1: -1.8 }, { x0: -10, x1: -4, z0: -7, z1: -5.7 }, { x0: 5.3, x1: 7.7, z0: -5.4, z1: -1.9 }];
+}
+function enterHome() {
+  buildInterior(); closePanel(); V.inside = true; V.outPos = V.me.g.position.clone(); V.me.g.position.set(IN.x - 2, 0, IN.z + 5); V.yaw = Math.PI; V.cam.position.set(IN.x - 2, 2, IN.z + 6.5);
+  const fam = V.guests || []; fam.forEach((g, i) => g.P.g.position.set(IN.x - 6.5 + i * 1.2, 0, IN.z - 1.2));
+  toastV('🏠 Tu es chez toi : canapé, télé, cuisine, chambre, dressing');
+}
+function exitHome() { V.inside = false; const h = V.homes[V.save.home]; V.me.g.position.set(h[0], 0, h[1] + 1); V.yaw = Math.PI; spawnGuests() }
+function inAction(a) {
+  const id = V.save.home;
+  if (a === 'sortir') return exitHome();
+  if (a === 'canape') return house(id);
+  if (a === 'miroir') return relooking();
+  if (a === 'lit') { V.save.day = true; V.save.cal.slot = 2; V.save.forme = Math.min(100, V.save.forme + 30); nextSlot(); setDay(); toastV('😴 Bonne nuit… Bonjour ☀️ Forme ' + V.save.forme + '%'); return }
+  if (a === 'cuisine') { V.save.forme = Math.min(100, V.save.forme + 8); save(); nextSlot(); toastV('🍳 Bon repas maison · forme +8 %'); return }
+  if (a === 'tv') { const c = V.api.career && V.api.career(), ev = agenda(V.save.cal.d);
+    panel(`<h2>📺 Télé</h2><p><b>Téléfoot</b> : ${c ? `${c.club} prépare son prochain match (${c.next || 'fin de saison'}).` : 'les meilleurs buts de la semaine.'}<br><b>Ton agenda du jour</b> : ${ev.map(e => e.join(' ')).join(' · ')}<br><b>Popularité</b> : ${V.save.pop}/100</p>
+      <button class="big" data-v="potes">🍿 Inviter les potes à regarder le match</button><button class="big sec" data-v="x">Éteindre</button>`, v => { closePanel(); if (v === 'potes') { V.save.friends.forEach(f => f.inv = true); save(); spawnGuests(); (V.guests || []).forEach((g, i) => g.P.g.position.set(IN.x - 6.5 + i * 1.1, 0, IN.z - 1.2)); toastV(V.save.friends.length ? '🍿 Tes potes arrivent pour le match' : 'Tu n\'as pas encore de potes : va en ville') } }) }
+}
+// ---------------------------------------------------------------- restos : manger reprend de la forme
+const MENUS = { boulangerie: [['🥐 Croissant', 1.4, 4], ['🥖 Sandwich jambon-beurre', 4.9, 8], ['🍰 Éclair au chocolat', 3.2, 3]], fastfood: [['🍔 Burger + frites', 11.9, 9], ['🥤 Menu XL', 14.5, 10], ['🥗 Salade poulet', 9.5, 12]],
+  pizzeria: [['🍕 Margherita', 10, 10], ['🍕 Quatre fromages', 13, 10], ['🍝 Pâtes carbonara', 12, 12]], supermarche: [['🍌 Fruits & légumes', 18, 14], ['🥩 Courses de la semaine', 85, 20], ['🧃 Boissons pour les potes', 25, 6]] };
+function food(kind) {
+  const M = MENUS[kind];
+  panel(`<h2>🍽️ ${{ boulangerie: 'Boulangerie', fastfood: 'Burger House', pizzeria: 'Pizzeria Napoli', supermarche: 'Supermarché' }[kind]}</h2><p>Forme actuelle : <b>${V.save.forme}%</b> · Un footballeur doit bien manger 😉</p>
+    <div class="grid">${M.map(([n, p, f], i) => `<button class="it" data-v="${i}">${n}<br><small>${p.toFixed(2).replace('.', ',')} € · forme +${f}</small></button>`).join('')}</div><button class="big sec" data-v="x">Sortir</button>`,
+    v => { if (v === 'x') return closePanel(); const [n, p, f] = M[+v]; if (!pay(p, 'resto')) return; V.save.forme = Math.min(100, V.save.forme + f); save(); toastV(n + ' 😋 forme +' + f + ' %'); food(kind) });
+}
+// ---------------------------------------------------------------- piloter le jet privé
+function startFlight() {
+  closePanel(); if (V.driving) exitCar(); V.inside = false;
+  const o = V.jetObj; V.fly = { o, x: o.position.x, y: 1.2, z: o.position.z, yaw: Math.PI / 2, pitch: 0, roll: 0, v: 0 };
+  V.me.g.visible = false; V.root.querySelector('.run').textContent = 'GAZ';
+  toastV('✈️ Maintiens GAZ pour décoller · joystick ↑ piquer / ↓ monter · ←→ virer');
+}
+function stopFlight(crash) {
+  const F = V.fly; V.fly = null; V.me.g.visible = true; V.root.querySelector('.run').textContent = 'SPRINT';
+  F.o.position.set(V.jet.x, 0, V.jet.z); F.o.rotation.set(0, Math.PI / 2, 0); V.me.g.position.set(V.jet.x + 8, 0, V.jet.z); V.root.querySelector('.vspeed').textContent = '';
+  if (crash) toastV('💥 Crash ! Le jet est réparé et ramené au hangar');
+}
+function flight(dt) {
+  const F = V.fly, J = V.joy, gas = V.running || V.keys.ShiftLeft;
+  F.v += ((gas ? 85 : 25) - F.v) * dt * (gas ? .25 : .08); if (F.y < 1.3 && !gas) F.v *= Math.pow(.6, dt);
+  const air = F.y > 1.3 || F.v > 42;
+  const pitchIn = -(J.z + ((V.keys.ArrowUp || V.keys.KeyW || V.keys.KeyZ ? 1 : 0) - (V.keys.ArrowDown || V.keys.KeyS ? 1 : 0))), rollIn = -J.x + ((V.keys.ArrowRight || V.keys.KeyD ? 1 : 0) - (V.keys.ArrowLeft || V.keys.KeyA || V.keys.KeyQ ? 1 : 0));
+  if (air) { F.pitch += (pitchIn * .5 - F.pitch) * dt * 1.6; F.roll += (rollIn * .8 - F.roll) * dt * 2 } else { F.pitch = Math.max(0, F.pitch * .9); F.roll *= .8; F.yaw -= rollIn * dt * .6 }
+  F.yaw -= F.roll * dt * .9;
+  const lift = F.v > 42 ? 0 : (42 - F.v) * .25;
+  const vx = Math.cos(F.yaw) * Math.cos(F.pitch) * F.v, vy = Math.sin(F.pitch) * F.v - lift, vz = -Math.sin(F.yaw) * Math.cos(F.pitch) * F.v;
+  F.x += vx * dt; F.z += vz * dt; F.y = Math.max(1.2, F.y + vy * dt);
+  if (F.y <= 1.21 && vy < -14) return stopFlight(true);
+  if (Math.abs(F.x) > 2500 || Math.abs(F.z) > 2500) { F.yaw += Math.PI; toastV('↩️ Demi-tour : limite de la zone') }
+  F.o.position.set(F.x, F.y - 1.2, F.z); F.o.rotation.set(0, 0, 0); F.o.rotation.order = 'YZX'; F.o.rotation.y = F.yaw; F.o.rotation.z = F.pitch; F.o.rotation.x = F.roll;
+  V.me.g.position.set(F.x, F.y - 1.2, F.z);
+  V.root.querySelector('.vspeed').textContent = Math.round(F.v * 3.6) + ' km/h · ' + Math.round(F.y) + ' m';
+}
+function flightMenu() {
+  const F = V.fly; if (!F) return;
+  panel(`<h2>✈️ Jet privé</h2><p>Altitude ${Math.round(F.y)} m · ${Math.round(F.v * 3.6)} km/h</p><div class="grid">${CITIES.filter(c => c.id !== V.save.city).map(c => `<button class="it" data-v="${c.id}">🛬 Voler vers ${c.n}</button>`).join('')}</div>
+    <button class="big" data-v="land">🛬 Atterrir ici (retour au hangar)</button><button class="big sec" data-v="x">Continuer à voler</button>`,
+    v => { closePanel(); if (v === 'x') return; stopFlight(false); if (v !== 'land') travel(CITIES.find(c => c.id === v), 'avion') });
 }
 // ---------------------------------------------------------------- voitures
 function carShop() {
@@ -678,7 +775,7 @@ function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms) } catch (e)
 const nodeXY = (k, l) => [-HALF + ROAD / 2 + k * (BLOCK + ROAD), -HALF + ROAD / 2 + l * (BLOCK + ROAD)];
 function gpsMenu() {
   const D = [['🏟️ Stade', s => s.kind === 'club'], ['🏠 Ma maison', s => s.kind === 'house' && s.house === V.save.home], ['🏃 Entraînement', s => s.kind === 'train'], ['🚆 Gare', s => s.kind === 'travel' && s.mode === 'train'], ['✈️ Aéroport', s => s.kind === 'travel' && s.mode === 'avion'],
-    ['🚗 Concession', s => s.kind === 'cars'], ['📱 Phone Store', s => s.shop === 'apple'], ['👕 Foot Shop', s => s.shop === 'maillots'], ['👟 Chaussures', s => s.shop === 'chaussures'], ['🏀 City stade', s => s.fmt === 'city'], ['🏖️ Plage', s => s.fmt === 'plage']];
+    ['🚗 Concession', s => s.kind === 'cars'], ['🍽️ Restos', s => s.kind === 'food'], ['✈️ Jet privé', s => s.kind === 'pilot'], ['📱 Phone Store', s => s.shop === 'apple'], ['👕 Foot Shop', s => s.shop === 'maillots'], ['👟 Chaussures', s => s.shop === 'chaussures'], ['🏀 City stade', s => s.fmt === 'city'], ['🏖️ Plage', s => s.fmt === 'plage']];
   panel(`<h2>🧭 GPS</h2><p>Choisis ta destination, le tracé s'affiche sur la route.</p><div class="grid">${D.map(([n], i) => `<button class="it" data-v="${i}">${n}</button>`).join('')}</div>${V.gps ? '<button class="big sec" data-v="stop">Arrêter le guidage</button>' : ''}<button class="big sec" data-v="x">Fermer</button>`,
     v => { closePanel(); if (v === 'x') return; if (v === 'stop') return gpsStop(); const sp = V.spots.find(D[+v][1]); if (sp) gpsStart(sp, D[+v][0]) });
 }
@@ -699,7 +796,7 @@ function gpsRoute() {
   V.S.add(grp); G.line = grp; V.root.querySelector('.vgps').style.display = 'block';
 }
 function gpsTick(dt) {
-  const G = V.gps; if (!G) return; const p = V.me.g.position, pts = G.pts;
+  const G = V.gps; if (!G || V.inside) return; const p = V.me.g.position, pts = G.pts;
   const dEnd = Math.hypot(G.sp.x - p.x, G.sp.z - p.z); if (dEnd < 8) { toastV('🏁 Tu es arrivé : ' + G.name); gpsStop(); return }
   // segment le plus proche : si on s'éloigne trop, on recalcule
   let best = 1e9, bi = 0; for (let i = 0; i < pts.length - 1; i++) { const d = segDist(p.x, p.z, pts[i], pts[i + 1]); if (d < best) { best = d; bi = i } }
@@ -722,6 +819,7 @@ function minimap() {
 // ---------------------------------------------------------------- boucle
 function nearest() {
   const p = V.me.g.position; let best = null, bd = 1e9;
+  if (V.inside) { for (const s of V.inSpots) { const d = Math.hypot(IN.x + s.x - p.x, IN.z + s.z - p.z); if (d < s.r && d < bd) { bd = d; best = { t: 'spot', s } } } return best }
   for (const s of V.spots) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < s.r && d < bd) { bd = d; best = { t: 'spot', s } } }
   for (const n of V.npcs) { const d = n.P.g.position.distanceTo(p); if (d < 2.6 && d < bd && !n.cool) { bd = d; best = { t: 'npc', n } } }
   for (const id in net.peers) { const q = net.peers[id]; if (!q.P) continue; const d = q.P.g.position.distanceTo(p); if (d < 3 && d < bd) { bd = d; best = { t: 'peer', id, name: q.name } } }
@@ -729,12 +827,16 @@ function nearest() {
 }
 function onAction() {
   const n = V.near; if (!n) return;
+  if (n.t === 'fly') return flightMenu();
   if (n.t === 'exit') return exitCar();
   if (n.t === 'car') return enterCar();
   if (n.t === 'npc') return talk(n.n);
   if (n.t === 'peer') return panel(`<h2>🌐 ${n.name}</h2><p>Un autre joueur en ligne. Que veux-tu faire ?</p><button class="big" data-v="duel">⚔️ Le défier en match</button><button class="big sec" data-v="inv">🏠 L'inviter chez moi</button><button class="big sec" data-v="x">Rien</button>`,
     v => { closePanel(); if (v === 'duel') net.duel(n.id); if (v === 'inv') { net.invite(n.id); toastV('Invitation envoyée 📨') } });
   const s = n.s;
+  if (s.kind === 'in') return inAction(s.a);
+  if (s.kind === 'food') return food(s.food);
+  if (s.kind === 'pilot') return startFlight();
   if (s.kind === 'shop') return shop(s.shop);
   if (s.kind === 'cars') return carShop();
   if (s.kind === 'travel') return travelSpot(s);
@@ -744,20 +846,24 @@ function onAction() {
   if (s.kind === 'match') return panel(`<h2>⚽ ${s.name}</h2><p>Lancer un match ici${V.save.friends.some(f => f.inv) ? ' avec tes potes invités' : ''} ?</p><button class="big" data-v="go">Jouer</button><button class="big sec" data-v="x">Plus tard</button>`, v => { if (v === 'go') startFriendly(s.fmt); else closePanel() });
 }
 function collide(p) {
+  if (V.inside) { p.x = Math.max(IN.x - 9.5, Math.min(IN.x + 9.5, p.x)); p.z = Math.max(IN.z - 6.5, Math.min(IN.z + 6.6, p.z)); for (const b of V.inSolids) { const x0 = IN.x + b.x0 - .3, x1 = IN.x + b.x1 + .3, z0 = IN.z + b.z0 - .3, z1 = IN.z + b.z1 + .3; if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const dx = Math.min(p.x - x0, x1 - p.x), dz = Math.min(p.z - z0, z1 - p.z); if (dx < dz) p.x = p.x - x0 < x1 - p.x ? x0 : x1; else p.z = p.z - z0 < z1 - p.z ? z0 : z1 } } return }
   for (const b of V.solids) { if (p.x > b.x0 - .4 && p.x < b.x1 + .4 && p.z > b.z0 - .4 && p.z < b.z1 + .4) { const dx = Math.min(p.x - (b.x0 - .4), b.x1 + .4 - p.x), dz = Math.min(p.z - (b.z0 - .4), b.z1 + .4 - p.z); if (dx < dz) p.x = p.x - (b.x0 - .4) < b.x1 + .4 - p.x ? b.x0 - .4 : b.x1 + .4; else p.z = p.z - (b.z0 - .4) < b.z1 + .4 - p.z ? b.z0 - .4 : b.z1 + .4 } }
   p.x = Math.max(-HALF - 30, Math.min(HALF + 30, p.x)); p.z = Math.max(-HALF - 30, Math.min(HALF + 32, p.z));
 }
 function frame(now) {
   if (!V.on) return; requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now;
+  if (!V.paused && V.fly) flight(dt);
   if (!V.paused && V.driving) { drive(dt); animate(V.me, 0, dt) }
-  if (!V.paused && !V.driving) {
+  if (!V.paused && !V.driving && !V.fly) {
     const J = V.joy, kx = (V.keys.ArrowLeft || V.keys.KeyA || V.keys.KeyQ ? 1 : 0) - (V.keys.ArrowRight || V.keys.KeyD ? 1 : 0), kz = (V.keys.ArrowUp || V.keys.KeyW || V.keys.KeyZ ? 1 : 0) - (V.keys.ArrowDown || V.keys.KeyS ? 1 : 0);
     let jx = J.x + kx, jz = J.z + kz; const m = Math.min(1, Math.hypot(jx, jz));
     const run = V.running || V.keys.ShiftLeft, sp = m * (run ? 7.5 : 4.2); V.speed = sp;
     if (m > .05) { const a = Math.atan2(jx, jz) + V.yaw; const vx = Math.sin(a) * sp, vz = Math.cos(a) * sp; const p = V.me.g.position; p.x += vx * dt; p.z += vz * dt; collide(p); const tr = Math.atan2(vx, vz); let d = tr - V.me.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); V.me.g.rotation.y += d * Math.min(1, dt * 10) }
     animate(V.me, sp, dt);
-    // PNJ : marchent sur les trottoirs, s'arrêtent pour discuter
+  }
+  if (!V.paused) {
+    // PNJ : marchent sur les trottoirs (même quand tu conduis), s'arrêtent pour discuter
     for (const n of V.npcs) {
       if (n.cool > 0) n.cool = Math.max(0, n.cool - dt);
       const g = n.P.g, d = g.position.distanceTo(V.me.g.position), stop = d < 2.4;
@@ -768,15 +874,16 @@ function frame(now) {
     for (const g of V.guests || []) { const a = Math.atan2(V.me.g.position.x - g.P.g.position.x, V.me.g.position.z - g.P.g.position.z); g.P.g.rotation.y = a; animate(g.P, 0, dt) }
     net.tick(dt);
   }
-  if (!V.paused) {
-    if (V.driving) net.tick(dt); gpsTick(dt); V.mmT = (V.mmT || 0) + dt; if (V.mmT > .1) { V.mmT = 0; minimap() }
-    V.near = V.driving ? { t: 'exit' } : nearest(); if (!V.driving && !V.near && V.car && Math.hypot(V.car.x - V.me.g.position.x, V.car.z - V.me.g.position.z) < 3.2) V.near = { t: 'car' }; const b = V.actBtn;
-    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' ? '💬 Parler' : V.near.t === 'peer' ? '🌐 ' + V.near.name : ({ cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
-    V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : '📍 ' + cityOf().n;
+  if (!V.paused) { gpsTick(dt); V.mmT = (V.mmT || 0) + dt; if (V.mmT > .1) { V.mmT = 0; minimap() }
+    V.near = V.fly ? { t: 'fly' } : V.driving ? { t: 'exit' } : nearest(); if (!V.driving && !V.near && V.car && Math.hypot(V.car.x - V.me.g.position.x, V.car.z - V.me.g.position.z) < 3.2) V.near = { t: 'car' }; const b = V.actBtn;
+    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' ? '💬 Parler' : V.near.t === 'peer' ? '🌐 ' + V.near.name : ({ in: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
+    V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : V.inside ? '🏠 Chez toi' : V.fly ? '✈️ En vol' : '📍 ' + cityOf().n;
   }
   // caméra 3e personne
   if (V.driving) { const c = V.car; const ty = c.yaw + Math.PI / 2; let d = ty - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 3) }
-  const p = V.me.g.position, dist = V.driving ? 10 : 7.5, h = V.driving ? 4.2 : 3.6; V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dist, p.y + h, p.z - Math.cos(V.yaw) * dist), .15); V.cam.lookAt(p.x, p.y + 1.4, p.z);
+  if (V.fly) { const F = V.fly; let d = (F.yaw + Math.PI / 2) - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 2.5) }
+  const p = V.me.g.position, dist = V.fly ? 24 : V.driving ? 10 : V.inside ? 3.4 : 7.5, h = V.fly ? 7 : V.driving ? 4.2 : V.inside ? 2.1 : 3.6; V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dist, p.y + h, p.z - Math.cos(V.yaw) * dist), .15); V.cam.lookAt(p.x, p.y + 1.4, p.z);
+  if (V.inside) { V.cam.position.x = Math.max(IN.x - 9.6, Math.min(IN.x + 9.6, V.cam.position.x)); V.cam.position.z = Math.max(IN.z - 6.6, Math.min(IN.z + 6.7, V.cam.position.z)); V.cam.position.y = Math.min(3.1, V.cam.position.y); V.cam.lookAt(p.x, 1.3, p.z) }
   V.sun.position.set(p.x + 30, 60, p.z + 20); V.sun.target.position.set(p.x, 0, p.z);
   V.r.render(V.S, V.cam);
 }
@@ -807,7 +914,7 @@ function leave() {
   V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load();
   if (!localStorage.getItem(SAVE_KEY)) { const c = api.career && api.career(); if (c && c.city) V.save.city = c.city; save() }
@@ -825,7 +932,7 @@ export async function open(api) {
   V.root.querySelector('.vgpsb').onclick = () => gpsMenu();
   V.root.querySelector('.vcarb').onclick = () => { if (!V.save.car) { toastV('Pas encore de voiture : va chez Alonek Motors (🧭 GPS → Concession)'); gpsStart(V.spots.find(s => s.kind === 'cars'), 'Concession') } else if (V.driving) exitCar(); else callCar(false) };
   V.mini = V.root.querySelector('.mini');
-  V.root.querySelector('.vhome').onclick = () => { const h = V.homes[V.save.home]; if (h) { V.me.g.position.set(h[0], 0, h[1]); toastV('Retour à la maison 🏠') } };
+  V.root.querySelector('.vhome').onclick = () => { if (V.fly || V.driving) return toastV('Arrête-toi d\'abord'); if (V.inside) return; const h = V.homes[V.save.home]; if (h) { V.me.g.position.set(h[0], 0, h[1]); enterHome() } };
   const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
   V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: !lo, powerPreference: 'high-performance' }); V.r.setPixelRatio(Math.min(devicePixelRatio || 1, lo ? 1.4 : 2)); V.r.setSize(innerWidth, innerHeight, false);
   V.r.outputColorSpace = T.SRGBColorSpace; V.r.toneMapping = T.ACESFilmicToneMapping; V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFShadowMap;
