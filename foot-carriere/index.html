@@ -302,7 +302,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='13.1';
+const APP_VER='13.2';
 
 // =====================================================================  données
 function parse(src){
@@ -863,6 +863,7 @@ league(){return`<div class="wrap">${top('Championnat',S.mode==='J'?'create':'men
 club(){const l=LEAGUES[S.league];const order=l.clubs.map((c,i)=>i).sort((a,b)=>l.clubs[b].str-l.clubs[a].str);
   return`<div class="wrap">${top(esc(l.name),'league')}<div class="stack">${order.map(i=>{const c=l.clubs[i];return`<button data-a="club" data-v="${i}" style="display:flex;align-items:center;text-align:left">${kit(c.c1,c.c2)}<span style="flex:1">${esc(c.name)}</span><span class="tv" style="font-size:24px;color:var(--gold)">${c.str}</span></button>`}).join('')}</div></div>`},
 hub(){
+  if(window.__villeAfter&&!K.temp){window.__villeAfter=0;setTimeout(()=>villeOpen('Fin du match de carrière · Retour à la maison'),60)}
   if(K.eu&&K.eu.ed&&!K.temp)return V.draw();
   const c=clubOf(K),lg=LEAGUES[K.L],f=myFixture(K),row=K.table[K.C],pos=position(K),n=fixtures(K).length,J=K.mode==='J';
   const tie=clMyTie(K);
@@ -2204,6 +2205,7 @@ menu(){const C=KC||K,car=C&&!C.temp?C:null,cc=car?LEAGUES[car.L].clubs[car.C]:nu
     ${car?tile('go','quick','#ff8a4c','ball','Contre le bot','Match rapide',`${lv} · ${fm}`):tile('go','create','#ffd34d','shirt','Carrière','Joueur','Du centre de formation au Ballon d\'Or')}
     ${tile('go','chal','#ffd34d','star','Mode','Défis',`${st} / ${stMax} étoiles`,`<span class="bar"><i style="width:${Math.round(st/Math.max(1,stMax)*100)}%"></i></span>`)}
     ${car?tile('go','create','#c9ffd9','shirt','Nouvelle carrière','Joueur','Repartir de zéro'):tile('newM','','#5ee08c','board','Carrière','Manager','Compo, tactique, mercato')}
+    ${tile('ville','','#2fd17a','net','Monde ouvert','Ma vie','Ta ville · maison · potes · boutiques · en ligne','','on')}
     ${tile('volta','','#ff3d8b','ball','Foot de rue','Volta','5 contre 5 · murs · la nuit en ville')}
     ${tile('go','wc','#f2c14e','cup','Tournoi','Coupe du Monde','16 sélections')}
     ${car?tile('newM','','#5ee08c','board','Nouvelle carrière','Manager','Compo, tactique, mercato'):tile('go','pens','#9cc3ff','goal','Duel','Penaltys','Tirs au but')}
@@ -2274,7 +2276,7 @@ liveEnd(){const[a,b]=S.res;const w=a>b,eq=a===b;return`<div class="wrap" style="
   <button class="hot" data-a="roomNew">Nouveau salon</button><button class="ghost" style="margin-top:10px" data-a="go" data-v="menu">Menu</button></div>`},
 });
 const ACT={
-  continue(){if(K&&K.temp)leaveTemp();go('hub')},
+  continue(){if(K&&K.temp)leaveTemp();if(window.__HD3)villeOpen();else go('hub')},
   lvlSel(v){S.lvl=+v;try{localStorage.setItem('fc_lvl',v)}catch(e){}render()},
   lvlPref(v){try{localStorage.setItem('fc_lvl',v)}catch(e){}render()},
   lvlCycle(){K.lvl=(lvlOf(K)+1)%LVLS.length;save();render()},
@@ -2482,6 +2484,7 @@ Object.assign(ACT,{
   passSet(v){try{localStorage.setItem('fc_pass',v)}catch(e){}keepScroll()},
   fmtSet(v){if(v==='volta'){S.qv=true}else if(FMT5.has(v)&&v!=='5'){S.qv=v}else{S.qv=false;try{localStorage.setItem('fc_fmt',v)}catch(e){}}keepScroll()},
   volta(){S.qv=true;go('quick',{qv:true})},
+  ville(){villeOpen()},
   qgo(){const me=clubByShort(S.qme||'OM'),op=clubByShort(S.qop||'PSG');if(me===op){toast('Choisis deux équipes différentes');return}const lv=S.qlv!=null?S.qlv:lvlPref(),dur=S.qdur||180;
     leaveTemp();enterTemp(tempCareer('quick',me,{lvl:lv}));const keep={qme:me.short,qop:op.short,qlv:lv,qdur:dur,qcl:S.qcl,qf:S.qf,qxiN:S.qxiN,qxiC:S.qxiC,qv:S.qv};
     const fmt=S.qv?(S.qv===true?'volta':S.qv):fmtPref(),fA=FORMS[qForm(me)][1],fB=FORMS[oppForm(op)][1];
@@ -4129,6 +4132,19 @@ if(/^https?:/.test(location.protocol))fetch('version.json?t='+Date.now(),{cache:
   Promise.resolve(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.update()))):0).then(()=>caches&&caches.keys?caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))):0).finally(()=>location.replace(location.pathname+'?v='+j.v))}}}).catch(()=>{});
 {const q=new URLSearchParams(location.search).get('duel');if(q)openDuel(q)}
 // debug/tests
+// ---- « Ma vie » : monde ouvert (ville.js, chargé à la demande)
+function villeOpen(result){if(!window.__HD3){toast('Active la HD dans les paramètres pour le monde 3D');return}
+  import('./ville.js?v='+APP_VER).then(m=>m.open({KIT_IMG,pseudo,sb,result,netRoom:(code,host)=>netRoom(code,host,'match'),match:villeMatch,back:()=>go('menu'),career:villeCareer,
+    playCareer:()=>{window.__villeAfter=1;if(K&&K.temp)leaveTemp();if(!K)return go('menu');go('hub');setTimeout(()=>act('play'),30)},goCareer:sc=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');go(sc||'hub')}})).catch(e=>{console.error(e);toast('Le monde ouvert n\'a pas pu se charger')})}
+function villeCareer(){const k=K&&!K.temp?K:KC;if(!k)return null;try{const c=clubOf(k),f=myFixture(k),lg=LEAGUES[k.L];return{club:c.name,str:c.str,next:f?lg.clubs[f[0]].short+' - '+lg.clubs[f[1]].short:null,
+  city:{OL:'lyon',OM:'marseille',PSG:'paris',PFC:'paris',ASM:'monaco',RMA:'madrid',ATM:'madrid',BAR:'barcelone',ARS:'londres',CHE:'londres',TOT:'londres'}[c.short]||null}}catch(e){return null}}
+function villeMatch(fmt,o){const me=clubByShort(S.qme||'OM'),op=clubByShort(S.qop||'PSG'),lv=lvlPref();o=o||{};
+  leaveTemp();enterTemp(tempCareer('quick',me,{lvl:lv}));const fA=FORMS[qForm(me)][1],fB=FORMS[oppForm(op)][1];
+  const ren=(arr,names)=>arr.map((p,i)=>names[i]?Object.assign({},p,{n:names[i]}):p);
+  const mine=[o.me].concat(o.mates||[]),A=ren(arcSquad(me,qXI(me),fA,fmt),[null].concat(mine.slice(0,4))),B=ren(arcSquad(op,bestXI(op,fB),fB,fmt),[null].concat(o.rivals||[]));
+  go('quick',{qv:fmt==='5'?false:fmt});
+  arcStart({home:me,away:op,fiveA:A,fiveB:B,fA,fB,fmt,humanA:'local',dur:150,lv,cl:0,wx:{kind:/nuit|toit|volta/.test(fmt)?'night':'clear'},
+    onEnd:res=>{leaveTemp();go('menu');villeOpen(`Fin du match : ${res.mg} - ${res.og} ${res.mg>res.og?'· Victoire 🏆':res.mg<res.og?'· Défaite':'· Nul'}`)}})}
 window.__FC={get HD(){return HD},arcFoul:(...a)=>arcFoul(...a),arcAddTime:()=>arcAddTime(),NAMES,dataMigrate:k=>dataMigrate(k),dupMap:li=>dupMap(li),LEAGUES,lookOf,fnv,player:e=>player(e),arcHome:(t,p,m)=>arcHome(t,p,m),arcRestart:(...a)=>arcRestart(...a),get PK(){return PK},pkStep:d=>pkStep(d),pkNet:(a,b)=>pkNet(a,b),netHandle:(...a)=>netHandle(...a),get GM(){return GM},arcStep:(d)=>arcStep(d),INP,get NET(){return NET},set NET(v){NET=v},netMatch:(...a)=>netMatch(...a),netSnap:()=>netSnap(),netApply:(...a)=>netApply(...a),setPiece:(...a)=>setPiece(...a),defSetPiece:(...a)=>defSetPiece(...a),CAMP_L,openDefense,startMatch,CAMP,proj:(x,z)=>proj(x,0,z),sk:()=>sk(),maxLen,trimPath,crossing,get K(){return K},set K(v){K=v},go,act,get AC(){return AC},launch,evaluate,smooth,genAction,openAction,get S(){return S}};
 })();
 </script>
