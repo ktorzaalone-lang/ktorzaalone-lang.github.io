@@ -1,5 +1,14 @@
 # Rapport de tests
 
+## v13.7 — 17/12/2026
+- Carrière joueur créée (Ligue 1, OL) → monde ouvert direct, HUD « Lundi 08h00 · 🧊 10h00 ».
+- Agenda : prochains matchs J1–J8 corrects, boutons de simulation.
+- « Simuler 1 semaine » : lundi → lundi, match J1 simulé, K.day 0 → 1, classement et stats du joueur mis à jour.
+- « Aller au prochain rendez-vous » → mardi 09h45 au centre, séance proposée (mini-jeu / simuler).
+- Samedi 20h00 → fenêtre « C'est l'heure du match » → « Jouer » ouvre l'écran Avant-match réel (le monde ne se rouvre pas par erreur).
+- Aucune erreur JavaScript.
+- Non testé : enchaînement complet jusqu'à la fin de saison dans le monde ; Ligue des champions en milieu de semaine.
+
 ## v13.6 — 17/12/2026 (Chrome headless + SwiftShader, Playwright)
 - Entrée dans STRIDE LAB depuis la ville : OK, magasin chargé, 7 PNJ (Karim caissier, Lina conseillère, 4 clients qui se promènent, 1 client en caisse).
 - Rayon crampons → panneau produits → vue rapprochée (chaussure qui tourne, pointures 39–46) : OK.

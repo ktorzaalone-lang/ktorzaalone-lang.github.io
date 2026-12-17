@@ -1,4 +1,12 @@
 # Changelog
+## v13.7 — 17/12/2026
+- **Carrière et vie fusionnées** : le bouton « Ma vie » du menu disparaît ; « Continuer ma carrière » ouvre directement ton joueur dans sa ville.
+- Horloge en temps réel (1 s = 2 min de jeu, ×10, ×60), jour/nuit progressif, salaire chaque jour.
+- Calendrier commun : lundi récup, mardi/jeudi entraînement, vendredi mise en place + presse, samedi 20h match de championnat (vraies affiches de la carrière), mercredi 21h Ligue des champions si qualifié, dimanche repos.
+- Le jour du match : jouer avec le vrai gameplay ou simuler. Un match manqué est simulé automatiquement. Les résultats simulés comptent (classement, buts, passes, notes, blessures, confiance, fin de saison).
+- Entraînements datés : mini-jeu ou simulation (bonus pour le match), pénalité si tu sèches.
+- Agenda du téléphone : prochains matchs, 8 jours à venir, aller au prochain rendez-vous, simuler 1/3/7 jours, accélérer le temps. Dormir = passer au lendemain matin.
+- Le magasin STRIDE LAB suit les horaires (10h–20h). Bouton « Retour à ma vie » dans l'écran carrière.
 ## v13.6 — 17/12/2026
 - Nouveau : magasin de chaussures STRIDE LAB visitable (modélisé dans Blender) : rayons crampons / running / lifestyle, tables, bancs d'essayage, miroirs, vitrine tournante, caisse.
 - Vendeur à la caisse, conseillère qui recommande selon ton terrain, clients qui se promènent.
