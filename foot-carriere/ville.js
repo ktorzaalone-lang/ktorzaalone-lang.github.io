@@ -33,6 +33,13 @@ const CITIES = [
   { id: 'barcelone', n: 'Barcelone', tr: 'avion', h: '1 h 35', cost: 220, stade: 'Spotify Camp Nou', style: 'geant', wall: ['#ead8c0', '#e0c6a3', '#f3e7d6', '#d4b791', '#ecdcc7'], club: 'BAR' },
   { id: 'londres', n: 'Londres', tr: 'avion', h: '1 h 20', cost: 260, stade: 'Emirates Stadium', style: 'moderne', wall: ['#b56b4f', '#a65d43', '#c27a5c', '#9a5440', '#b8735a'], club: 'ARS' }];
 const SLOTS = ['Matin', 'Après-midi', 'Soir'];
+const CARS_SHOP = [
+  { id: 'citadine', n: 'Citadine 5 portes', m: 'voiture_citadine', p: 18900, vmax: 40, acc: 6, col: 0xd7263d },
+  { id: 'berline', n: 'Berline premium', m: 'voiture_berline', p: 54000, vmax: 52, acc: 8, col: 0x1c1d22 },
+  { id: 'suv', n: 'SUV familial', m: 'voiture_suv', p: 78000, vmax: 48, acc: 7.5, col: 0xeeeeee },
+  { id: 'sport', n: 'Coupé sport', m: 'voiture_sport', p: 165000, vmax: 68, acc: 11, col: 0x1f4f9c },
+  { id: 'supercar', n: 'Supercar', m: 'voiture_supercar', p: 420000, vmax: 82, acc: 14, col: 0xffb000 }];
+const CAR_COLS = [['Rouge', 0xd7263d], ['Noir', 0x1c1d22], ['Blanc', 0xeeeeee], ['Bleu', 0x1f4f9c], ['Jaune', 0xffb000], ['Gris', 0x6f747c], ['Vert', 0x2f7a4a], ['Rose', 0xff4fa3]];
 function cityOf() { return CITIES.find(c => c.id === V.save.city) || CITIES[0] }
 function agenda(d) {
   const ev = []; const R = V.save.rel;
@@ -56,7 +63,7 @@ function hud() {
 // ---------------------------------------------------------------- sauvegarde
 function load() {
   let s = null; try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') } catch (e) {}
-  s = Object.assign({ av: { skin: 2, hair: 0, hairC: 0, shoes: 0, kit: null, col: '#1d4ed8' }, houses: ['studio'], home: 'studio', items: [], friends: [], day: true, city: 'lyon', cal: { d: 1, slot: 0 }, money: 250000, unlimited: true, pop: 50, rel: null, forme: 80 }, s || {});
+  s = Object.assign({ av: { skin: 2, hair: 0, hairC: 0, shoes: 0, kit: null, col: '#1d4ed8' }, houses: ['studio'], home: 'studio', items: [], friends: [], day: true, city: 'lyon', cal: { d: 1, slot: 0 }, money: 250000, unlimited: true, pop: 50, rel: null, forme: 80, cars: [], car: null }, s || {});
   return s;
 }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(V.save)) } catch (e) {} }
@@ -139,34 +146,80 @@ function animate(P, speed, dt) {
   P.mixer.update(dt);
 }
 
+// ---------------------------------------------------------------- décor Blender (ville_assets.glb) en instances
+let ASSETS = null;
+async function loadAssets() {
+  if (ASSETS) return; const g = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/ville_assets.glb', ok, undefined, ko)); ASSETS = {};
+  g.scene.children.forEach(o => { ASSETS[o.name] = o; o.updateMatrixWorld(true); o.traverse(m => { if (m.isMesh && /lampe|feu_|phare/.test(m.material.name)) m.material.toneMapped = false }) });
+}
+function place(name, x, z, ry, s, col) { (V.inst[name] = V.inst[name] || []).push([x, z, ry || 0, s || 1, col]) }
+const SHADOW = { imm_haussmann: 1, imm_moderne: 1, maison: 1, arbre: 1, arbre2: 1 };
+function finalize(W) {
+  const m = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), c = new T.Color();
+  for (const name in V.inst) {
+    const tpl = ASSETS && ASSETS[name], L = V.inst[name]; if (!tpl || !L.length) continue;
+    tpl.traverse(mesh => {
+      if (!mesh.isMesh) return; const local = mesh.matrixWorld.clone();
+      const im = new T.InstancedMesh(mesh.geometry, mesh.material, L.length); im.castShadow = !!SHADOW[name]; im.receiveShadow = true;
+      const tint = mesh.material.name === 'carrosserie';
+      L.forEach(([x, z, ry, s, col], i) => { m.compose(p.set(x, name.startsWith('voiture') ? 0 : .2, z), q.setFromAxisAngle(up, ry), sc.set(s, s, s)).multiply(local); im.setMatrixAt(i, m); if (tint) im.setColorAt(i, c.set(col || 0xdddddd)) });
+      if (tint && im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); W.add(im);
+    });
+  }
+}
+function solidRaw(x, z, w, d) { V.solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }) }
 // ---------------------------------------------------------------- la ville
 const BLOCK = 44, ROAD = 12, N = 5, SPAN = N * BLOCK + (N + 1) * ROAD, HALF = SPAN / 2;
 const lotCenter = (i, j) => [-HALF + ROAD + i * (BLOCK + ROAD) + BLOCK / 2, -HALF + ROAD + j * (BLOCK + ROAD) + BLOCK / 2];
 function buildCity(S) {
-  const W = new T.Group(); S.add(W); V.solids = []; V.spots = [];
-  const solid = (x, z, w, d) => V.solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
-  // sol : routes + trottoirs
-  const asph = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#2b2d31'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? 255 : 0},${Math.random() < .5 ? 255 : 0},255,.03)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2) } }, [SPAN / 8, SPAN / 8]);
-  const ground = new T.Mesh(new T.PlaneGeometry(SPAN + 400, SPAN + 400).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: asph, roughness: .95 })); ground.receiveShadow = true; W.add(ground);
-  const walk = new T.MeshStandardMaterial({ color: 0x9a9a9e, roughness: .9 });
-  const dash = new T.MeshBasicMaterial({ color: 0xe8e8e8 });
+  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.inst = {};
+  const solid = solidRaw;
+  // sol : asphalte, marquages, passages piétons, trottoirs avec bordures
+  const asph = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#2e3034'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = 30 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5) }
+    g.strokeStyle = 'rgba(15,15,17,.6)'; g.lineWidth = 1.4; for (let i = 0; i < 14; i++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - .5) * 40; y += (Math.random() - .5) * 40; g.lineTo(x, y) } g.stroke() }
+    for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(20,20,22,.35)'; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 30, 10 + Math.random() * 20, Math.random() * 3, 0, 7); g.fill() } }, [(SPAN + 400) / 14, (SPAN + 400) / 14]);
+  const ground = new T.Mesh(new T.PlaneGeometry(SPAN + 400, SPAN + 400).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: asph, roughness: .92 })); ground.receiveShadow = true; W.add(ground);
+  const tiles = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a7a39c'; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = 150 + Math.random() * 30 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; g.fillRect(x * 32 + 1, y * 32 + 1, 30, 30) } }, [(BLOCK + 3) / 2, (BLOCK + 3) / 2]);
+  const walk = new T.MeshStandardMaterial({ map: tiles, roughness: .9 }), curb = new T.MeshStandardMaterial({ color: 0xc9c6c0, roughness: .8 });
+  const white = new T.MeshBasicMaterial({ color: 0xe9e9e4 }), yel = new T.MeshBasicMaterial({ color: 0xe8c547 });
+  const dashG = new T.PlaneGeometry(3, .18).rotateX(-Math.PI / 2), nD = Math.ceil(SPAN / 7) * (N + 1) * 2, dashes = new T.InstancedMesh(dashG, white, nD); let di = 0; const mm = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), sc1 = new T.Vector3(1, 1, 1);
+  const zebraG = new T.PlaneGeometry(.55, 4.2).rotateX(-Math.PI / 2), zebra = new T.InstancedMesh(zebraG, white, (N + 1) * (N + 1) * 4 * 7); let zi = 0;
   for (let k = 0; k <= N; k++) {
     const c = -HALF + ROAD / 2 + k * (BLOCK + ROAD);
-    for (let s = -HALF; s < HALF; s += 6) { const a = new T.Mesh(new T.PlaneGeometry(3, .25).rotateX(-Math.PI / 2), dash); a.position.set(s, .02, c); W.add(a); const b = a.clone(); b.rotation.y = Math.PI / 2; b.position.set(c, .02, s); W.add(b) }
+    for (let t = -HALF; t < HALF; t += 7) {
+      const inX = ((t + HALF) % (BLOCK + ROAD)) < ROAD + 2; if (inX) continue;   // pas de marquage dans les carrefours
+      dashes.setMatrixAt(di++, mm.compose(new T.Vector3(t, .03, c), q.identity(), sc1)); dashes.setMatrixAt(di++, mm.compose(new T.Vector3(c, .03, t), q.setFromAxisAngle(up, Math.PI / 2), sc1));
+    }
+    for (const sgn of [-1, 1]) { // lignes de rive continues
+      const e1 = new T.Mesh(new T.PlaneGeometry(SPAN, .12).rotateX(-Math.PI / 2), white); e1.position.set(0, .025, c + sgn * (ROAD / 2 - .7)); W.add(e1);
+      const e2 = e1.clone(); e2.rotation.y = Math.PI / 2; e2.position.set(c + sgn * (ROAD / 2 - .7), .025, 0); W.add(e2);
+    }
+    for (let l = 0; l <= N; l++) { // passages piétons aux 4 entrées de chaque carrefour
+      const cz = -HALF + ROAD / 2 + l * (BLOCK + ROAD);
+      for (const [ox, oz, rot] of [[ROAD / 2 + 2.3, 0, 0], [-ROAD / 2 - 2.3, 0, 0], [0, ROAD / 2 + 2.3, 1], [0, -ROAD / 2 - 2.3, 1]])
+        for (let st = -3; st <= 3; st++) { const px = c + ox + (rot ? st * 1.2 : 0), pz = cz + oz + (rot ? 0 : st * 1.2); zebra.setMatrixAt(zi++, mm.compose(new T.Vector3(px, .028, pz), q.setFromAxisAngle(up, rot ? Math.PI / 2 : 0), sc1)) }
+    }
   }
+  dashes.count = di; zebra.count = zi; W.add(dashes); W.add(zebra);
   const facades = cityOf().wall.map((c, k) => [c, 11 + k * 13]).map(([c, s]) => new T.MeshStandardMaterial({ map: facadeTex(c, s, false), roughness: .85 }));
   const roofM = new T.MeshStandardMaterial({ color: 0x3a3b40, roughness: .9 });
-  const tree = (x, z) => { const t = new T.Mesh(new T.CylinderGeometry(.18, .24, 2.6, 6), new T.MeshStandardMaterial({ color: 0x5a3d26 })); t.position.set(x, 1.3, z); t.castShadow = true; W.add(t); const f = new T.Mesh(new T.IcosahedronGeometry(1.7, 0), new T.MeshStandardMaterial({ color: 0x2f6b2c, flatShading: true })); f.position.set(x, 3.6, z); f.castShadow = true; W.add(f) };
-  const lot = (i, j) => { const [x, z] = lotCenter(i, j); const sw = new T.Mesh(new T.BoxGeometry(BLOCK + 3, .18, BLOCK + 3), walk); sw.position.set(x, .09, z); sw.receiveShadow = true; W.add(sw); return [x, z] };
+  const treeOld = (x, z) => { const t = new T.Mesh(new T.CylinderGeometry(.18, .24, 2.6, 6), new T.MeshStandardMaterial({ color: 0x5a3d26 })); t.position.set(x, 1.3, z); t.castShadow = true; W.add(t); const f = new T.Mesh(new T.IcosahedronGeometry(1.7, 0), new T.MeshStandardMaterial({ color: 0x2f6b2c, flatShading: true })); f.position.set(x, 3.6, z); f.castShadow = true; W.add(f) };
+  const tree = (x, z) => place(Math.random() < .5 ? 'arbre' : 'arbre2', x, z, Math.random() * 6.28, .85 + Math.random() * .3);
+  const lot = (i, j) => { const [x, z] = lotCenter(i, j); const cb = new T.Mesh(new T.BoxGeometry(BLOCK + 3.4, .16, BLOCK + 3.4), curb); cb.position.set(x, .08, z); W.add(cb); const sw = new T.Mesh(new T.BoxGeometry(BLOCK + 3, .2, BLOCK + 3), walk); sw.position.set(x, .1, z); sw.receiveShadow = true; W.add(sw); return [x, z] };
   // occupation des îlots
   const plan = {};
-  plan['2,2'] = 'stade'; plan['4,0'] = 'gare'; plan['0,0'] = 'aeroport'; plan['2,1'] = 'centre'; plan['1,0'] = 'apple'; plan['2,0'] = 'maillots'; plan['3,0'] = 'chaussures'; plan['0,2'] = 'city'; plan['4,2'] = 'immo';
+  plan['2,2'] = 'stade'; plan['1,2'] = 'concession'; plan['4,0'] = 'gare'; plan['0,0'] = 'aeroport'; plan['2,1'] = 'centre'; plan['1,0'] = 'apple'; plan['2,0'] = 'maillots'; plan['3,0'] = 'chaussures'; plan['0,2'] = 'city'; plan['4,2'] = 'immo';
   plan['0,4'] = 'h_studio'; plan['1,4'] = 'h_maison'; plan['3,4'] = 'h_villa'; plan['4,4'] = 'h_penthouse'; plan['2,4'] = 'parc';
   let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const kind = plan[i + ',' + j], [x, z] = lot(i, j);
-    if (!kind) { // immeubles d'habitation
-      for (const [dx, dz] of [[-11, -11], [11, -11], [-11, 11], [11, 11]]) { const h = 10 + rnd() * 26, w = 16 + rnd() * 3; const b = new T.Mesh(new T.BoxGeometry(w, h, w), facades[(rnd() * 5) | 0]); b.position.set(x + dx, h / 2, z + dz); b.castShadow = b.receiveShadow = true; W.add(b); const r = new T.Mesh(new T.BoxGeometry(w + .4, .4, w + .4), roofM); r.position.set(x + dx, h + .2, z + dz); W.add(r); solid(x + dx, z + dz, w, w) }
+    if (!kind) { // vrais immeubles : haussmanniens en front de rue, tours modernes, pavillons
+      const type = (i * 7 + j * 3 + cityOf().n.length) % 5;
+      if (type < 3) { for (const sz of [-1, 1]) for (const sx of [-1, 1]) { place('imm_haussmann', x + sx * 10.6, z + sz * 14.5, 0, 1); solid(x + sx * 10.6, z + sz * 14.5, 20.4, 12.4) }
+        const cour = new T.Mesh(new T.PlaneGeometry(BLOCK - 2, 6).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x4a7f3c })); cour.position.set(x, .21, z); W.add(cour); for (let k = -2; k <= 2; k++) place('buisson', x + k * 7, z, k, 1) }
+      else if (type === 3) { for (const sz of [-1, 1]) for (const sx of [-1, 1]) { place('imm_moderne', x + sx * 11, z + sz * 11, sx * sz > 0 ? 0 : Math.PI / 2, 1); solid(x + sx * 11, z + sz * 11, 18.4, 18.4) } }
+      else { for (const sz of [-1, 1]) for (const sx of [-1, 1]) { const hx = x + sx * 11, hz = z + sz * 12; place('maison', hx, hz, sz > 0 ? Math.PI : 0, 1); solid(hx + 1.5, hz, 16, 9); place('haie', hx - 3, hz - sz * 7.5, 0, 1); place('haie', hx + 3.5, hz - sz * 7.5, 0, 1) }
+        const g = new T.Mesh(new T.PlaneGeometry(BLOCK - 2, BLOCK - 2).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x4f8a3e })); g.position.set(x, .205, z); W.add(g) }
       continue;
     }
     if (kind === 'city' || kind === 'parc') {
@@ -180,6 +233,15 @@ function buildCity(S) {
         const plane = new T.Group(); const fus = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 16, 12).rotateZ(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xffffff })); plane.add(fus); const wing = new T.Mesh(new T.BoxGeometry(3, .25, 18), new T.MeshStandardMaterial({ color: 0xe8e8e8 })); plane.add(wing); const tail = new T.Mesh(new T.BoxGeometry(2, 3.5, .3), new T.MeshStandardMaterial({ color: 0xff6a3d })); tail.position.set(-7, 2, 0); plane.add(tail); plane.position.set(x + 8, 1.6, z + 12); W.add(plane) }
       const s = sign(air ? '✈ AÉROPORT' : '🚆 GARE', air ? '#0b4a7a' : '#7a1b1b', '#fff', 12); s.position.set(x, air ? 11.5 : 13, z + 2.05); W.add(s);
       V.spots.push({ x, z: z + 4.5, r: 5, kind: 'travel', mode: air ? 'avion' : 'train', name: air ? 'Aéroport' : 'Gare' });
+      continue;
+    }
+    if (kind === 'concession') {
+      const b = new T.Mesh(new T.BoxGeometry(30, 7, 14), new T.MeshStandardMaterial({ color: 0x1a1d24, metalness: .5, roughness: .3 })); b.position.set(x, 3.5, z - 12); b.castShadow = true; W.add(b); solidRaw(x, z - 12, 30, 14);
+      const g2 = new T.Mesh(new T.PlaneGeometry(28, 5), new T.MeshStandardMaterial({ color: 0x9fd3ff, roughness: .05, metalness: .6, transparent: true, opacity: .75 })); g2.position.set(x, 2.8, z - 4.98); W.add(g2);
+      const s = sign('ALONEK MOTORS', '#111', '#ffd34d', 14); s.position.set(x, 6.2, z - 4.95); W.add(s);
+      const floor = new T.Mesh(new T.PlaneGeometry(BLOCK - 4, 18).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x55585e, roughness: .4, metalness: .3 })); floor.position.set(x, .215, z + 8); W.add(floor);
+      CARS_SHOP.forEach((c, k) => { place(c.m, x - 16 + k * 8, z + 8, Math.PI / 2, 1, c.col) });
+      V.spots.push({ x, z: z + 1, r: 6, kind: 'cars', name: 'Alonek Motors' });
       continue;
     }
     if (kind === 'centre') {
@@ -230,17 +292,29 @@ function buildCity(S) {
       V.homes = V.homes || {}; V.homes[H.id] = [hx, hz + 6];
     }
   }
-  // lampadaires le long des routes
-  const pole = new T.MeshStandardMaterial({ color: 0x33363b, metalness: .6, roughness: .4 }), bulb = new T.MeshBasicMaterial({ color: 0xfff1c2 });
-  V.bulbs = bulb;
-  for (let k = 0; k <= N; k++) for (let s = 0; s < N; s++) {
-    const c = -HALF + ROAD / 2 + k * (BLOCK + ROAD) + ROAD / 2 - .6, a = -HALF + ROAD + s * (BLOCK + ROAD) + BLOCK / 2;
-    const p = new T.Mesh(new T.CylinderGeometry(.08, .1, 6, 6), pole); p.position.set(c, 3, a); W.add(p); const l = new T.Mesh(new T.SphereGeometry(.28, 8, 6), bulb); l.position.set(c, 6.1, a); W.add(l);
+  // mobilier urbain : lampadaires, arbres d'alignement, bancs, poubelles, abribus, feux, voitures garées
+  V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 });
+  const CARS = ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_sport'], COLS = [0xd8d8dc, 0x1c1d22, 0x8b1a1a, 0x1f4f9c, 0x6f747c, 0xeeeeee, 0x2f5d3a, 0xc4a35a];
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const [x, z] = lotCenter(i, j), e = BLOCK / 2 + .9;
+    for (let t = -BLOCK / 2 + 4; t <= BLOCK / 2 - 4; t += 10) {
+      place('lampadaire', x + t, z - e, -Math.PI / 2, 1); place('lampadaire', x + t + 5, z + e, Math.PI / 2, 1);
+      place('lampadaire', x - e, z + t + 5, 0, 1); place('lampadaire', x + e, z + t, Math.PI, 1);
+      if (rnd() < .55) tree(x + t + 2.5, z - e + .2); if (rnd() < .55) tree(x - e + .2, z + t + 2.5);
+    }
+    if (rnd() < .6) { place('banc', x + 6, z - e + .4, 0, 1); place('poubelle', x + 8.2, z - e + .3, 0, 1) }
+    if (rnd() < .4) place('abribus', x - 6, z + e - .5, Math.PI, 1);
+    // voitures garées le long du trottoir (côté droit de la chaussée)
+    for (let t = -BLOCK / 2 + 6; t <= BLOCK / 2 - 6; t += 6.5) if (rnd() < .45) place(CARS[(rnd() * 4) | 0], x + t, z - e - 2.3, 0, 1, COLS[(rnd() * COLS.length) | 0]);
+    for (let t = -BLOCK / 2 + 6; t <= BLOCK / 2 - 6; t += 6.5) if (rnd() < .45) place(CARS[(rnd() * 4) | 0], x + e + 2.3, z + t, -Math.PI / 2, 1, COLS[(rnd() * COLS.length) | 0]);
   }
+  for (let k = 0; k <= N; k++) for (let l = 0; l <= N; l++) { const cx = -HALF + ROAD / 2 + k * (BLOCK + ROAD), cz = -HALF + ROAD / 2 + l * (BLOCK + ROAD); if ((k + l) % 2) continue; place('feu', cx + ROAD / 2 + .4, cz + ROAD / 2 + .4, -Math.PI / 4, 1); place('feu', cx - ROAD / 2 - .4, cz - ROAD / 2 - .4, Math.PI * .75, 1); place('panneau', cx + ROAD / 2 + .5, cz - ROAD / 2 - .5, 0, 1) }
+  finalize(W);
   // mer au sud
   const sea = new T.Mesh(new T.PlaneGeometry(SPAN + 400, 200).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x1f7fae, roughness: .1, metalness: .2 })); sea.position.set(0, .05, HALF + 140); W.add(sea);
   const beach = new T.Mesh(new T.PlaneGeometry(SPAN + 400, 40).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xdcc08a, roughness: 1 })); beach.position.set(0, .03, HALF + 20); W.add(beach);
   V.spots.push({ x: 0, z: HALF + 14, r: 7, kind: 'match', fmt: 'plage', name: 'Beach soccer' });
+  for (let k = -6; k <= 6; k++) if (k) place('arbre2', k * 24, HALF + 4, k, 1.1);
   const bs = sign('BEACH SOCCER', '#ffd23a', '#0b4a7a', 10); bs.position.set(0, 4, HALF + 8); bs.rotation.y = Math.PI; W.add(bs);
   return W;
 }
@@ -287,7 +361,7 @@ const css = `#ville{position:fixed;inset:0;z-index:9000;background:#000;font-fam
 #ville .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#ville .big{width:100%;padding:12px;border-radius:14px;border:0;background:#ffd34d;color:#1b1400;font-weight:900;font-size:16px;margin-top:8px}
 #ville .sec{background:#22304f;color:#fff}#ville .sw{width:34px;height:34px;border-radius:50%;border:2px solid #fff3}
 #ville .toastv{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#0e1628ee;border:1px solid #ffd34d66;padding:9px 16px;border-radius:14px;font-weight:700;z-index:5}
-#ville .mini{position:absolute;right:10px;top:54px;width:120px;height:120px;border-radius:14px;background:#0008;border:1px solid #fff2}`;
+#ville .mini{position:absolute;right:10px;top:58px;width:120px;height:120px;border-radius:50%;background:#0008;border:2px solid #ffffff44}`;
 
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild }
 function toastV(m) { const t = el(`<div class="toastv">${m}</div>`); V.root.appendChild(t); setTimeout(() => t.remove(), 2200) }
@@ -515,6 +589,7 @@ function travel(C, mode) {
   setTimeout(() => {
     V.save.city = C.id; save(); nextSlot(mode === 'avion' ? 2 : 1);
     for (const n of V.npcs || []) V.S.remove(n.P.g); for (const g of V.guests || []) V.S.remove(g.P.g);
+    gpsStop(); if (V.driving) exitCar(); if (V.car) { V.S.remove(V.car.g); V.car = null }
     if (V.world) V.S.remove(V.world); V.world = buildCity(V.S); setDay(); spawnNPCs(); spawnGuests();
     const st = V.spots.find(s => s.kind === 'travel' && s.mode === mode) || V.spots[0]; V.me.g.position.set(st.x, 0, st.z + 3); V.yaw = Math.PI;
     net.stop(); net.start(); ov.remove(); V.paused = false; hud(); toastV('Bienvenue à ' + C.n + ' 👋');
@@ -547,6 +622,103 @@ function press(res) {
     const [q, A] = Q[i]; panel(`<h2>🎤 Conférence de presse</h2><p>${res}</p><p><b>Journaliste :</b> « ${q} »</p>${A.map((a, k) => `<button class="big ${k ? 'sec' : ''}" data-v="${k}">${a[0]}</button>`).join('')}`, v => { V.save.pop = Math.max(0, Math.min(100, V.save.pop + A[+v][1])); save(); i++; ask() });
   }; ask();
 }
+// ---------------------------------------------------------------- voitures
+function carShop() {
+  const own = V.save.cars;
+  panel(`<h2>🚗 Alonek Motors</h2><p>Choisis ta voiture et sa couleur. ${V.save.unlimited ? 'Budget illimité 😎' : 'Solde : ' + eur(V.save.money)}</p>
+    <div class="grid">${CARS_SHOP.map(c => { const o = own.find(x => x.id === c.id); return `<button class="it ${V.save.car === c.id ? 'on' : ''}" data-v="buy:${c.id}">🚗 ${c.n}<br><small>${o ? (V.save.car === c.id ? 'Ta voiture ✓' : 'À toi — la prendre') : c.p.toLocaleString('fr-FR') + ' €'}</small><br><small>${Math.round(c.vmax * 3.6)} km/h max</small></button>` }).join('')}</div>
+    ${V.save.car ? `<b>Couleur de ta ${CARS_SHOP.find(c => c.id === V.save.car).n}</b><div class="row">${CAR_COLS.map(([n, c]) => `<button class="sw" data-v="col:${c}" title="${n}" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('')}</div>` : ''}
+    <button class="big" data-v="drive">🔑 Monter dans ma voiture</button><button class="big sec" data-v="x">Sortir</button>`,
+    v => {
+      if (v === 'x') return closePanel();
+      if (v === 'drive') { closePanel(); if (!V.save.car) return toastV('Achète d\'abord une voiture'); callCar(true); return }
+      if (v.startsWith('col:')) { const o = own.find(x => x.id === V.save.car); o.col = +v.slice(4); save(); if (V.car) spawnCar(); return carShop() }
+      const id = v.slice(4), c = CARS_SHOP.find(x => x.id === id);
+      if (!own.find(x => x.id === id)) { if (!pay(c.p, 'voiture')) return; own.push({ id, col: c.col }); toastV(c.n + ' achetée 🔑') }
+      V.save.car = id; save(); carShop();
+    });
+}
+function carMesh(id, col) {
+  const c = CARS_SHOP.find(x => x.id === id), tpl = ASSETS[c.m], g = tpl.clone(true);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; if (o.material.name === 'carrosserie') { o.material = o.material.clone(); o.material.color.set(col) } } }); return g;
+}
+function spawnCar(near) {
+  const o = V.save.cars.find(x => x.id === V.save.car); if (!o) return;
+  const old = V.car; if (old) V.S.remove(old.g);
+  const g = carMesh(o.id, o.col), p = V.me.g.position;
+  const st = old && !near ? { x: old.x, z: old.z, yaw: old.yaw } : roadNear(p.x, p.z);
+  V.car = { g, id: o.id, spec: CARS_SHOP.find(x => x.id === o.id), x: st.x, z: st.z, yaw: st.yaw, v: 0, steer: 0 }; V.S.add(g); syncCar();
+}
+function roadNear(x, z) { // point de chaussée le plus proche, voiture dans le sens de la route
+  const k = Math.round((x + HALF - ROAD / 2) / (BLOCK + ROAD)), l = Math.round((z + HALF - ROAD / 2) / (BLOCK + ROAD));
+  const cx = -HALF + ROAD / 2 + Math.max(0, Math.min(N, k)) * (BLOCK + ROAD), cz = -HALF + ROAD / 2 + Math.max(0, Math.min(N, l)) * (BLOCK + ROAD);
+  return Math.abs(x - cx) < Math.abs(z - cz) ? { x: cx + 2.4, z, yaw: Math.PI / 2 } : { x, z: cz + 2.4, yaw: 0 };
+}
+function callCar(enter) { spawnCar(true); toastV('🚗 Ta voiture est garée à côté de toi'); if (enter) setTimeout(() => enterCar(), 300) }
+function syncCar() { const c = V.car; c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.yaw }
+function enterCar() { if (!V.car) return; V.driving = true; V.me.g.visible = false; V.root.querySelector('.run').textContent = 'FREIN'; toastV('Joystick : ↑ accélérer · ↓ freiner/reculer · ←→ tourner. Bouton « Sortir » pour descendre') }
+function exitCar() { const c = V.car; V.driving = false; c.v = 0; V.me.g.visible = true; V.me.g.position.set(c.x + Math.cos(c.yaw) * 0 - Math.sin(c.yaw) * -1.8, 0, c.z + Math.sin(c.yaw) * 1.8); collide(V.me.g.position); V.root.querySelector('.run').textContent = 'SPRINT' }
+function drive(dt) {
+  const c = V.car, sp = c.spec, J = V.joy, ky = (V.keys.ArrowUp || V.keys.KeyW || V.keys.KeyZ ? 1 : 0) - (V.keys.ArrowDown || V.keys.KeyS ? 1 : 0), kx = (V.keys.ArrowRight || V.keys.KeyD ? 1 : 0) - (V.keys.ArrowLeft || V.keys.KeyA || V.keys.KeyQ ? 1 : 0);
+  const thr = Math.max(-1, Math.min(1, J.z + ky)), st = Math.max(-1, Math.min(1, -J.x + kx)), brake = V.running;
+  if (brake) c.v *= Math.pow(.05, dt);
+  else if (thr > 0) c.v += thr * sp.acc * dt * (c.v < 0 ? 2.2 : 1);
+  else if (thr < 0) c.v += thr * (c.v > 0 ? 14 : 4) * dt;
+  c.v -= c.v * (.18 + Math.abs(c.v) * .004) * dt; c.v = Math.max(-8, Math.min(sp.vmax, c.v)); if (Math.abs(c.v) < .05 && !thr) c.v = 0;
+  c.steer += (st - c.steer) * Math.min(1, dt * 6);
+  const turn = c.steer * Math.min(1, Math.abs(c.v) / 6) * (1.9 - Math.min(1, Math.abs(c.v) / 40) * .9) * Math.sign(c.v || 1);
+  c.yaw -= turn * dt;
+  const nx = c.x + Math.cos(c.yaw) * c.v * dt, nz = c.z - Math.sin(c.yaw) * c.v * dt;
+  const pt = { x: nx, z: nz }; collide(pt); if (Math.abs(pt.x - nx) > .001 || Math.abs(pt.z - nz) > .001) { c.v *= -.3; buzz(40) } else { c.x = nx; c.z = nz }
+  syncCar(); V.me.g.position.set(c.x, 0, c.z); V.speed = 0;
+  V.root.querySelector('.vspeed').textContent = Math.round(Math.abs(c.v) * 3.6) + ' km/h';
+}
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms) } catch (e) {} }
+// ---------------------------------------------------------------- GPS
+const nodeXY = (k, l) => [-HALF + ROAD / 2 + k * (BLOCK + ROAD), -HALF + ROAD / 2 + l * (BLOCK + ROAD)];
+function gpsMenu() {
+  const D = [['🏟️ Stade', s => s.kind === 'club'], ['🏠 Ma maison', s => s.kind === 'house' && s.house === V.save.home], ['🏃 Entraînement', s => s.kind === 'train'], ['🚆 Gare', s => s.kind === 'travel' && s.mode === 'train'], ['✈️ Aéroport', s => s.kind === 'travel' && s.mode === 'avion'],
+    ['🚗 Concession', s => s.kind === 'cars'], ['📱 Phone Store', s => s.shop === 'apple'], ['👕 Foot Shop', s => s.shop === 'maillots'], ['👟 Chaussures', s => s.shop === 'chaussures'], ['🏀 City stade', s => s.fmt === 'city'], ['🏖️ Plage', s => s.fmt === 'plage']];
+  panel(`<h2>🧭 GPS</h2><p>Choisis ta destination, le tracé s'affiche sur la route.</p><div class="grid">${D.map(([n], i) => `<button class="it" data-v="${i}">${n}</button>`).join('')}</div>${V.gps ? '<button class="big sec" data-v="stop">Arrêter le guidage</button>' : ''}<button class="big sec" data-v="x">Fermer</button>`,
+    v => { closePanel(); if (v === 'x') return; if (v === 'stop') return gpsStop(); const sp = V.spots.find(D[+v][1]); if (sp) gpsStart(sp, D[+v][0]) });
+}
+function gpsStart(sp, name) { gpsStop(); V.gps = { sp, name, t: 0 }; gpsRoute(); toastV('🧭 Guidage vers ' + name) }
+function gpsStop() { if (V.gps && V.gps.line) V.S.remove(V.gps.line); V.gps = null; V.root.querySelector('.vgps').style.display = 'none' }
+function nearestNode(x, z) { let best = null, bd = 1e9; for (let k = 0; k <= N; k++) for (let l = 0; l <= N; l++) { const [nx, nz] = nodeXY(k, l), d = Math.hypot(nx - x, nz - z); if (d < bd) { bd = d; best = [k, l] } } return best }
+function gpsRoute() {
+  const G = V.gps, p = V.me.g.position, a = nearestNode(p.x, p.z), b = nearestNode(G.sp.x, G.sp.z);
+  const pts = [[p.x, p.z]]; let [k, l] = a; pts.push(nodeXY(k, l));
+  const dx = Math.sign(b[0] - k), dz = Math.sign(b[1] - l), xFirst = Math.abs(b[0] - k) >= Math.abs(b[1] - l);
+  const stepX = () => { while (k !== b[0]) { k += dx; pts.push(nodeXY(k, l)) } }, stepZ = () => { while (l !== b[1]) { l += dz; pts.push(nodeXY(k, l)) } };
+  if (xFirst) { stepX(); stepZ() } else { stepZ(); stepX() }
+  pts.push([G.sp.x, G.sp.z]); G.pts = pts;
+  if (G.line) V.S.remove(G.line);
+  const grp = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0x22d3ff, transparent: true, opacity: .85, depthWrite: false });
+  for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if (L < .1) continue; const m = new T.Mesh(new T.PlaneGeometry(L + 1, 1.1).rotateX(-Math.PI / 2), mat); m.position.set((x0 + x1) / 2, .07, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); grp.add(m);
+    for (let t = 2; t < L; t += 5) { const ch = new T.Mesh(new T.ConeGeometry(.45, 1.1, 3).rotateZ(-Math.PI / 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffffff })); ch.position.set(x0 + (x1 - x0) * t / L, .12, z0 + (z1 - z0) * t / L); ch.rotation.y = -Math.atan2(z1 - z0, x1 - x0); grp.add(ch) } }
+  V.S.add(grp); G.line = grp; V.root.querySelector('.vgps').style.display = 'block';
+}
+function gpsTick(dt) {
+  const G = V.gps; if (!G) return; const p = V.me.g.position, pts = G.pts;
+  const dEnd = Math.hypot(G.sp.x - p.x, G.sp.z - p.z); if (dEnd < 8) { toastV('🏁 Tu es arrivé : ' + G.name); gpsStop(); return }
+  // segment le plus proche : si on s'éloigne trop, on recalcule
+  let best = 1e9, bi = 0; for (let i = 0; i < pts.length - 1; i++) { const d = segDist(p.x, p.z, pts[i], pts[i + 1]); if (d < best) { best = d; bi = i } }
+  G.t += dt; if (best > 10 && G.t > 1) { G.t = 0; gpsRoute(); return }
+  let rest = Math.hypot(pts[bi + 1][0] - p.x, pts[bi + 1][1] - p.z); for (let i = bi + 1; i < pts.length - 1; i++) rest += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+  // prochaine instruction : virage au prochain point
+  let txt = 'Continue tout droit', dTurn = Math.hypot(pts[bi + 1][0] - p.x, pts[bi + 1][1] - p.z);
+  if (bi + 2 < pts.length) { const a1 = Math.atan2(pts[bi + 1][1] - pts[bi][1], pts[bi + 1][0] - pts[bi][0]), a2 = Math.atan2(pts[bi + 2][1] - pts[bi + 1][1], pts[bi + 2][0] - pts[bi + 1][0]); let d = a2 - a1; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) > .5) txt = (d > 0 ? '↱ Tourne à droite' : '↰ Tourne à gauche') + ' dans ' + Math.round(dTurn) + ' m'; else txt = '⬆ Tout droit sur ' + Math.round(dTurn) + ' m' }
+  V.root.querySelector('.vgps').innerHTML = `<b>🧭 ${G.name}</b><br>${txt}<br><small>Arrivée dans ${Math.round(rest)} m</small>`;
+}
+function segDist(x, z, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; let t = ((x - a[0]) * vx + (z - a[1]) * vz) / l2; t = Math.max(0, Math.min(1, t)); return Math.hypot(a[0] + vx * t - x, a[1] + vz * t - z) }
+function minimap() {
+  const c = V.mini, g = c.getContext('2d'), W = c.width, p = V.me.g.position, sc = W / 160;
+  g.fillStyle = '#1d2330'; g.fillRect(0, 0, W, W); g.save(); g.translate(W / 2, W / 2); g.rotate(-V.yaw + Math.PI); g.translate(-p.x * sc, -p.z * sc);
+  g.strokeStyle = '#59606e'; g.lineWidth = ROAD * sc; for (let k = 0; k <= N; k++) { const c0 = nodeXY(k, 0)[0]; g.beginPath(); g.moveTo(c0 * sc, -HALF * sc); g.lineTo(c0 * sc, HALF * sc); g.moveTo(-HALF * sc, c0 * sc); g.lineTo(HALF * sc, c0 * sc); g.stroke() }
+  if (V.gps && V.gps.pts) { g.strokeStyle = '#22d3ff'; g.lineWidth = 4; g.beginPath(); V.gps.pts.forEach(([x, z], i) => i ? g.lineTo(x * sc, z * sc) : g.moveTo(x * sc, z * sc)); g.stroke(); g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(V.gps.sp.x * sc, V.gps.sp.z * sc, 6, 0, 7); g.fill() }
+  g.restore(); g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(W / 2, W / 2 - 8); g.lineTo(W / 2 - 6, W / 2 + 6); g.lineTo(W / 2 + 6, W / 2 + 6); g.fill();
+}
 // ---------------------------------------------------------------- boucle
 function nearest() {
   const p = V.me.g.position; let best = null, bd = 1e9;
@@ -557,11 +729,14 @@ function nearest() {
 }
 function onAction() {
   const n = V.near; if (!n) return;
+  if (n.t === 'exit') return exitCar();
+  if (n.t === 'car') return enterCar();
   if (n.t === 'npc') return talk(n.n);
   if (n.t === 'peer') return panel(`<h2>🌐 ${n.name}</h2><p>Un autre joueur en ligne. Que veux-tu faire ?</p><button class="big" data-v="duel">⚔️ Le défier en match</button><button class="big sec" data-v="inv">🏠 L'inviter chez moi</button><button class="big sec" data-v="x">Rien</button>`,
     v => { closePanel(); if (v === 'duel') net.duel(n.id); if (v === 'inv') { net.invite(n.id); toastV('Invitation envoyée 📨') } });
   const s = n.s;
   if (s.kind === 'shop') return shop(s.shop);
+  if (s.kind === 'cars') return carShop();
   if (s.kind === 'travel') return travelSpot(s);
   if (s.kind === 'club') return clubSpot(s);
   if (s.kind === 'train') return trainSpot();
@@ -575,8 +750,9 @@ function collide(p) {
 function frame(now) {
   if (!V.on) return; requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now;
-  if (!V.paused) {
-    const J = V.joy, kx = (V.keys.ArrowRight || V.keys.KeyD ? 1 : 0) - (V.keys.ArrowLeft || V.keys.KeyA || V.keys.KeyQ ? 1 : 0), kz = (V.keys.ArrowDown || V.keys.KeyS ? 1 : 0) - (V.keys.ArrowUp || V.keys.KeyW || V.keys.KeyZ ? 1 : 0);
+  if (!V.paused && V.driving) { drive(dt); animate(V.me, 0, dt) }
+  if (!V.paused && !V.driving) {
+    const J = V.joy, kx = (V.keys.ArrowLeft || V.keys.KeyA || V.keys.KeyQ ? 1 : 0) - (V.keys.ArrowRight || V.keys.KeyD ? 1 : 0), kz = (V.keys.ArrowUp || V.keys.KeyW || V.keys.KeyZ ? 1 : 0) - (V.keys.ArrowDown || V.keys.KeyS ? 1 : 0);
     let jx = J.x + kx, jz = J.z + kz; const m = Math.min(1, Math.hypot(jx, jz));
     const run = V.running || V.keys.ShiftLeft, sp = m * (run ? 7.5 : 4.2); V.speed = sp;
     if (m > .05) { const a = Math.atan2(jx, jz) + V.yaw; const vx = Math.sin(a) * sp, vz = Math.cos(a) * sp; const p = V.me.g.position; p.x += vx * dt; p.z += vz * dt; collide(p); const tr = Math.atan2(vx, vz); let d = tr - V.me.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); V.me.g.rotation.y += d * Math.min(1, dt * 10) }
@@ -591,12 +767,16 @@ function frame(now) {
     }
     for (const g of V.guests || []) { const a = Math.atan2(V.me.g.position.x - g.P.g.position.x, V.me.g.position.z - g.P.g.position.z); g.P.g.rotation.y = a; animate(g.P, 0, dt) }
     net.tick(dt);
-    V.near = nearest(); const b = V.actBtn;
-    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'npc' ? '💬 Parler' : V.near.t === 'peer' ? '🌐 ' + V.near.name : ({ shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
+  }
+  if (!V.paused) {
+    if (V.driving) net.tick(dt); gpsTick(dt); V.mmT = (V.mmT || 0) + dt; if (V.mmT > .1) { V.mmT = 0; minimap() }
+    V.near = V.driving ? { t: 'exit' } : nearest(); if (!V.driving && !V.near && V.car && Math.hypot(V.car.x - V.me.g.position.x, V.car.z - V.me.g.position.z) < 3.2) V.near = { t: 'car' }; const b = V.actBtn;
+    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' ? '💬 Parler' : V.near.t === 'peer' ? '🌐 ' + V.near.name : ({ cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
     V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : '📍 ' + cityOf().n;
   }
   // caméra 3e personne
-  const p = V.me.g.position, dist = 7.5, h = 3.6; V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dist, p.y + h, p.z - Math.cos(V.yaw) * dist), .15); V.cam.lookAt(p.x, p.y + 1.4, p.z);
+  if (V.driving) { const c = V.car; const ty = c.yaw + Math.PI / 2; let d = ty - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 3) }
+  const p = V.me.g.position, dist = V.driving ? 10 : 7.5, h = V.driving ? 4.2 : 3.6; V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dist, p.y + h, p.z - Math.cos(V.yaw) * dist), .15); V.cam.lookAt(p.x, p.y + 1.4, p.z);
   V.sun.position.set(p.x + 30, 60, p.z + 20); V.sun.target.position.set(p.x, 0, p.z);
   V.r.render(V.S, V.cam);
 }
@@ -627,21 +807,24 @@ function leave() {
   V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')) };
+export const _dbg = { travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load();
   if (!localStorage.getItem(SAVE_KEY)) { const c = api.career && api.career(); if (c && c.city) V.save.city = c.city; save() }
   if (!document.getElementById('ville-css')) { const s = document.createElement('style'); s.id = 'ville-css'; s.textContent = css; document.head.appendChild(s) }
   V.root = el(`<div id="ville"><canvas></canvas>
     <div class="vtop"><span class="chip vmoney">💶 ∞</span><span class="chip vcal">📅</span><span class="chip vplace">Ville</span><span class="chip vnet">🌐…</span><span style="flex:1"></span>
-    <button class="btn vphone">📱</button><button class="btn vlook">🪞</button><button class="btn vhome">🏠</button><button class="btn vquit">✕</button></div>
-    <div class="joy"><i></i></div><button class="run">SPRINT</button><button class="act">Parler</button>
+    <button class="btn vgpsb">🧭</button><button class="btn vcarb">🚗</button><button class="btn vphone">📱</button><button class="btn vlook">🪞</button><button class="btn vhome">🏠</button><button class="btn vquit">✕</button></div>
+    <div class="vgps" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:58px;background:#0b2a3acc;border:1px solid #22d3ff88;border-radius:14px;padding:8px 14px;text-align:center;font-weight:700;min-width:220px"></div><canvas class="mini" width="240" height="240"></canvas><div class="vspeed" style="position:absolute;right:140px;bottom:112px;font:900 22px Barlow,Arial;text-shadow:0 2px 6px #000"></div><div class="joy"><i></i></div><button class="run">SPRINT</button><button class="act">Parler</button>
     <div class="panel vload"><div class="card"><h2>🏙️ Alonek City</h2><p>Chargement de la ville…</p></div></div></div>`);
   document.body.appendChild(V.root);
   V.actBtn = V.root.querySelector('.act'); V.hudPlace = V.root.querySelector('.vplace'); V.hudNet = V.root.querySelector('.vnet');
   V.root.querySelector('.vquit').onclick = () => { leave(); api.back() };
   V.root.querySelector('.vlook').onclick = () => relooking();
   V.root.querySelector('.vphone').onclick = () => phone();
+  V.root.querySelector('.vgpsb').onclick = () => gpsMenu();
+  V.root.querySelector('.vcarb').onclick = () => { if (!V.save.car) { toastV('Pas encore de voiture : va chez Alonek Motors (🧭 GPS → Concession)'); gpsStart(V.spots.find(s => s.kind === 'cars'), 'Concession') } else if (V.driving) exitCar(); else callCar(false) };
+  V.mini = V.root.querySelector('.mini');
   V.root.querySelector('.vhome').onclick = () => { const h = V.homes[V.save.home]; if (h) { V.me.g.position.set(h[0], 0, h[1]); toastV('Retour à la maison 🏠') } };
   const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
   V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: !lo, powerPreference: 'high-performance' }); V.r.setPixelRatio(Math.min(devicePixelRatio || 1, lo ? 1.4 : 2)); V.r.setSize(innerWidth, innerHeight, false);
@@ -649,7 +832,7 @@ export async function open(api) {
   V.S = new T.Scene(); V.S.background = new T.Color(0x9fd0f2); V.S.fog = new T.Fog(0x9fd0f2, 90, 320); V.cam = new T.PerspectiveCamera(55, innerWidth / innerHeight, .1, 900);
   V.hemi = new T.HemisphereLight(0xdff1ff, 0x4a4030, 1.1); V.S.add(V.hemi);
   V.sun = new T.DirectionalLight(0xfff2dd, 2.6); V.sun.castShadow = true; V.sun.shadow.mapSize.set(lo ? 1024 : 2048, lo ? 1024 : 2048); const sc = V.sun.shadow.camera; sc.left = sc.bottom = -40; sc.right = sc.top = 40; sc.far = 160; V.sun.shadow.bias = -.0008; V.S.add(V.sun); V.S.add(V.sun.target);
-  try { await loadModel() } catch (e) { V.root.querySelector('.vload .card').innerHTML = '<h2>Oups</h2><p>Le monde 3D n\'a pas pu se charger (active la HD dans les paramètres).</p>'; return }
+  try { await loadModel(); await loadAssets() } catch (e) { V.root.querySelector('.vload .card').innerHTML = '<h2>Oups</h2><p>Le monde 3D n\'a pas pu se charger (active la HD dans les paramètres).</p>'; return }
   V.world = buildCity(V.S); setDay();
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);
   spawnNPCs(); spawnGuests(); bindControls(); V.yaw = Math.PI;
