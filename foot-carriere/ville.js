@@ -49,8 +49,8 @@ function patrimoine() { const hv = { studio: 180000, maison: 450000, villa: 2400
 // 1 seconde réelle = 2 minutes de jeu (une journée ≈ 12 min). Vitesses ×1, ×10, ×60. Le temps s'arrête quand un menu est ouvert.
 const DOW = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const hm = t => String(Math.floor(t / 60) % 24).padStart(2, '0') + 'h' + String(Math.floor(t % 60)).padStart(2, '0');
-function CN() { try { return V.api.careerNow ? V.api.careerNow() : null } catch (e) { return null } }
-function syncWeek() { const c = CN(), k = V.save.cal; if (!c) return; if (k.week == null || c.day < k.week || c.day > k.week + 1) k.week = c.day }
+function CN(fresh) { const now = performance.now(); if (!fresh && V.cn && now - V.cn.t < 3000) return V.cn.v; let v = null; try { v = V.api.careerNow ? V.api.careerNow() : null } catch (e) {} V.cn = { t: now, v }; return v }
+function syncWeek() { const c = CN(true), k = V.save.cal; if (!c) return; if (k.week == null || c.day < k.week || c.day > k.week + 1) k.week = c.day }
 // les rendez-vous d'un jour (absolu) : entraînements, matchs (dates réelles de la carrière), presse, perso
 function dayEvents(d) {
   const k = V.save.cal, c = CN(), dow = d % 7, off = Math.floor(d / 7) - Math.floor(k.d / 7), ev = [], R = V.save.rel;
@@ -90,7 +90,8 @@ function advance(min, auto) {
     checkEvents(auto); if (k.t >= 1440 - 1e-6) { k.t = 0; newDay(auto) }
     if (V.paused && !auto) break;
   }
-  if (!V.save.day !== !(lightAt(k.t) > .5) || auto) setDay(); save(); hud();
+  const now = performance.now(); if (auto || now - (V.lightT || 0) > 1000) { V.lightT = now; setDay() }
+  if (auto || now - (V.svT || 0) > 5000) { V.svT = now; save() } hud();
 }
 function checkEvents(auto) {
   const k = V.save.cal, D = k.done = k.done || {};
@@ -118,7 +119,7 @@ function matchPrompt(e) {
 }
 // simulation instantanée du match du jour : vraies conséquences (classement, stats, saison)
 function simNow(auto, why) {
-  const r = V.api.simCareer && V.api.simCareer(); if (!r) return; const k = V.save.cal;
+  const r = V.api.simCareer && V.api.simCareer(); V.cn = null; if (!r) return; const k = V.save.cal;
   V.save.forme = Math.max(20, V.save.forme - (r.played ? 12 : 0)); if (r.played) V.save.pop = Math.max(0, Math.min(100, V.save.pop + (r.mg > r.og ? 2 : r.mg < r.og ? -1 : 0) + r.goals));
   (V.simLog = V.simLog || []).push(r); save();
   if (!auto) showSim([r], why);
@@ -149,9 +150,9 @@ function speedBtn() { const k = V.save.cal; k.speed = { 1: 10, 10: 60, 60: 1 }[k
 function nextSlot(n) { advance((n || 1) * 120, true) }
 function nextMatch() { const k = V.save.cal; for (let d = k.d; d < k.d + 10; d++) for (const e of dayEvents(d)) if (e.k === 'match' && (d > k.d || (V.save.cal.done || {})[evKey(d, e)] !== 'ok')) return { d, e }; return null }
 function hud() {
-  if (!V.root) return; const k = V.save.cal, ev = dayEvents(k.d).filter(e => e.t + (e.dur || 0) >= k.t && e.k !== 'repos')[0] || dayEvents(k.d)[0];
-  V.root.querySelector('.vmoney').textContent = '💶 ' + eur(V.save.money);
-  V.root.querySelector('.vcal').textContent = `📅 ${DOW[k.d % 7]} ${hm(k.t)}${ev ? ' · ' + ev.ic + (ev.t ? ' ' + hm(ev.t) : '') : ''}`;
+  if (!V.root) return; const k = V.save.cal; if (V.hudK === Math.floor(k.t) + k.d * 1440 && V.hudMo === V.save.money) return; V.hudK = Math.floor(k.t) + k.d * 1440; V.hudMo = V.save.money; const ev = dayEvents(k.d).filter(e => e.t + (e.dur || 0) >= k.t && e.k !== 'repos')[0] || dayEvents(k.d)[0];
+  const tm = '💶 ' + eur(V.save.money), tc = `📅 ${DOW[k.d % 7]} ${hm(k.t)}${ev ? ' · ' + ev.ic + (ev.t ? ' ' + hm(ev.t) : '') : ''}`;
+  if (V.hudM !== tm) { V.hudM = tm; V.root.querySelector('.vmoney').textContent = tm } if (V.hudC !== tc) { V.hudC = tc; V.root.querySelector('.vcal').textContent = tc }
   const sb = V.root.querySelector('.vspd'); if (sb) sb.textContent = (k.speed || 1) === 1 ? '⏱️×1' : '⏩×' + k.speed;
 }
 function agendaTab() {
@@ -951,7 +952,7 @@ async function enterShoeShop(s) {
   closePanel(); toastV('👟 Ouverture de STRIDE LAB…');
   try { await loadBoutiques() } catch (e) { return shop('chaussures') }
   buildShoeShop();
-  if (!V.shopReal) { V.shopReal = {}; await Promise.all(['karim', 'lina', 'client_moussa', 'client_mei', 'client_theo', 'client_bernard'].map(id => makePerso(id).then(P => V.shopReal[id] = P).catch(e => console.warn('perso', id, e)))) }
+  if (!V.shopReal && !V.lo) { V.shopReal = {}; await Promise.all(['karim', 'lina', 'client_moussa', 'client_mei', 'client_theo', 'client_bernard'].map(id => makePerso(id).then(P => V.shopReal[id] = P).catch(e => console.warn('perso', id, e)))) }
   spawnShopPeople(); V.cart = []; V.shopOut = { x: s.x, z: s.z + 1.2 };
   V.room = { id: 'shoes', o: SH, b: [-8.3, 8.3, -5.15, 5.75], cam: [-8.8, 8.8, -5.85, 5.95], cy: 3.3, spots: V.shopSpots, solids: V.shopSolids, name: '👟 STRIDE LAB' };
   V.inside = true; V.me.g.position.set(SH.x, 0, SH.z + 3.9); V.me.g.rotation.y = Math.PI; V.yaw = Math.PI; V.cam.position.set(SH.x, 2.4, SH.z + 5.9); V.r.toneMappingExposure = .72;
@@ -1270,7 +1271,7 @@ function bindControls() {
 
 // ---------------------------------------------------------------- ouverture / fermeture
 function leave() {
-  V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
+  save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
 export const _dbg = { skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
@@ -1294,7 +1295,7 @@ export async function open(api) {
   V.root.querySelector('.vcarb').onclick = () => { if (!V.save.car) { toastV('Pas encore de voiture : va chez Alonek Motors (🧭 GPS → Concession)'); gpsStart(V.spots.find(s => s.kind === 'cars'), 'Concession') } else if (V.driving) exitCar(); else callCar(false) };
   V.mini = V.root.querySelector('.mini');
   V.root.querySelector('.vhome').onclick = () => { if (V.fly || V.driving) return toastV('Arrête-toi d\'abord'); if (V.inside) return; const h = V.homes[V.save.home]; if (h) { V.me.g.position.set(h[0], 0, h[1]); enterHome() } };
-  const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
+  const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4; V.lo = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
   V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: !lo, powerPreference: 'high-performance' }); V.r.setPixelRatio(Math.min(devicePixelRatio || 1, lo ? 1.4 : 2)); V.r.setSize(innerWidth, innerHeight, false);
   V.r.outputColorSpace = T.SRGBColorSpace; V.r.toneMapping = T.ACESFilmicToneMapping; V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFShadowMap;
   V.S = new T.Scene(); V.S.background = new T.Color(0x9fd0f2); V.S.fog = new T.Fog(0x9fd0f2, 90, 320); V.cam = new T.PerspectiveCamera(55, innerWidth / innerHeight, .1, 900);

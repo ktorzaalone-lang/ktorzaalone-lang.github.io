@@ -1,4 +1,9 @@
 # Changelog
+## v13.9 — 18/12/2026 (corrections après retour d'Alone)
+- **Ça ramait** : le monde sauvegardait et recalculait toute la carrière à chaque image (60 fois par seconde) depuis la v13.7. Corrigé : calcul mis en cache, sauvegarde toutes les 5 s, affichage mis à jour seulement quand l'heure change.
+- Personnages 2× plus légers (textures recompressées : 3–4 Mo → 1,5–2,7 Mo). Sur les appareils faibles, le magasin garde les anciens personnages.
+- **Modes retrouvés** : menu avec « Ma carrière · Menus » (compo, classement, mercato) et « Ma carrière · Ma ville », en plus de « Continuer ».
+- **Match 11 contre 11** : avant le coup d'envoi tu choisis « Je contrôle : toute l'équipe » (par défaut, tu changes de joueur comme dans un match rapide) ou « mon joueur seul ». Bouton « Simuler le match » aussi en carrière joueur.
 ## v13.8 — 17/12/2026
 - **Premiers vrais personnages** (MakeHuman/MPFB) dans STRIDE LAB : Karim, Lina et 4 clients, chacun avec son visage, sa morphologie, sa coiffure et de **vrais vêtements 3D séparés** (polo, débardeur, sweat à capuche, pull, jeans, pantalons, baskets, chaussures de ville).
 - `3d/retarget.js` : les animations du jeu (Mixamo) sont transférées sur ces nouveaux squelettes (alignement de la pose de repos).
