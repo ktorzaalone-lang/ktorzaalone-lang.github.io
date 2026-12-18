@@ -1,5 +1,10 @@
 # Rapport de tests
 
+## v14.3 — GPS (11 destinations testées dans le jeu lancé)
+Départ : devant la maison. Pour chaque destination : tracé calculé, mètres de tracé à l'intérieur d'un bâtiment, arrivée détectée.
+- Avant (v14.2) : Concession introuvable ; les 10 autres traversaient 11 à 17 m de bâtiments.
+- Après (v14.3) : Stade, Maison, Entraînement, Gare, Aéroport, Concession, Resto, Jet, Chaussures, Maison Vérane, City stade → 0 m dans les bâtiments, arrivée OK pour les 11.
+
 ## v14.2 — match 11 contre 11
 - v12.7 d'origine (commit c7715b3) lancée à côté de la version actuelle.
 - Simulation de 4 minutes de jeu bot contre bot en 11v11 : v12.7 d'origine 0-0, 38 + 34 passes, 23 tacles ; v14.2 « classique » 1-0, 44 + 37 passes, 19 tacles, 0 faute ; v14.2 « règles complètes » 3 fautes, 1 carton jaune. Aucune erreur JavaScript.

@@ -1,4 +1,7 @@
 # Changelog
+## v14.3 — 18/12/2026
+- **Image floue sur téléphone corrigée** : depuis la v13.1, le match en HD coupait l'anticrénelage et limitait la résolution à 1,5× sur mobile. Retour aux réglages de la v12.7 (anticrénelage + 1,75×). Même chose dans la ville (1,6× + anticrénelage).
+- **GPS réparé** : (1) la destination « Concession » ne marchait pas — la concession Alonek Motors avait disparu de la ville depuis la v13.4 (plus de bâtiment ni de point d'arrivée) : elle est revenue ; (2) le tracé coupait à travers les immeubles au départ et à l'arrivée : il part maintenant de la route la plus proche et arrive par la rue d'accès qui ne traverse aucun bâtiment.
 ## v14.2 — 18/12/2026 (urgence match)
 - **Le match 11 contre 11 retrouve le moteur de la v12.7** (celui qu'Alone préfère) : coup d'envoi, ballon, passes, frappes, tacles, pressing, dribbles, coups de pied arrêtés et IA reprennent exactement le code v12.7 (`arcStep_127`, `arcBall_127`, `arcTackle_127`, `arcShoot_127`, `arcSkill_127`, `spPlan_127`, `arcRestart_127`, `arcKickoff_127`, `arcPressSteal_127`, `ballSim_127`).
 - Les nouveautés v12.8+ (fautes, cartons, penaltys en jeu, temps additionnel) deviennent une **option** dans Paramètres → « Moteur de match : Règles complètes ». Par défaut : Classique v12.7.

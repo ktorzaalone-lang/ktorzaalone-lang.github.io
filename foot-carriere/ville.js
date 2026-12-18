@@ -378,6 +378,15 @@ function buildCity(S) {
       V.spots.push({ x, z: z + 9, r: 5.5, kind: 'food', food: kind, name: L[0] });
       continue;
     }
+    if (kind === 'concession') {
+      const b = new T.Mesh(new T.BoxGeometry(30, 7, 14), new T.MeshStandardMaterial({ color: 0x1a1d24, metalness: .5, roughness: .3 })); b.position.set(x, 3.5, z - 12); b.castShadow = true; W.add(b); solid(x, z - 12, 30, 14);
+      const g2 = new T.Mesh(new T.PlaneGeometry(28, 5), new T.MeshStandardMaterial({ color: 0x9fd3ff, roughness: .05, metalness: .6, transparent: true, opacity: .75 })); g2.position.set(x, 2.8, z - 4.98); W.add(g2);
+      const s = sign('ALONEK MOTORS', '#111', '#ffd34d', 14); s.position.set(x, 6.2, z - 4.95); W.add(s);
+      const floor = new T.Mesh(new T.PlaneGeometry(BLOCK - 4, 18).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x55585e, roughness: .4, metalness: .3 })); floor.position.set(x, .215, z + 8); W.add(floor);
+      CARS_SHOP.forEach((c, k) => { place(c.m, x - 16 + k * 8, z + 8, Math.PI / 2, 1, c.col) });
+      V.spots.push({ x, z: z + 1, r: 6, kind: 'cars', name: 'Alonek Motors' });
+      continue;
+    }
     if (kind === 'centre') {
       const grass = new T.Mesh(new T.PlaneGeometry(BLOCK, BLOCK).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x3a8a3a, roughness: 1 })); grass.position.set(x, .19, z); W.add(grass);
       for (let k = 0; k < 6; k++) { const c = new T.Mesh(new T.ConeGeometry(.25, .5, 8), new T.MeshStandardMaterial({ color: 0xff7a1a })); c.position.set(x - 10 + k * 4, .45, z + 6); W.add(c) }
@@ -1321,12 +1330,21 @@ function gpsMenu() {
 function gpsStart(sp, name) { gpsStop(); V.gps = { sp, name, t: 0 }; gpsRoute(); toastV('🧭 Guidage vers ' + name) }
 function gpsStop() { if (V.gps && V.gps.line) V.S.remove(V.gps.line); V.gps = null; V.root.querySelector('.vgps').style.display = 'none' }
 function nearestNode(x, z) { let best = null, bd = 1e9; for (let k = 0; k <= N; k++) for (let l = 0; l <= N; l++) { const [nx, nz] = nodeXY(k, l), d = Math.hypot(nx - x, nz - z); if (d < bd) { bd = d; best = [k, l] } } return best }
+// point de la chaussée le plus proche (axe de la route) + le carrefour le plus proche SUR cette route
+function onRoad(x, z) {
+  const S = BLOCK + ROAD, fk = (x + HALF - ROAD / 2) / S, fl = (z + HALF - ROAD / 2) / S, cl = v => Math.max(0, Math.min(N, v)), cands = [];
+  for (const k of new Set([cl(Math.floor(fk)), cl(Math.ceil(fk))])) { const cx = nodeXY(k, 0)[0], zz = Math.max(nodeXY(0, 0)[1], Math.min(nodeXY(0, N)[1], z)); cands.push({ p: [cx, zz], node: [k, cl(Math.round((zz + HALF - ROAD / 2) / S))] }) }
+  for (const l of new Set([cl(Math.floor(fl)), cl(Math.ceil(fl))])) { const cz = nodeXY(0, l)[1], xx = Math.max(nodeXY(0, 0)[0], Math.min(nodeXY(N, 0)[0], x)); cands.push({ p: [xx, cz], node: [cl(Math.round((xx + HALF - ROAD / 2) / S)), l] }) }
+  const blocked = c => { const [x1, z1] = c.p, L = Math.hypot(x1 - x, z1 - z); for (let t = 1; t < L; t += .8) { const px = x + (x1 - x) * t / L, pz = z + (z1 - z) * t / L; if (V.solids.some(b => px > b.x0 && px < b.x1 && pz > b.z0 && pz < b.z1)) return true } return false };
+  cands.forEach(c => { c.d = Math.hypot(c.p[0] - x, c.p[1] - z) + (blocked(c) ? 1e4 : 0) }); cands.sort((a, b) => a.d - b.d); return cands[0];
+}
 function gpsRoute() {
-  const G = V.gps, p = V.me.g.position, a = nearestNode(p.x, p.z), b = nearestNode(G.sp.x, G.sp.z);
-  const pts = [[p.x, p.z]]; let [k, l] = a; pts.push(nodeXY(k, l));
+  const G = V.gps, p = V.me.g.position, A = onRoad(p.x, p.z), B = onRoad(G.sp.x, G.sp.z), a = A.node, b = B.node;
+  const pts = [[p.x, p.z], A.p]; let [k, l] = a; pts.push(nodeXY(k, l));
   const dx = Math.sign(b[0] - k), dz = Math.sign(b[1] - l), xFirst = Math.abs(b[0] - k) >= Math.abs(b[1] - l);
   const stepX = () => { while (k !== b[0]) { k += dx; pts.push(nodeXY(k, l)) } }, stepZ = () => { while (l !== b[1]) { l += dz; pts.push(nodeXY(k, l)) } };
   if (xFirst) { stepX(); stepZ() } else { stepZ(); stepX() }
+  pts.push(B.p);
   pts.push([G.sp.x, G.sp.z]); G.pts = pts;
   if (G.line) V.S.remove(G.line);
   const grp = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0x22d3ff, transparent: true, opacity: .85, depthWrite: false });
@@ -1479,7 +1497,7 @@ function leave() {
   save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load();
   if (!localStorage.getItem(SAVE_KEY)) { const c = api.career && api.career(); if (c && c.city) V.save.city = c.city; save() }
@@ -1501,7 +1519,7 @@ export async function open(api) {
   V.mini = V.root.querySelector('.mini');
   V.root.querySelector('.vhome').onclick = () => { if (V.fly || V.driving) return toastV('Arrête-toi d\'abord'); if (V.inside) return; const h = V.homes[V.save.home]; if (h) { V.me.g.position.set(h[0], 0, h[1]); enterHome() } };
   const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4; V.lo = (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2;
-  V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: !lo, powerPreference: 'high-performance' }); V.r.setPixelRatio(Math.min(devicePixelRatio || 1, lo ? 1.4 : 2)); V.r.setSize(innerWidth, innerHeight, false);
+  V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: true, powerPreference: 'high-performance' }); V.r.setPixelRatio(Math.min(devicePixelRatio || 1, lo ? 1.6 : 2)); V.r.setSize(innerWidth, innerHeight, false);
   V.r.outputColorSpace = T.SRGBColorSpace; V.r.toneMapping = T.ACESFilmicToneMapping; V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFShadowMap;
   V.S = new T.Scene(); V.S.background = new T.Color(0x9fd0f2); V.S.fog = new T.Fog(0x9fd0f2, 90, 320); V.cam = new T.PerspectiveCamera(55, innerWidth / innerHeight, .1, 900);
   V.hemi = new T.HemisphereLight(0xdff1ff, 0x4a4030, 1.1); V.S.add(V.hemi);
