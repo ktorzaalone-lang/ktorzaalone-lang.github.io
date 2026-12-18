@@ -42,7 +42,9 @@ Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, n
 const g = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1200), new THREE.MeshStandardMaterial({ color: 0x8d8780, roughness: .95 }));
 g.rotation.x = -Math.PI / 2; g.position.y = -0.02; g.receiveShadow = true; S.add(g);
 const bar = document.querySelector('#bar i');
-new GLTFLoader().load('3d/lyon/lyon_recamier.glb', gl => {
+const LIEU = new URLSearchParams(location.search).get('lieu') === 'groupama' ? 'groupama' : 'recamier';
+if (LIEU === 'groupama') document.querySelector('#hud .pill:last-child').textContent = '🏟️ Groupama Stadium (Décines)';
+new GLTFLoader().load(LIEU === 'groupama' ? '3d/lyon/groupama.glb' : '3d/lyon/lyon_recamier.glb', gl => {
   gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = !/Routes/.test(o.name); o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8 } });
   S.add(gl.scene); document.getElementById('load').remove();
 }, e => { if (e.total) bar.style.width = (100 * e.loaded / e.total) + '%' }, err => { document.getElementById('load').textContent = 'Erreur de chargement : ' + err.message });
@@ -50,6 +52,7 @@ new GLTFLoader().load('3d/lyon/lyon_recamier.glb', gl => {
 const A = [-31.7, 100.7], B = [22.8, 156.6], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);
 const pos = new THREE.Vector3(A[0] + dx / L * 5 - dy / L * 2.5, 1.7, -(A[1] + dy / L * 5 + dx / L * 2.5));
 let yaw = Math.atan2(-dx, dy), pitch = 0; // regarde le long de la rue
+if (LIEU === 'groupama') { pos.set(0, 1.7, 30); yaw = 0; } // sur la pelouse, face au but
 const keys = {}; addEventListener('keydown', e => keys[e.key.toLowerCase()] = 1); addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0);
 let jx = 0, jy = 0, jid = null, lid = null, lx = 0, ly = 0;
 const joy = document.getElementById('joy'), knob = document.getElementById('knob');
