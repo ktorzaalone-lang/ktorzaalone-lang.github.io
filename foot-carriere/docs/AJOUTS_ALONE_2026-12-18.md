@@ -82,3 +82,6 @@ Démarrage : quand Alone est sur son Mac (Blender + MCP for Blender).
 - Lyon, quartier de la rue Juliette Récamier (Lyon 6e, Brotteaux) jusqu'à la Part-Dieu (gare, centre commercial, tour « Crayon ») : vraies rues OpenStreetMap, façades lyonnaises détaillées, vrais pavés/trottoirs, vrais arbres et voitures, éclairage précalculé. C'est la zone « avant/après » qui sert de modèle de qualité pour tout le reste.
 - Puis le Groupama Stadium (Décines) et les autres lieux connus de Lyon.
 - Ne jamais afficher de numéro de rue ni le nom d'Alone sur un bâtiment réel (le jeu est public).
+
+## RÈGLE (Alone, 18/12 16h) : PAS DE MODE SÉPARÉ
+- Les villes réelles (Lyon Récamier/Part-Dieu…) et les stades (Groupama…) se vivent UNIQUEMENT dans le mode Carrière (« Ma ville »). Ne jamais ajouter de tuile, de mode ou de page séparée dans le menu pour ça. lyon.html reste seulement un outil de test interne, non lié depuis le jeu.

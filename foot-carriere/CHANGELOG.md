@@ -1,4 +1,6 @@
 # Changelog
+## v14.8 — 18/12/2026
+- Retrait des tuiles « Lyon réel » / « Groupama Stadium » du menu : Alone ne veut PAS de modes séparés. Les villes et les stades font partie du mode Carrière (« Ma ville »).
 ## v14.7 — 18/12/2026
 - Menu : deux nouvelles tuiles « Lyon réel » (rue Juliette Récamier → Part-Dieu, vraies rues et bâtiments OpenStreetMap faits dans Blender) et « Groupama Stadium » (1er modèle Blender). Aperçus à pied (lyon.html), pas encore intégrés à « Ma ville » (prochaine tâche de l'agent).
 ## v14.6 — 18/12/2026 (Ma ville sur iPhone)

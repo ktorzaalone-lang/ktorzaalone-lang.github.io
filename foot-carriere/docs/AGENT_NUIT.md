@@ -12,6 +12,8 @@ FAIT :
 
 - Groupama Stadium (1er jet, 16h) : 3d/lyon/groupama.glb (3,7 Mo) fait dans Blender — pelouse avec vrais marquages, ~58 rangées de gradins rouges (tribune basse + haute), toit blanc, rampe de projecteurs, façade. Dimensions approximatives (OpenStreetMap indisponible à ce moment-là). Aperçu : lyon.html?lieu=groupama (testé Playwright iPhone, pas d'erreur JS). Capture : docs/groupama_apercu.png. À améliorer avec Alone : forme exacte (OSM), façade à lamelles, écrans géants, bancs de touche, tunnel, vestiaires, supporters.
 
+IMPORTANT : Alone ne veut AUCUN mode/tuile séparé — tout dans « Ma ville » (mode Carrière). Les tuiles ajoutées en v14.7 ont été retirées en v14.8.
+
 PROCHAINE TÂCHE EXACTE (agent) :
 1. Intégrer 3d/lyon/lyon_recamier.glb dans ville.js quand la ville = Lyon : charger le glb, collisions depuis les emprises des bâtiments de lyon_recamier_osm.json (projection : LAT0=45.7645, LON0=4.8555, x=(lon-LON0)*111320*cos(LAT0), y=(lat-LAT0)*110540 ; glTF : three x = x, three z = -y), point d'apparition rue Juliette Récamier, garder les boutiques/maison existantes accessibles (les replacer sur des rez-de-chaussée réels), mention « © contributeurs OpenStreetMap ». Ne rien casser pour les autres villes.
 2. Arbres : instancier un arbre léger existant (3d/) aux positions natural=tree de l'OSM (InstancedMesh).
