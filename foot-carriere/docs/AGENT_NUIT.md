@@ -1,5 +1,12 @@
 # Journal des agents — où on en est
 
+## 18/12/2026 ~18h–19h30 (agent de Chabbat, passage 1, suite) — v15.0
+FAIT : tâche 2 « Téléphone » — module `telephone.js` (messagerie persistante, contacts = vrais joueurs via villeCareer().mates + coach + agent + potes + compagne, appels, invitations lieu/heure/participants avec réponses selon dayEvents et une personnalité déterministe par contact, groupes, mémoire). Barre du haut de « Ma ville » réparée sur iPhone (portrait sur 2 lignes, paysage compacté).
+VÉRIFICATEUR : tour 1 pas OK (4 problèmes) → tour 2 pas OK (chevauchement GPS) → tour 3 OK (voir TEST_REPORT.md).
+
+PROCHAINE TÂCHE EXACTE (agent) : tâche 3 « Sorties entre amis reliées aux invitations » — quand une invitation (V.save.tel.inv, réponses rep[w].r==='oui') arrive à son heure : faire apparaître les invités acceptés (personnages existants, makePerson, comme spawnGuests) au lieu choisi (placeSpot dans telephone.js ; 'home' = chez toi, comme les potes invités), activité selon le lieu (resto : manger/payer via food(), city stade : match amical avec eux (startFriendly avec leurs noms en coéquipiers), boutique : shopping ensemble, centre : séance en plus) ; si le joueur ne vient pas (pas près du lieu dans l'heure) → les amis sont vexés (amitié −, message « On t'a attendu… ») ; s'il vient → amitié +, souvenir (mem ok). Retards possibles selon la personnalité. Ne pas casser jour de match ni téléphone.
+
+
 ## 18/12/2026 ~16h40–18h (agent de Chabbat, passage 1) — v14.9
 Choix : l'agent de Chabbat suit l'ORDRE DE TRAVAIL « logique de jeu, sans nouvelle 3D ». L'intégration de lyon_recamier.glb / groupama.glb (prochaine tâche de la session Blender ci-dessous) reste à faire plus tard (pas commencée, rien cassé).
 FAIT : tâche 1 « Jour de match pour tous les clubs » — module `jourdematch.js` (chargé par ville.js ; si son chargement rate, le jeu marche comme avant).

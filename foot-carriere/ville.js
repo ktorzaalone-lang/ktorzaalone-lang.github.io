@@ -93,6 +93,7 @@ function advance(min, auto) {
     checkEvents(auto); if (k.t >= 1440 - 1e-6) { k.t = 0; newDay(auto) }
     if (V.paused && !auto) break;
   }
+  if (V.TEL) try { V.TEL.tick(auto) } catch (e) { console.error(e) }
   const now = performance.now(); if (auto || now - (V.lightT || 0) > 1000) { V.lightT = now; setDay() }
   if (auto || now - (V.svT || 0) > 5000) { V.svT = now; save() } hud();
 }
@@ -566,7 +567,9 @@ const css = `#ville{position:fixed;inset:0;z-index:9000;background:#000;font-fam
 #ville .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#ville .big{width:100%;padding:12px;border-radius:14px;border:0;background:#ffd34d;color:#1b1400;font-weight:900;font-size:16px;margin-top:8px}
 #ville .sec{background:#22304f;color:#fff}#ville .sw{width:34px;height:34px;border-radius:50%;border:2px solid #fff3}
 #ville .toastv{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#0e1628ee;border:1px solid #ffd34d66;padding:9px 16px;border-radius:14px;font-weight:700;z-index:5}
-#ville .mini{position:absolute;right:10px;top:58px;width:120px;height:120px;border-radius:50%;background:#0008;border:2px solid #ffffff44}`;
+#ville .mini{position:absolute;right:10px;top:58px;width:120px;height:120px;border-radius:50%;background:#0008;border:2px solid #ffffff44}
+@media (min-width:601px) and (max-width:1100px){#ville .vnet{display:none}#ville .vtop{gap:6px}#ville .vtop .chip,#ville .vtop .btn{padding:6px 9px;font-size:13px}}
+@media (max-width:600px){#ville .vtop{flex-wrap:wrap;row-gap:6px;gap:6px;justify-content:flex-end}#ville .vtop>span:not(.chip){flex:1 0 100%!important;height:0}#ville .toastv{top:252px}#ville .vplace,#ville .vnet{display:none}#ville .vtop .chip,#ville .vtop .btn{padding:6px 9px;font-size:13px}#ville .mini{top:132px;width:100px;height:100px}#ville .vgps{top:132px!important}}`;
 
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild }
 function toastV(m) { if (!V.root) return; const t = el(`<div class="toastv">${m}</div>`); V.root.appendChild(t); setTimeout(() => t.remove(), 2200) }
@@ -855,17 +858,19 @@ function phone() {
   const s = V.save, ph = s.items.filter(x => x.startsWith('phone:')).map(x => PHONES[+x.slice(6)][0]).pop() || 'Téléphone', c = V.api.career && V.api.career();
   const days = Array.from({ length: 10 }, (_, k) => s.cal.d + k);
   panel(`<h2>📱 ${ph}</h2>
-    <div class="grid"><button class="it" data-v="tab:banque">🏦 Banque</button><button class="it" data-v="tab:agenda">📅 Agenda</button><button class="it" data-v="tab:potes">👥 Potes</button><button class="it" data-v="tab:carriere">⚽ Carrière</button><button class="it" data-v="tab:club">📣 Club</button><button class="it" data-v="tab:famille">💗 Famille</button><button class="it" data-v="tab:reglages">⚙️ Réglages</button></div>
+    <div class="grid"><button class="it" data-v="tab:banque">🏦 Banque</button><button class="it" data-v="tab:agenda">📅 Agenda</button><button class="it" data-v="tab:messages">💬 Messages</button><button class="it" data-v="tab:contacts">📇 Contacts</button><button class="it" data-v="tab:carriere">⚽ Carrière</button><button class="it" data-v="tab:club">📣 Club</button><button class="it" data-v="tab:famille">💗 Famille</button><button class="it" data-v="tab:reglages">⚙️ Réglages</button></div>
     <div style="margin-top:12px">${{
       banque: `<p>💶 Solde : <b>${eur(s.money)}</b><br>💼 Salaire : <b>${salaryDay().toLocaleString('fr-FR')} € / jour</b>${c ? ' (' + c.club + ')' : ''}<br>🏠 Patrimoine : <b>${patrimoine().toLocaleString('fr-FR')} €</b> (${s.houses.length} maison${s.houses.length > 1 ? 's' : ''}, ${s.items.length} objets)<br>🧾 Dépenses : ${(s.spent || 0).toLocaleString('fr-FR')} €</p>`,
       agenda: agendaTab(),
+      messages: V.TEL ? V.TEL.messagesTab() : '<p>Indisponible.</p>',
+      contacts: V.TEL ? V.TEL.contactsTab() : '<p>Indisponible.</p>',
       potes: s.friends.length ? `<p>${s.friends.map(f => '🤝 ' + f.n + (f.inv ? ' (chez toi)' : '')).join('<br>')}</p>` : '<p>Pas encore de potes : va parler aux gens dans la rue.</p>',
       carriere: c ? `<p>⚽ ${c.club} · prochain match : ${c.next || '—'}<br>⭐ Popularité : ${s.pop} · 💪 Forme : ${s.forme}%</p><button class="big" data-v="hub">📋 Ouvrir ma carrière</button>` : '<p>Pas de carrière en cours : crée-la depuis le menu principal.</p>',
       famille: family(),
       club: V.JD ? V.JD.tab() : '<p>Indisponible.</p>',
       reglages: `<p>Mode test budget illimité : <b>${s.unlimited ? 'activé' : 'désactivé'}</b> · Ton compte : ${(s.money).toLocaleString('fr-FR')} €</p><button class="big" data-v="unl">${s.unlimited ? 'Revenir à mon vrai compte (milliard + salaire)' : 'Activer le mode test (budget illimité)'}</button>`
     }[V.tab || 'banque']}</div><button class="big sec" data-v="x">Fermer</button>`,
-    v => { if (v === 'x') return closePanel(); if (v.startsWith('tab:')) { V.tab = v.slice(4); return phone() } if (v === 'hub') { leave(); V.api.goCareer('hub') } if (v === 'go:next') return goNextEvent(); if (v.startsWith('sk:')) return skipDays(+v.slice(3)); if (v === 'spd') { speedBtn(); return phone() }
+    v => { if (v === 'x') return closePanel(); if (v.startsWith('tab:')) { V.tab = v.slice(4); return phone() } if (v.startsWith('tel:') && V.TEL) return V.TEL.act(v.slice(4)); if (v === 'hub') { leave(); V.api.goCareer('hub') } if (v === 'go:next') return goNextEvent(); if (v.startsWith('sk:')) return skipDays(+v.slice(3)); if (v === 'spd') { speedBtn(); return phone() }
     if (v === 'unl') { s.unlimited = !s.unlimited; save(); hud(); return phone() } if (v.startsWith('fam:')) { famAct(v.slice(4)); return phone() } });
 }
 // ---------------------------------------------------------------- conférence de presse après le match
@@ -1556,7 +1561,7 @@ function leave() {
   save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { jd: () => V.JD, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { jd: () => V.JD, tel: () => V.TEL, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load();
   if (!localStorage.getItem(SAVE_KEY)) { const c = api.career && api.career(); if (c && c.city) V.save.city = c.city; save() }
@@ -1586,12 +1591,13 @@ export async function open(api) {
   try { await loadModel(); await loadAssets() } catch (e) { console.error(e); V.root.querySelector('.vload .card').innerHTML = '<h2>Oups</h2><p>Le monde 3D n\'a pas pu se charger.</p><pre style="white-space:pre-wrap;font-size:12px">' + String(e && e.message || e).replace(/[<>&]/g, '') + '</pre><button class="big" onclick="document.getElementById(\'ville\').remove()">Retour</button>'; return }
   V.r.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toastV('⚠️ Le téléphone a manqué de mémoire graphique : relance « Ma ville »') });
   try { const M = await import('./jourdematch.js' + new URL(import.meta.url).search); V.JD = M.makeMatchDay({ V, panel, closePanel, toastV, hm, DOW, evKey, save, hud, salaryDay, eur, gpsStart, leave, cityOf, simNow, showSim, simLine, endSeasonPrompt, dayEvents }) } catch (e) { console.error('jour de match indisponible', e); V.JD = null }
+  try { const M = await import('./telephone.js' + new URL(import.meta.url).search); V.TEL = M.makePhone({ V, panel, closePanel, toastV, hm, DOW, save, hud, dayEvents, gpsStart, leave, phone, coachName: () => V.JD ? V.JD.coachName() : 'du club' }) } catch (e) { console.error('téléphone indisponible', e); V.TEL = null }
   syncWeek(); V.world = buildCity(V.S); setDay();
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);
   spawnNPCs(); spawnGuests(); bindControls(); V.yaw = Math.PI;
   V.root.querySelector('.vload').remove(); V.on = true; V.last = 0; requestAnimationFrame(frame);
   if (api.create || !V.save.created) setTimeout(() => creator(true), 400);
   else if (api.result) setTimeout(() => { if (/carrière/.test(api.result)) { const h = V.homes[V.save.home]; if (h) V.me.g.position.set(h[0], 0, h[1]); syncWeek(); if (V.save.cal.t < 1320) V.save.cal.t = 1350; setDay(); save(); hud(); toastV('De retour à la maison après le match 🏠') } else press(api.result) }, 600);
-  hud(); toastV('Bienvenue à ' + cityOf().n + ' 🏙️ Bouge avec le joystick, parle aux gens, entre partout !');
+  hud(); if (V.TEL) V.TEL.badge(); toastV('Bienvenue à ' + cityOf().n + ' 🏙️ Bouge avec le joystick, parle aux gens, entre partout !');
   net.start();
 }

@@ -268,5 +268,5 @@ export function makeMatchDay(X) {
   }
 
   function newDay() { V.save.jd = null; V.save.jdLate = null; V.save.jdBench = null }
-  return { newDay, addDay, check, trainMissed, trainDone, clubSpot, trainSpot, tab, seq, rel, _missed: missed };
+  return { coachName: () => coachName(career()), newDay, addDay, check, trainMissed, trainDone, clubSpot, trainSpot, tab, seq, rel, _missed: missed };
 }

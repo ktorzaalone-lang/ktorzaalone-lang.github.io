@@ -1,4 +1,12 @@
 # Changelog
+## v15.0 — 18/12/2026 (agent de Chabbat : téléphone)
+- **Vrai téléphone** (nouveau module `telephone.js`) : onglets 💬 Messages et 📇 Contacts (remplacent « Potes »).
+- **Contacts** : les vrais joueurs de ton club (nom, poste, numéro), ton coach (carrière joueur), ton agent, tes potes, ta compagne — avec un niveau d'amitié.
+- **Messagerie persistante** : conversations sauvegardées, réponses rapides ou texte libre ; chacun répond selon le sujet (salut, match, entraînement, sortie), sa personnalité, ses souvenirs (« Encore merci pour la sortie… » une fois la sortie passée) et son emploi du temps (à l'entraînement → il répond quand il a fini). Coach : « Je suis titulaire ? ». Agent : accès au mercato. Badge de messages non lus sur 📱.
+- **Appels** 📞 : décroche s'il est libre, sinon appel manqué + message.
+- **Invitations** 📅 : lieu (chez toi, restos, city stade, boutiques, centre d'entraînement) → heure → participants (ou un groupe). Réponses qui arrivent en temps de jeu ; refus si occupé (entraînement, réunion, match, veille de match tard pour les joueurs sérieux) ; suivi ⏳/✅/❌ ; rappel avec GPS 30 min avant.
+- **Groupes** 👥 : conversation de groupe, inviter tout le groupe.
+- Barre du haut de « Ma ville » sur iPhone : en portrait elle passe sur 2 lignes (avant, 📱 🪞 🏠 ✕ étaient hors de l'écran) ; en paysage elle est compactée (✕ était coupé).
 ## v14.9 — 18/12/2026 (agent de Chabbat : jour de match)
 - **Jour de match complet** (carrière joueur, tous les clubs) — nouveau module `jourdematch.js` : 📞 appel du coach à 10h (texte selon l'adversaire et l'humeur du coach), 📋 réunion d'avant-match OBLIGATOIRE au centre d'entraînement (kick-off −4 h : composition avec les vrais coéquipiers, titulaire ou remplaçant annoncé), 🚌 départ du bus du club (kick-off −2 h 30 ; ✈️ car vers l'aéroport en Ligue des champions à l'extérieur), trajet (supporters selon la popularité), arrivée au stade, vestiaire (maillot floqué à ton nom et numéro, discours du coach selon le contexte), tunnel (enfants d'escorte, hymne LDC), coup d'envoi.
 - **Remplaçant** : « Regarder depuis le banc puis entrer » (vrai match : tu entres à la 60e) ou « Suivre depuis le banc » (résumé minute par minute, buts des vrais joueurs, entrée à la 60e).

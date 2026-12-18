@@ -32,7 +32,7 @@ Légende : ✅ fait et testé · 🟡 partiel · ❌ pas fait. « Testé » = Ch
 | 32 | Agent & transferts | 🟡 | mercato, offres, presse existants |
 | 33 | Équipe de France / Coupe du monde | 🟡 | mode Coupe du Monde séparé ; pas dans le calendrier de carrière |
 | 34 | Argent & patrimoine | ✅ | 1 Md € + salaire, banque dans le téléphone |
-| 35 | Téléphone | 🟡 | banque, agenda, potes, carrière, famille, 📣 Club (messages du coach, presse) ; pas encore de vraie messagerie avec les coéquipiers |
+| 35 | Téléphone | 🟡 | v15.0 : messagerie persistante, contacts (vrais coéquipiers, coach, agent, potes), appels, invitations lieu/heure/participants avec réponses selon emploi du temps et personnalité, groupes, mémoire ; les invités ne viennent pas encore physiquement (tâche 3 : sorties) |
 | 36–37 | Carte du monde, trains, avions | 🟡 | 7 villes, jet pilotable ; voyages = écran de transition |
 | 38 | GPS, météo, ambiance | 🟡 | GPS + jour/nuit progressif ; pas de pluie ni de sons d'ambiance |
 | 39 | Interface & optimisation | 🟡 | instanciation, textures compressées, cache ; pas de LOD des personnages |

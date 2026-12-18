@@ -1,5 +1,11 @@
 # Rapport de tests
 
+## v15.0 — téléphone (vérificateur indépendant, Playwright + Chrome swiftshader, 430×932 et 932×430, UA iPhone)
+- Tour 1 : pas OK — barre du haut hors écran en portrait (📱 et badge invisibles, défaut ancien), remerciement « mémoire » avant la sortie, contact Coach en mode entraîneur, réponse différée trop tôt. Corrigé.
+- Tour 2 : pas OK — le bandeau GPS chevauchait la 2e ligne de boutons en portrait. Corrigé.
+- Tour 3 : **OK**, aucune erreur JS. Vérifié : contacts (vrais joueurs OL), conversations, coach/agent, appels, invitation (réponses en temps de jeu, ✅/❌, rappel 30 min), refus à l'heure de l'entraînement et la veille de match, groupes, mémoire après la sortie, persistance après rechargement, clics réels sur 📱 🏠 ✕ en portrait et paysage ; non-régression jour de match, menu, match rapide, sauvegardes.
+- Réserve (ancienne) : en paysage, un toast peut couvrir le bandeau GPS ~2 s.
+
 ## v14.9 — jour de match (vérificateur indépendant, Playwright + Chrome swiftshader, 430×932, UA iPhone)
 - Tour 1 : fonctionnalité OK de bout en bout, mais 1 erreur JS (`toastV` après `leave()` en lançant le vrai match depuis la ville, bug déjà présent avant) + 4 fautes de texte (« Arrivée à le stade », textes « bus » en LDC à l'extérieur, onglet Club en mode entraîneur, « de Olympique »). Tout corrigé.
 - Tour 2 : **OK**, aucune `pageerror` ni console.error. Scénarios : parcours parfait (appel 10h → réunion → bus → vestiaire → tunnel → simuler, journée 1/34) ; tout rater chez soi (amendes déduites, humeur, presse, onglet 📣 Club) ; bus raté à domicile → arrivée en retard → banc → entrée à la 60e ; humeur < 35 → banc annoncé ; LDC à l'extérieur (✈️ 18h30, hymne) ; vrai match 3D lancé en titulaire et depuis le banc ; carrière entraîneur inchangée ; menu, match rapide, « Ma ville », sauvegardes footcarriere_v2 / fc_vie intactes après rechargement.
