@@ -828,11 +828,17 @@ function press(res) {
     const [q, A] = Q[i]; panel(`<h2>🎤 Conférence de presse</h2><p>${res}</p><p><b>Journaliste :</b> « ${q} »</p>${A.map((a, k) => `<button class="big ${k ? 'sec' : ''}" data-v="${k}">${a[0]}</button>`).join('')}`, v => { V.save.pop = Math.max(0, Math.min(100, V.save.pop + A[+v][1])); save(); i++; ask() });
   }; ask();
 }
+// n'affiche que ce qui est utile : la ville OU la pièce où l'on est (chaque lumière d'une pièce coûte sur TOUS les matériaux de la scène)
+function roomVis() {
+  const id = V.inside && V.room ? V.room.id : null;
+  if (V.world) V.world.visible = !id; for (const n of V.npcs || []) n.P.g.visible = !id; if (V.car) V.car.g.visible = !id; for (const k in net.peers) { const q = net.peers[k]; if (q.P) q.P.g.visible = !id }
+  if (V.shopG) V.shopG.visible = id === 'shoes'; if (V.luxG) V.luxG.visible = id === 'lux'; if (V.inter) V.inter.visible = id === 'home'; for (const l of V.interLights || []) l.visible = id === 'home';
+}
 // ---------------------------------------------------------------- intérieur de la maison (on s'y déplace vraiment)
 const IN = { x: 3000, z: 3000 };
 function buildInterior() {
   if (V.inter) return; const g = model('interieur', IN.x, IN.z, 0, 1, V.S); g.traverse(o => { if (o.isMesh) o.castShadow = false });
-  const l1 = new T.PointLight(0xfff0d8, 30, 18, 1.6); l1.position.set(IN.x - 4, 3, IN.z); V.S.add(l1); const l2 = new T.PointLight(0xfff0d8, 22, 14, 1.6); l2.position.set(IN.x + 6, 3, IN.z - 2); V.S.add(l2);
+  const l1 = new T.PointLight(0xfff0d8, 30, 18, 1.6); l1.position.set(IN.x - 4, 3, IN.z); V.S.add(l1); const l2 = new T.PointLight(0xfff0d8, 22, 14, 1.6); l2.position.set(IN.x + 6, 3, IN.z - 2); V.S.add(l2); V.interLights = [l1, l2];
   V.inter = g; V.inSpots = [
     { x: -2, z: 6.1, r: 1.6, kind: 'in', a: 'sortir', name: 'Porte d\'entrée', ic: '🚪 Sortir' },
     { x: -5, z: -1.3, r: 1.8, kind: 'in', a: 'canape', name: 'Canapé', ic: '🛋️ Canapé' },
@@ -1437,6 +1443,7 @@ function frame(now) {
     for (const n of V.npcs) {
       if (n.cool > 0) n.cool = Math.max(0, n.cool - dt);
       const g = n.P.g, d = g.position.distanceTo(me), talky = n.role !== 'passant' || n.fan;
+      const vis = !V.inside && d < 70; if (g.visible !== vis) g.visible = vis; if (!vis) { if (n.cool > 0) n.cool = Math.max(0, n.cool - dt); }
       // un passant peut te reconnaître (plus tu es populaire, plus ça arrive) : il vient te demander une photo
       if (n.role === 'passant' && !n.fan && !n.seen && d < 8 && !V.driving && !V.fly && !V.inside) { n.seen = true; if (Math.random() < .08 + pop / 100 * .35) { n.fan = true; n.fanT = 14; fanTag(n, true) } }
       if (d > 14) n.seen = false;
@@ -1453,6 +1460,7 @@ function frame(now) {
     for (const g of V.guests || []) { const a = Math.atan2(V.me.g.position.x - g.P.g.position.x, V.me.g.position.z - g.P.g.position.z); g.P.g.rotation.y = a; animate(g.P, 0, dt) }
     net.tick(dt);
   }
+  { const rid = V.inside && V.room ? V.room.id : null; if (rid !== V.lastRid || V.world !== V.lastWorld) { V.lastRid = rid; V.lastWorld = V.world; roomVis() } }
   if (!V.paused) tickClock(dt);
   if (!V.paused) { gpsTick(dt); V.mmT = (V.mmT || 0) + dt; if (V.mmT > .1) { V.mmT = 0; minimap() }
     V.near = V.fly ? { t: 'fly' } : V.driving ? { t: 'exit' } : nearest(); if (!V.driving && !V.near && V.car && Math.hypot(V.car.x - V.me.g.position.x, V.car.z - V.me.g.position.z) < 3.2) V.near = { t: 'car' }; const b = V.actBtn;

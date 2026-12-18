@@ -1,5 +1,13 @@
 # Rapport de tests
 
+## v14.4 — performances (mesurées dans le jeu lancé, Chrome rendu logiciel, même point de vue)
+| Lieu | Appels de dessin avant → après | Triangles avant → après | Temps de rendu CPU avant → après |
+|---|---|---|---|
+| Ville | 549 → 299 | 990 k → 441 k | 7,3 → 4,8 ms |
+| STRIDE LAB | 585 → 308 | 3 137 k → 757 k | 19,5 → 5,3 ms |
+| Maison Vérane | 507 → 154 | 1 477 k → 530 k | 13,6 → 4,3 ms |
+Les images/seconde réelles d'un téléphone ne sont pas mesurables ici (pas de GPU) : ce sont les coûts qui ont été réduits.
+
 ## v14.3 — GPS (11 destinations testées dans le jeu lancé)
 Départ : devant la maison. Pour chaque destination : tracé calculé, mètres de tracé à l'intérieur d'un bâtiment, arrivée détectée.
 - Avant (v14.2) : Concession introuvable ; les 10 autres traversaient 11 à 17 m de bâtiments.

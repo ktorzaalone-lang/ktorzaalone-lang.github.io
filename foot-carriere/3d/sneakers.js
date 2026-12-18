@@ -5,6 +5,7 @@ import * as T from 'three';
 import { mergeGeometries } from './lib/utils/BufferGeometryUtils.js';
 
 const L = .29;
+let LO = false;   // niveau de détail réduit pour les paires exposées en rayon (vue rapprochée = détail complet)
 // largeur (demi) de la forme du pied à l'abscisse x, côté latéral (+z) et médial (-z, plus droit)
 function halfW(x, s = 1) {
   const u = Math.max(-1, Math.min(1, 2 * x / L)), round = u > 0 ? Math.pow(Math.max(0, 1 - Math.pow(u, 5)), .5) : Math.pow(Math.max(0, 1 - u * u * u * u), .45);
@@ -13,7 +14,7 @@ function halfW(x, s = 1) {
 }
 // ---------------------------------------------------------------- semelle
 function soleShape(scale = 1, grow = 0) {
-  const sh = new T.Shape(), N = 64;
+  const sh = new T.Shape(), N = LO ? 22 : 64;
   for (let k = 0; k <= N; k++) {
     const t = k / N * Math.PI * 2, x = Math.cos(t) * (L / 2 + grow), side = Math.sin(t), w = halfW(Math.cos(t) * L / 2, scale) + grow;
     const z = side * w * (side < 0 ? .9 : 1);
@@ -22,12 +23,12 @@ function soleShape(scale = 1, grow = 0) {
   return sh;
 }
 function slab(y0, h, scale, grow, bevel) {
-  const g = new T.ExtrudeGeometry(soleShape(scale, grow), { depth: Math.max(.001, h - bevel * 2), bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
+  const g = new T.ExtrudeGeometry(soleShape(scale, grow), { depth: Math.max(.001, h - bevel * 2), bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: LO ? 1 : 2, curveSegments: LO ? 1 : 4 });
   g.rotateX(-Math.PI / 2); g.translate(0, y0 + bevel, 0); return g;
 }
 // ---------------------------------------------------------------- tige : surface paramétrée (x le long du pied, a autour de l'arche)
 function surface(P, o) {
-  const nx = o.nx || 40, na = o.na || 30, pos = [], idx = [], valid = [];
+  const q = LO ? .38 : 1, nx = Math.max(4, Math.round((o.nx || 40) * q)), na = Math.max(4, Math.round((o.na || 30) * q)), pos = [], idx = [], valid = [];
   for (let i = 0; i <= nx; i++) {
     const x = o.x0 + (o.x1 - o.x0) * i / nx;
     for (let j = 0; j <= na; j++) {
@@ -50,7 +51,7 @@ function surface(P, o) {
 function tipF(x) { const u = Math.max(0, (x - .09) / (L / 2 - .09)); return Math.pow(Math.max(0, 1 - Math.pow(u, 4)), .5) * .9 + .1 * (1 - u) }
 // parois arrière (col ouvert) : on paramètre par la hauteur, bord supérieur net
 function walls(P, x0, x1, hTop, o = {}) {
-  const nx = o.nx || 22, nv = o.nv || 10, out = [];
+  const nx = Math.max(4, Math.round((o.nx || 22) * (LO ? .4 : 1))), nv = Math.max(2, Math.round((o.nv || 10) * (LO ? .4 : 1))), out = [];
   for (const side of [0, 1]) {
     const pos = [], idx = [], uv = [];
     for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx, H = P.H(x), ht = Math.min(hTop(x), H * .999);
@@ -63,7 +64,7 @@ function walls(P, x0, x1, hTop, o = {}) {
 }
 function flipG(g) { flip(g); return g }
 function archPoint(P, x, a, lift = 0) { const w = halfW(x) * (Math.cos(a) < 0 ? .92 : 1), y = P.hs + Math.pow(Math.max(0, Math.sin(a)), P.flat || .55) * P.H(x) * tipF(x) + lift; return new T.Vector3(x, y, Math.cos(a) * (w + .002 + lift)) }
-function tube(pts, r) { return new T.TubeGeometry(new T.CatmullRomCurve3(pts), 8, r, 5, false) }
+function tube(pts, r) { return new T.TubeGeometry(new T.CatmullRomCurve3(pts), LO ? 3 : 8, r, LO ? 3 : 5, false) }
 // ---------------------------------------------------------------- logos de marques fictives (formes originales)
 function logoShape(kind) {
   const s = new T.Shape();
@@ -87,8 +88,8 @@ const TYPES = {
 function smooth(e0, e1, x) { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t) }
 // géométries par silhouette et par rôle de couleur (partagées par toutes les paires du même type → instanciation)
 const CACHE = {};
-export function shoeParts(type, logo = 'onde') {
-  const key = type + ':' + logo; if (CACHE[key]) return CACHE[key];
+export function shoeParts(type, logo = 'onde', lo = false) {
+  const key = type + ':' + logo + (lo ? ':lo' : ''); if (CACHE[key]) return CACHE[key]; LO = lo;
   const P = Object.assign({}, TYPES[type]); const parts = {};
   // semelle : couche d'usure + semelle intermédiaire (+ couches empilées pour le modèle chunky)
   parts.out = slab(0, P.out, 1, .002, .0015);
@@ -117,7 +118,7 @@ export function shoeParts(type, logo = 'onde') {
     segs.push(tube([kn, kn.clone().add(new T.Vector3(-.012, .002, .016)), kn.clone().add(new T.Vector3(-.006, -.012, .03))], .002), tube([kn, kn.clone().add(new T.Vector3(-.014, .002, -.014)), kn.clone().add(new T.Vector3(-.01, -.014, -.028))], .002));
     parts.lace = mergeGeometries(segs);
     // œillets métal
-    const eg = []; for (const pr of ey) for (const p of pr) { const t = new T.TorusGeometry(.003, .0009, 5, 10); t.rotateX(Math.PI / 2); t.translate(p.x, p.y + .0005, p.z); eg.push(t) } parts.metal = mergeGeometries(eg);
+    if (!LO) { const eg = []; for (const pr of ey) for (const p of pr) { const t = new T.TorusGeometry(.003, .0009, 5, 10); t.rotateX(Math.PI / 2); t.translate(p.x, p.y + .0005, p.z); eg.push(t) } parts.metal = mergeGeometries(eg) }
   }
   // logo sur les deux flancs
   const lg = [];
@@ -129,7 +130,7 @@ export function shoeParts(type, logo = 'onde') {
   if (P.elastic) { const e = []; for (const s of [1, -1]) { const g = new T.BoxGeometry(.03, .028, .002); g.translate(P.xc + .012, P.hs + H0(P.xc) * .72, s * (halfW(P.xc) + .002)); g.rotateY(0); e.push(g) } parts.acc2 = mergeGeometries(e) }
   if (P.bit) { const t = new T.TorusGeometry(.018, .0022, 8, 24, Math.PI); t.rotateX(-Math.PI / 2 + .35); t.translate(.03, P.hs + H0(.03) + .003, 0); const b = new T.CylinderGeometry(.0028, .0028, .04, 8); b.rotateX(Math.PI / 2); b.translate(.03, P.hs + H0(.03) + .004, 0); parts.metal = mergeGeometries([t, b]) }
   for (const k in parts) { if (parts[k].index) parts[k] = parts[k].toNonIndexed(); for (const n of Object.keys(parts[k].attributes)) if (!['position', 'normal', 'uv'].includes(n)) parts[k].deleteAttribute(n); if (!parts[k].attributes.uv) parts[k].setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(parts[k].attributes.position.count * 2), 2)); parts[k].computeVertexNormals() }
-  return (CACHE[key] = { parts, P });
+  LO = false; return (CACHE[key] = { parts, P });
 }
 function flip(g) { const i = g.index.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 1]; i[k + 1] = t } }
 // ---------------------------------------------------------------- matières (textures générées une fois)
@@ -172,7 +173,7 @@ export function shoeInstances(list, W) {
   const groups = {}; for (const it of list) { const k = it.p.type + ':' + (it.p.logo || 'onde') + ':' + (it.p.mat || TYPES[it.p.type].mat); (groups[k] = groups[k] || []).push(it) }
   const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sc = new T.Vector3(), pos = new T.Vector3(), c = new T.Color();
   for (const k in groups) {
-    const L2 = groups[k], [type, logo, mat] = k.split(':'), { parts } = shoeParts(type, logo);
+    const L2 = groups[k], [type, logo, mat] = k.split(':'), { parts } = shoeParts(type, logo, true);
     for (const r in parts) {
       const mt = shoeMaterial(r, mat); const im = new T.InstancedMesh(parts[r], mt, L2.length); im.castShadow = false; im.receiveShadow = true;
       L2.forEach((it, i) => { m.compose(pos.set(it.x, it.y, it.z), q.setFromEuler(e.set(it.rx || 0, it.ry || 0, it.rz || 0)), sc.setScalar(it.s || 1)); im.setMatrixAt(i, m); im.setColorAt(i, c.set(roleColor(it.p, r))) });

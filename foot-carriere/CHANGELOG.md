@@ -1,4 +1,8 @@
 # Changelog
+## v14.4 — 18/12/2026 (fluidité mesurée)
+- Les pièces intérieures (maison, STRIDE LAB, Maison Vérane) et la ville ne sont plus dessinées en même temps : les lumières des boutiques ne pèsent plus sur toute la ville.
+- Chaussures exposées en rayon : version allégée (≈ 4× moins de triangles) ; la vue rapprochée garde le détail complet.
+- Passants : plus dessinés au-delà de 70 m (ils continuent de vivre).
 ## v14.3 — 18/12/2026
 - **Image floue sur téléphone corrigée** : depuis la v13.1, le match en HD coupait l'anticrénelage et limitait la résolution à 1,5× sur mobile. Retour aux réglages de la v12.7 (anticrénelage + 1,75×). Même chose dans la ville (1,6× + anticrénelage).
 - **GPS réparé** : (1) la destination « Concession » ne marchait pas — la concession Alonek Motors avait disparu de la ville depuis la v13.4 (plus de bâtiment ni de point d'arrivée) : elle est revenue ; (2) le tracé coupait à travers les immeubles au départ et à l'arrivée : il part maintenant de la route la plus proche et arrive par la rue d'accès qui ne traverse aucun bâtiment.
