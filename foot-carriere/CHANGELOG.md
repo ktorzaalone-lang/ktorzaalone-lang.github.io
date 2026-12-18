@@ -1,4 +1,7 @@
 # Changelog
+## v14.6 — 18/12/2026 (Ma ville sur iPhone)
+- Correction de « La ville n'a pas pu s'ouvrir / La 3D (WebGL) ne se charge pas » sur iPhone : ce n'était pas WebGL mais le chargement de la librairie three.js. Le service worker servait les fichiers .js et .glb « cache d'abord » (y compris des réponses opaques) : ils passent maintenant « réseau d'abord » et le cache est vidé (alonek27-v14-6).
+- Si le chargement rate quand même : le jeu vide son cache et se recharge une fois tout seul ; sinon le message dit enfin la vraie cause (WebGL désactivé, ou quel module a raté et pourquoi).
 ## v14.5 — 18/12/2026 (façade STRIDE LAB)
 - STRIDE LAB a sa propre façade (avant : le même bâtiment générique que les autres boutiques) : béton texturé, étage à ailettes noires, enseigne néon « STRIDE LAB », auvent avec spots, vraie porte vitrée coulissante, tapis d'entrée, deux grandes vitrines éclairées avec 3 étagères de baskets chacune et une paire star sur podium, jardinières, banc.
 - Toute la façade est fusionnée (une géométrie par matériau, chaussures instanciées) : +30 appels de dessin seulement par rapport à l'ancien bâtiment, aucune lumière ajoutée dans la ville.
