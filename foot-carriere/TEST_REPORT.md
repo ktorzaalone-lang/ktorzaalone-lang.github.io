@@ -1,5 +1,11 @@
 # Rapport de tests
 
+## v14.2 — match 11 contre 11
+- v12.7 d'origine (commit c7715b3) lancée à côté de la version actuelle.
+- Simulation de 4 minutes de jeu bot contre bot en 11v11 : v12.7 d'origine 0-0, 38 + 34 passes, 23 tacles ; v14.2 « classique » 1-0, 44 + 37 passes, 19 tacles, 0 faute ; v14.2 « règles complètes » 3 fautes, 1 carton jaune. Aucune erreur JavaScript.
+- Contrôle humain (clavier) : passe au coup d'envoi, changement de joueur et déplacement identiques à la v12.7.
+- Non testé sur téléphone réel.
+
 ## v14.0 — 18/12/2026 (Chrome sans écran, rendu logiciel)
 - STRIDE LAB : rayons remplis de la nouvelle collection, vue rapprochée d'une paire, achat (289 €) et port : OK.
 - MAISON VÉRANE : entrée, mannequins, sacs, montres, vêtements visibles ; vues rapprochées sac / montre / doudoune ; panier de 3 pièces réglé (53 600 €) et rangé dans le dressing : OK.

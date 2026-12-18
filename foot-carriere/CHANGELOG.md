@@ -1,4 +1,9 @@
 # Changelog
+## v14.2 — 18/12/2026 (urgence match)
+- **Le match 11 contre 11 retrouve le moteur de la v12.7** (celui qu'Alone préfère) : coup d'envoi, ballon, passes, frappes, tacles, pressing, dribbles, coups de pied arrêtés et IA reprennent exactement le code v12.7 (`arcStep_127`, `arcBall_127`, `arcTackle_127`, `arcShoot_127`, `arcSkill_127`, `spPlan_127`, `arcRestart_127`, `arcKickoff_127`, `arcPressSteal_127`, `ballSim_127`).
+- Les nouveautés v12.8+ (fautes, cartons, penaltys en jeu, temps additionnel) deviennent une **option** dans Paramètres → « Moteur de match : Règles complètes ». Par défaut : Classique v12.7.
+- Carrière joueur : retour au contrôle de **ton joueur** comme en v12.7 (option « toute l'équipe » toujours disponible avant le coup d'envoi).
+- Les arbitres continuent de bouger (visuel), les maillots réels, stades et graphismes HD sont conservés.
 ## v14.0 — 18/12/2026
 - **Vraies chaussures modélisées** (`3d/sneakers.js`) : 7 silhouettes (basse, montante, running, chunky de luxe, slip-on, mocassin, crampon), semelle en 2–3 couches, tige lissée avec col ouvert et doublure, bout et contrefort rapportés, languette, lacets croisés, œillets métal, logos de marques fictives, coutures, matières (cuir, daim, maille, vernis).
 - **Collection de 33 paires** : baskets de ville, montantes, running, luxe, mocassins — les crampons ne sont plus que 8 et ont leur propre rayon. STRIDE LAB entièrement réassorti.
