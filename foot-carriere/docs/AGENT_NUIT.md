@@ -7,6 +7,7 @@ FAIT :
 - Export : foot-carriere/3d/lyon/lyon_recamier.glb (6,7 Mo, sans arbres : l'arbre Poly Haven fait 2 M de triangles, trop lourd pour iPhone). Données OSM brutes : 3d/lyon/lyon_recamier_osm.json (ODbL, attribution obligatoire).
 - Le .blend source est sur le Mac d'Alone : ~/Desktop/Alonek27/lyon_recamier.blend (78 Mo, pas dans le repo).
 - Page d'aperçu jouable : foot-carriere/lyon.html (balade à pied, joystick + glisser pour regarder). Testée Playwright iPhone paysage : charge sans erreur JS (seul un 404 favicon). Capture : docs/lyon_recamier_apercu.png
+- Vitrines éclairées avec rayonnages (rez-de-chaussée).
 - PAS encore intégré à « Ma ville » (ville.js). Pas de vérificateur indépendant (manque de temps).
 
 PROCHAINE TÂCHE EXACTE (agent) :
