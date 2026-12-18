@@ -58,3 +58,9 @@ Démarrage : quand Alone est sur son Mac (Blender + MCP for Blender).
 ## Ordre global validé (18/12)
 1. Stades + jour de match pour TOUS les clubs (Alone ne jouera pas forcément à l'OM) : d'abord le « kit stade » (vestiaire, tunnel, gradins, banc, pelouse) qui donne un vrai stade à chaque club avec son nom/couleurs, + le Vélodrome comme premier stade sur mesure (référence de qualité), puis les autres grands stades  2. Téléphone + contacts  3. Sorties entre amis  4. Villa
 5. Centre commercial  6. Voyages (gare, aéroport, bus/avion du club)  7. Reste des cahiers
+
+## Stade accessible à tout moment (Alone, 18/12)
+- Le stade de son club est ouvert au joueur n'importe quand, pas seulement les jours de match (respecter juste la cohérence : match d'un autre événement en cours, nuit = accès joueurs).
+- Un siège à son nom (plaque / nom brodé) où il peut aller s'asseoir.
+- Loges VIP : boire un verre avec les joueurs qu'il a invités (invitation via le téléphone → ils viennent vraiment).
+- S'entraîner seul ou avec des invités sur la pelouse du stade (tirs, coups francs, jongles), en dehors des entraînements officiels.
