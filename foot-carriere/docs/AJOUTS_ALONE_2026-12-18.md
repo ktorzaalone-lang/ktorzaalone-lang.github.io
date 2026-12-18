@@ -77,3 +77,8 @@ Démarrage : quand Alone est sur son Mac (Blender + MCP for Blender).
 - Méthode retenue : vrai plan des rues et formes des bâtiments depuis OpenStreetMap (licence ODbL, mention « © contributeurs OpenStreetMap » dans le jeu) pour un ou plusieurs vrais quartiers par ville ; monuments emblématiques modélisés dans Blender avec Alone (Lyon : Fourvière, place Bellecour, Vieux Lyon, quais ; Marseille : Vélodrome, Notre-Dame de la Garde, Vieux-Port ; Paris : Tour Eiffel, Arc de Triomphe, Champs-Élysées, Parc des Princes) ; façades dans le style de chaque ville (haussmannien à Paris, façades colorées du Vieux Lyon, pierre claire et tuiles à Marseille).
 - Limite honnête : pas une copie de toute la ville au mètre près (trop lourd pour un iPhone), mais de vrais quartiers reconnaissables avec les vraies rues.
 - EXIGENCE DE QUALITÉ (Alone : « pas un truc de merde ») : les lieux connus doivent être beaux et reconnaissables au premier coup d'œil, pas des blocs. Faits dans Blender avec de vraies matières (pierre, verre, métal, tuiles), détails d'architecture, éclairage précalculé. Alone valide chaque monument sur capture avant qu'il entre dans le jeu ; s'il ne valide pas, on refait.
+
+## PREMIÈRE ZONE DE RÉFÉRENCE (Alone, 18/12)
+- Lyon, quartier de la rue Juliette Récamier (Lyon 6e, Brotteaux) jusqu'à la Part-Dieu (gare, centre commercial, tour « Crayon ») : vraies rues OpenStreetMap, façades lyonnaises détaillées, vrais pavés/trottoirs, vrais arbres et voitures, éclairage précalculé. C'est la zone « avant/après » qui sert de modèle de qualité pour tout le reste.
+- Puis le Groupama Stadium (Décines) et les autres lieux connus de Lyon.
+- Ne jamais afficher de numéro de rue ni le nom d'Alone sur un bâtiment réel (le jeu est public).
