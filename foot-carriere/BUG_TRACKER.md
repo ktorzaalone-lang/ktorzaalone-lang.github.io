@@ -19,3 +19,4 @@
 | 4 | Intérieurs éclairés aussi par le soleil de la ville (ombres incohérentes) | ouvert |
 | 5 | Grande étiquette du nom du joueur gênait la vue en intérieur | corrigé v13.6 (masquée à l'intérieur) |
 | 6 | Caméra plongeante à l'entrée du magasin | corrigé v13.6 |
+| 20 | Tâche 4 « Stade accessible » (non publiée) : après 3 tours de vérification, 2 défauts restent — (a) dans `sorties.js` `meet()`, la caméra ne se tourne pas vers les amis quand ils arrivent pendant que tu attends (ils sont créés invisibles et `meet()` filtre sur `visible` avant le `frame(0)`) ; (b) après « Entrer ensemble dans le stade », le joueur arrive à la sortie (−14 ; 21) alors que les amis sont en loge à ~47 m. Code gardé dans `docs/wip/stade_tache4.patch` | ouvert — corriger puis revérifier |
