@@ -71,3 +71,8 @@ Démarrage : quand Alone est sur son Mac (Blender + MCP for Blender).
 - Petits commerces (boulangerie, pharmacie, tabac, supérette, coiffeur, café…) : intérieur par type de commerce, avec de vraies variations de géométrie, de mobilier et de produits pour éviter les copies — jamais le même intérieur recoloré.
 - Intérieurs chargés seulement quand on entre (perfs iPhone).
 - VRAIES PORTES, « pas comme Roblox » (Alone, 18/12) : cadre, poignée, vitrage, charnières ou rails modélisés ; animation d'ouverture (porte battante poussée par le perso, porte automatique coulissante, porte tournante pour les grands magasins) ; son d'ouverture + clochette selon le commerce ; on voit l'intérieur à travers les vitrines depuis la rue ; on entre en marchant sans écran de chargement ni téléportation (intérieur chargé en avance quand on s'approche de la porte).
+
+## Villes qui ressemblent aux vraies (Alone, 18/12)
+- Lyon, Marseille, Paris… doivent ressembler aux vraies villes.
+- Méthode retenue : vrai plan des rues et formes des bâtiments depuis OpenStreetMap (licence ODbL, mention « © contributeurs OpenStreetMap » dans le jeu) pour un ou plusieurs vrais quartiers par ville ; monuments emblématiques modélisés dans Blender avec Alone (Lyon : Fourvière, place Bellecour, Vieux Lyon, quais ; Marseille : Vélodrome, Notre-Dame de la Garde, Vieux-Port ; Paris : Tour Eiffel, Arc de Triomphe, Champs-Élysées, Parc des Princes) ; façades dans le style de chaque ville (haussmannien à Paris, façades colorées du Vieux Lyon, pierre claire et tuiles à Marseille).
+- Limite honnête : pas une copie de toute la ville au mètre près (trop lourd pour un iPhone), mais de vrais quartiers reconnaissables avec les vraies rues.
