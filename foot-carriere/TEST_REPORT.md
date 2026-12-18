@@ -1,5 +1,10 @@
 # Rapport de tests
 
+## v15.1 — sorties entre amis (vérificateur indépendant, Playwright + Chrome swiftshader, 430×932, UA iPhone)
+- Tour 1 : pas OK (aucune erreur JS, scénarios aboutis, mais 4 défauts) — fenêtre « Tes amis sont là » fermée en touchant le fond sans moyen de la rouvrir ; retard compté depuis l'heure du RDV au lieu de l'arrivée de l'invité ; étiquettes de noms superposées (et énormes dans le salon) ; invitation de Lyon déclenchée à Paris. + mineurs (invité pas encore arrivé remercié, accords, texte « à Centre d'entraînement », pas de toast après un saut de temps, invité sur la position de départ devant la maison). Tout corrigé.
+- Tour 2 : **OK**, aucune `pageerror` ni console.error. Vérifié : invitation resto entièrement par l'interface (réponses en temps de jeu, personnage devant le resto, dîner 60 €, forme +12, disparition, remerciement) ; city stade → match amical avec les noms des invités ; chez toi (salon et devant la maison) ; lapins (attente ailleurs, sommeil/skip, autre ville) avec amitié −8, message et reproche ; retard ≥ 12 min annoncé ; « Enfin te voilà » ; départ > 30 min ; bouton « 🎉 Mes amis » ; anciennes invitations ignorées ; rechargements (sortie finie reste finie, sortie en cours retrouve son personnage) ; non-régression téléphone, jour de match, menu, match rapide, sauvegardes footcarriere_v2 / fc_vie.
+- Limite : émulation, pas un vrai iPhone.
+
 ## v15.0 — téléphone (vérificateur indépendant, Playwright + Chrome swiftshader, 430×932 et 932×430, UA iPhone)
 - Tour 1 : pas OK — barre du haut hors écran en portrait (📱 et badge invisibles, défaut ancien), remerciement « mémoire » avant la sortie, contact Coach en mode entraîneur, réponse différée trop tôt. Corrigé.
 - Tour 2 : pas OK — le bandeau GPS chevauchait la 2e ligne de boutons en portrait. Corrigé.

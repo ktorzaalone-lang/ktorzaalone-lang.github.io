@@ -91,6 +91,7 @@ export function makePhone(X) {
       return 'Je m\'occupe de tout, toi tu marques des buts 💼';
     }
     if (/salut|ça va|ca va|yo|wesh|bonjour|cc|coucou/.test(t)) {
+      const lp = mem.filter(x => x.inv && x.yes).pop(); if (lp && lp.lapin) return `Salut… Tu m'as posé un lapin pour ${lp.what} 😒 La prochaine fois préviens !`;
       const m = mem.filter(x => x.ok).pop();
       return (m ? `${yo}Ça va et toi ? Encore merci pour ${m.what} ` : `${yo}Ça va bien ${me} ! Et toi ? `) + (C.k === 'mate' && c && c.next ? `Prêt pour ${c.next} ?` : '');
     }
@@ -147,7 +148,7 @@ export function makePhone(X) {
       });
   }
   function sendInvite(D) {
-    const s = st(), id = Date.now().toString(36) + (hash(Math.random()) % 999), inv = { id, place: D.place.id, pn: D.place.n, d: D.slot.d, t: D.slot.t, who: D.who.slice(), rep: {}, st: 'att' };
+    const s = st(), id = Date.now().toString(36) + (hash(Math.random()) % 999), inv = { id, place: D.place.id, pn: D.place.n, d: D.slot.d, t: D.slot.t, who: D.who.slice(), rep: {}, st: 'att', so: 'wait', city: V.save.city };
     s.inv.unshift(inv); if (s.inv.length > 30) s.inv.length = 30;
     const when = `${D.slot.d === V.save.cal.d ? 'aujourd\'hui' : X.DOW[D.slot.d % 7]} à ${X.hm(D.slot.t)}`, txt = `📅 Invitation : ${D.place.ic} ${D.place.n}, ${when}. Tu viens ?`;
     for (const w of inv.who) {
@@ -184,7 +185,7 @@ export function makePhone(X) {
             v => { X.closePanel(); if (v === 'gps') { if (sp) X.gpsStart(sp, sp.name); else X.toastV('🏠 Bouton maison en haut pour rentrer') } });
         }
       }
-      if (inv.st !== 'fini' && T >= abs(inv.d, inv.t) + 180) { inv.st = 'fini'; for (const w of inv.who) for (const m of s.mem[w] || []) if (m.inv === inv.id && m.yes) m.ok = true; X.save() }
+      if (inv.st !== 'fini' && T >= abs(inv.d, inv.t) + 180) { inv.st = 'fini'; for (const w of inv.who) for (const m of s.mem[w] || []) if (m.inv === inv.id && m.yes && !inv.so) m.ok = true; X.save() }
     }
   }
 
@@ -194,9 +195,9 @@ export function makePhone(X) {
   function messagesTab() {
     const s = st(), ids = Object.keys(s.conv).filter(id => s.conv[id].length).sort((a, b) => { const x = lastOf(a), y = lastOf(b); return abs(y.d, y.t) - abs(x.d, x.t) });
     const name = id => id.startsWith('g:') ? (group(id) ? '👥 ' + group(id).n : 'Groupe') : ((byId(id) || {}).ic || '👤') + ' ' + (byId(id) || { n: id }).n;
-    const invs = s.inv.filter(i => i.st !== 'fini').slice(0, 4);
+    const invs = s.inv.filter(i => i.st !== 'fini' && i.so !== 'fin').slice(0, 4);
     return `<div class="grid"><button class="it" data-v="tel:new">✏️ Nouveau message</button><button class="it" data-v="tel:inv">📅 Inviter (lieu, heure)</button><button class="it" data-v="tel:grp">👥 Créer un groupe</button></div>
-      ${invs.length ? `<h3 style="margin:10px 0 4px">📅 Invitations en cours</h3><p>${invs.map(i => `${esc(i.pn)} · ${X.DOW[i.d % 7].slice(0, 3)} ${X.hm(i.t)} · ${i.who.map(w => { const r = i.rep[w]; return `${esc(first((byId(w) || { n: w }).n))} ${!r || !r.ok ? '⏳' : r.r === 'oui' ? '✅' : '❌'}` }).join(', ')}`).join('<br>')}</p>` : ''}
+      ${invs.length ? `<h3 style="margin:10px 0 4px">📅 Invitations en cours</h3><p>${invs.map(i => `${esc(i.pn)} · ${X.DOW[i.d % 7].slice(0, 3)} ${X.hm(i.t)} · ${i.who.map(w => { const r = i.rep[w]; return `${esc(first((byId(w) || { n: w }).n))} ${!r || !r.ok ? '⏳' : r.r === 'oui' ? '✅' : '❌'}` }).join(', ')}${i.so === 'live' ? ' · 🟢 <b>ils t\'attendent !</b>' : i.so === 'met' ? ' · 🎉 en cours' : ''}`).join('<br>')}</p>` : ''}
       <h3 style="margin:10px 0 4px">💬 Conversations</h3>${ids.length ? ids.map(id => { const l = lastOf(id), u = s.unread[id]; return `<button class="it" style="display:block;width:100%;text-align:left;margin:3px 0" data-v="tel:c:${esc(id)}">${esc(name(id))}${u ? ` <b style="background:#ff3b30;border-radius:9px;padding:0 6px">${u}</b>` : ''}<br><small style="opacity:.7">${l.from === 'me' ? 'Toi : ' : ''}${esc(String(l.txt).slice(0, 48))}</small></button>` }).join('') : '<p>Aucune conversation. Écris à un coéquipier ou à un pote !</p>'}`;
   }
   function contactsTab() {
@@ -277,5 +278,5 @@ export function makePhone(X) {
     if (a.startsWith('c:')) return convo(a.slice(2));
   }
   V.tel = V.tel || {};
-  return { contacts, messagesTab, contactsTab, act, tick, badge, convo, busy, perso, invite, _st: st, _send: send, _sendInvite: sendInvite, places, slots };
+  return { amiAdd, ami, receive, later, byId, placeSpot, contacts, messagesTab, contactsTab, act, tick, badge, convo, busy, perso, invite, _st: st, _send: send, _sendInvite: sendInvite, places, slots };
 }

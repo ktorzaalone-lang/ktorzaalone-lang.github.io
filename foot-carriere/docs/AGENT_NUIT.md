@@ -1,5 +1,12 @@
 # Journal des agents — où on en est
 
+## 18/12/2026 ~20h40–22h (agent de Chabbat, passage 2) — v15.1
+FAIT : tâche 3 « Sorties entre amis reliées aux invitations » — module `sorties.js` (chargé par ville.js après telephone.js ; s'il rate, le jeu marche comme avant). État par invitation : inv.so 'wait' → 'live' → 'met' → 'fin' ; inv.city = ville de l'invitation. Invités acceptés qui apparaissent au lieu (makePerson + étiquette), retards selon la personnalité, rencontre + activités par lieu (resto, match amical avec leurs noms via startFriendly(fmt, noms), boutique via spotAct, séance en plus, soirée chez toi), amitié/souvenirs, lapin (−8, reproche dans reply()), départ (−2), bouton « 🎉 Mes amis » pour rouvrir le choix.
+VÉRIFICATEUR : tour 1 pas OK (4 défauts + mineurs) → corrigé → tour 2 OK (voir TEST_REPORT.md).
+
+PROCHAINE TÂCHE EXACTE (agent) : tâche 4 « Stade du club accessible à tout moment » avec les modèles existants uniquement (le spot kind 'club' de ville.js = stade ; regarder ce qui existe déjà dans clubSpot() et 3d/) : entrer au stade n'importe quand (cohérence : pas pendant un match d'un autre événement ; la nuit = accès joueurs), siège à ton nom (s'asseoir, plaque au nom du joueur), loges VIP où viennent les coéquipiers invités via le téléphone (ajouter le lieu « Loge VIP du stade » dans places() de telephone.js ; sorties.js gère déjà l'arrivée des invités — kind 'club'), entraînement libre sur la pelouse seul ou avec invités (tirs, coups francs, jongles : réutiliser V.api.train / mini-jeux existants). AUCUNE nouvelle 3D construite en code.
+
+
 ## 18/12/2026 ~18h–19h30 (agent de Chabbat, passage 1, suite) — v15.0
 FAIT : tâche 2 « Téléphone » — module `telephone.js` (messagerie persistante, contacts = vrais joueurs via villeCareer().mates + coach + agent + potes + compagne, appels, invitations lieu/heure/participants avec réponses selon dayEvents et une personnalité déterministe par contact, groupes, mémoire). Barre du haut de « Ma ville » réparée sur iPhone (portrait sur 2 lignes, paysage compacté).
 VÉRIFICATEUR : tour 1 pas OK (4 problèmes) → tour 2 pas OK (chevauchement GPS) → tour 3 OK (voir TEST_REPORT.md).

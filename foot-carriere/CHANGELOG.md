@@ -1,4 +1,9 @@
 # Changelog
+## v15.1 — 18/12/2026 (agent de Chabbat : sorties entre amis)
+- **Les invitations deviennent de vrais rendez-vous** (nouveau module `sorties.js`) : à l'heure dite, chaque invité qui a dit « oui » apparaît au lieu choisi (personnage existant avec son nom, aucune nouvelle 3D), parfois en retard selon sa personnalité (« J'arrive dans 17 min, désolé 🙏 »).
+- **Si tu viens** (à moins de 14 m, ou chez toi / devant chez toi) : « 🎉 Tes amis sont là » (ou « Enfin te voilà ! » si tu les as fait attendre plus de 25 min), amitié +5 (+2 en retard), souvenir gardé. Activité selon le lieu : resto → dîner (je régale / chacun sa part / voir la carte) ; city stade / stade → match amical avec eux comme coéquipiers ; boutique → shopping ensemble ; centre → séance en plus ; chez toi → soirée pizza-console ou foot à la télé ; ou juste discuter. Ensuite ils rentrent et t'écrivent pour te remercier. Fenêtre fermée par erreur → s'approcher d'eux : bouton « 🎉 Mes amis ».
+- **Si tu ne viens pas dans l'heure** (même en dormant ou en sautant du temps, ou si tu es dans une autre ville) : ils repartent vexés (amitié −8, « On t'a attendu… ») et te reprochent le lapin la prochaine fois que tu leur écris. Si tu pars plus de 30 min après être arrivé : « T'es parti sans prévenir ? » (−2).
+- Téléphone : suivi « 🟢 ils t'attendent ! » dans les invitations en cours. Les invitations faites avant cette version ne déclenchent rien.
 ## v15.0 — 18/12/2026 (agent de Chabbat : téléphone)
 - **Vrai téléphone** (nouveau module `telephone.js`) : onglets 💬 Messages et 📇 Contacts (remplacent « Potes »).
 - **Contacts** : les vrais joueurs de ton club (nom, poste, numéro), ton coach (carrière joueur), ton agent, tes potes, ta compagne — avec un niveau d'amitié.

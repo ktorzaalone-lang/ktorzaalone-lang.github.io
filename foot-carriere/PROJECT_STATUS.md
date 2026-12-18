@@ -25,14 +25,14 @@ Légende : ✅ fait et testé · 🟡 partiel · ❌ pas fait. « Testé » = Ch
 | 22–24 | Maisons, intérieurs, immobilier | 🟡 | 1 intérieur visitable (maison), achat par menu ; meubles simples |
 | 25 | Restaurants | ❌ | menus seulement |
 | 26 | Célébrité | 🟡 | fans selon popularité, photo ; pas d'autographe ni de sécurité |
-| 27 | Relations | 🟡 | rencontres, potes, famille par menus |
+| 27 | Relations | 🟡 | rencontres, potes, famille par menus ; v15.1 : sorties entre amis (les invités viennent vraiment au lieu/heure, activités, amitié, lapins) |
 | 28 | Vie au club | 🟡 | v14.9 : jour de match complet (appel du coach, réunion obligatoire, bus/avion du club, vestiaire, discours, tunnel, banc) + amendes/humeur du coach/presse — en panneaux, sans 3D de vestiaire/tunnel (à faire dans Blender) |
 | 29–30 | Carrière & entraînements | 🟡 | carrière existante + entraînement mini-jeu ; exercices variés à faire |
 | 31 | Matchs 11v11 / 5v5 | ✅ | jouables, contrôle de toute l'équipe (v13.9) |
 | 32 | Agent & transferts | 🟡 | mercato, offres, presse existants |
 | 33 | Équipe de France / Coupe du monde | 🟡 | mode Coupe du Monde séparé ; pas dans le calendrier de carrière |
 | 34 | Argent & patrimoine | ✅ | 1 Md € + salaire, banque dans le téléphone |
-| 35 | Téléphone | 🟡 | v15.0 : messagerie persistante, contacts (vrais coéquipiers, coach, agent, potes), appels, invitations lieu/heure/participants avec réponses selon emploi du temps et personnalité, groupes, mémoire ; les invités ne viennent pas encore physiquement (tâche 3 : sorties) |
+| 35 | Téléphone | 🟡 | v15.0 : messagerie persistante, contacts (vrais coéquipiers, coach, agent, potes), appels, invitations lieu/heure/participants avec réponses selon emploi du temps et personnalité, groupes, mémoire ; v15.1 : les invités viennent vraiment (sorties) |
 | 36–37 | Carte du monde, trains, avions | 🟡 | 7 villes, jet pilotable ; voyages = écran de transition |
 | 38 | GPS, météo, ambiance | 🟡 | GPS + jour/nuit progressif ; pas de pluie ni de sons d'ambiance |
 | 39 | Interface & optimisation | 🟡 | instanciation, textures compressées, cache ; pas de LOD des personnages |
