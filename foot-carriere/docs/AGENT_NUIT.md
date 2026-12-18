@@ -1,5 +1,18 @@
 # Journal des agents — où on en est
 
+## 18/12/2026 ~16h40–18h (agent de Chabbat, passage 1) — v14.9
+Choix : l'agent de Chabbat suit l'ORDRE DE TRAVAIL « logique de jeu, sans nouvelle 3D ». L'intégration de lyon_recamier.glb / groupama.glb (prochaine tâche de la session Blender ci-dessous) reste à faire plus tard (pas commencée, rien cassé).
+FAIT : tâche 1 « Jour de match pour tous les clubs » — module `jourdematch.js` (chargé par ville.js ; si son chargement rate, le jeu marche comme avant).
+- Agenda du jour de match (carrière joueur) : 📞 appel du coach (KO −10 h), 📋 réunion obligatoire au centre (KO −4 h, 45 min, tolérance 20 min), 🚌 bus du club devant le centre (KO −2 h 30, tolérance 10 min ; ✈️ en LDC à l'extérieur).
+- Séquence : bus → arrivée → vestiaire (maillot floqué, discours) → tunnel → match (titulaire : jouer/simuler ; remplaçant : vrai match depuis le banc avec entrée à la 60e, ou résumé minute par minute depuis le banc).
+- Conséquences : amendes (entraînement 1 j de salaire, réunion 2 j, bus 1 j, match 7 j), humeur du coach (V.save.clubRel), presse (V.save.presse), messages du coach (V.save.msgs, base de la messagerie), banc forcé (api setBench, restauré si absent), humeur < 35 → banc.
+- index.html : careerSimInstant(opt.absent) + liste des buts (ev) ; villeCareer donne mode/bench/meNum/pos ; api setBench. Moteur de match non touché.
+- Téléphone : onglet 📣 Club.
+VÉRIFICATEUR : tour 1 pas OK (erreur JS toastV préexistante en quittant la ville + 4 textes) → corrigé → tour 2 OK (voir TEST_REPORT.md).
+
+PROCHAINE TÂCHE EXACTE (agent) : tâche 2 « Téléphone » — messagerie persistante (réutiliser V.save.msgs, ajouter des conversations par contact), contacts = vrais joueurs du club via villeCareer().mates + coach (nom : COACHS dans jourdematch.js) + agent + potes (V.save.friends) ; invitations (lieu, heure, participants) avec réponses selon l'emploi du temps (dayEvents) et une personnalité par contact (déterministe, hash du nom) ; groupes ; mémoire des conversations. Faire un module séparé `telephone.js` comme jourdematch.js. Puis tâche 3 (sorties reliées aux invitations).
+
+
 ## 18/12/2026 15h–16h (session avec Alone sur son Mac, Blender)
 FAIT :
 - Première zone de référence Lyon (rue Juliette Récamier → Part-Dieu) construite dans Blender à partir des VRAIES données OpenStreetMap : 816 bâtiments (hauteurs d'après le nombre d'étages OSM), 1 702 tronçons de rues avec leur vraie largeur.

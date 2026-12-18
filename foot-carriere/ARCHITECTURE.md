@@ -8,3 +8,4 @@
   - Inventaire : `save.items` (`sh:<id>` pour les chaussures), équipement `save.av.shoeId`.
 - `3d/*.glb` : décors produits dans Blender par scripts reproductibles (`3d/src/*.py`) : stades, ville, lieux, intérieur maison, `boutiques.glb` (magasin + chaussures).
 - Personnages : `3d/joueur_reel.glb` cloné par `SkeletonUtils`, couleurs/maillot par shader.
+- `jourdematch.js` (module ES, v14.9) : jour de match (appel du coach, réunion, bus, vestiaire, tunnel, banc, amendes/humeur/presse). `makeMatchDay(ctx)` reçoit les outils de ville.js ; branché dans `dayEvents` (addDay), `checkEvents` (check), `clubSpot`, `trainSpot`, onglet téléphone « Club ». Sauvegarde dans fc_vie : clubRel, msgs, presse, jd, jdLate, jdBench.

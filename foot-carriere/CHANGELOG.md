@@ -1,4 +1,11 @@
 # Changelog
+## v14.9 — 18/12/2026 (agent de Chabbat : jour de match)
+- **Jour de match complet** (carrière joueur, tous les clubs) — nouveau module `jourdematch.js` : 📞 appel du coach à 10h (texte selon l'adversaire et l'humeur du coach), 📋 réunion d'avant-match OBLIGATOIRE au centre d'entraînement (kick-off −4 h : composition avec les vrais coéquipiers, titulaire ou remplaçant annoncé), 🚌 départ du bus du club (kick-off −2 h 30 ; ✈️ car vers l'aéroport en Ligue des champions à l'extérieur), trajet (supporters selon la popularité), arrivée au stade, vestiaire (maillot floqué à ton nom et numéro, discours du coach selon le contexte), tunnel (enfants d'escorte, hymne LDC), coup d'envoi.
+- **Remplaçant** : « Regarder depuis le banc puis entrer » (vrai match : tu entres à la 60e) ou « Suivre depuis le banc » (résumé minute par minute, buts des vrais joueurs, entrée à la 60e).
+- **Conséquences** si raté : entraînement (amende 1 jour de salaire, coach −8, presse), réunion (2 jours, −15, banc), bus (1 jour, −10 ; à domicile : rejoindre le stade avant le coup d'envoi = arrivée en retard sur le banc ; à l'extérieur : match manqué), match (1 semaine de salaire, −25, popularité −5, presse, match simulé sans toi). Humeur du coach < 35 → banc au match suivant. Rappels du coach 1 h avant la réunion et 30 min avant le bus.
+- Téléphone : nouvel onglet **📣 Club** (humeur du coach, amendes, absences, messages du coach, presse). Les messages sont gardés dans la sauvegarde (base de la future messagerie).
+- Seules obligations : matchs + entraînements (+ réunion/bus du jour de match) ; la vie reste libre. Mode entraîneur inchangé. Aucune nouvelle 3D. Moteur de match v12.7 non touché.
+- Correctif : plus d'erreur JS (`toastV` sur `null`) en quittant la ville pour lancer un match.
 ## v14.8 — 18/12/2026
 - Retrait des tuiles « Lyon réel » / « Groupama Stadium » du menu : Alone ne veut PAS de modes séparés. Les villes et les stades font partie du mode Carrière (« Ma ville »).
 ## v14.7 — 18/12/2026

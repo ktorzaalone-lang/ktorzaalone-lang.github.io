@@ -51,6 +51,7 @@ function patrimoine() { const hv = { studio: 180000, maison: 450000, villa: 2400
 const DOW = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 const hm = t => String(Math.floor(t / 60) % 24).padStart(2, '0') + 'h' + String(Math.floor(t % 60)).padStart(2, '0');
 function CN(fresh) { const now = performance.now(); if (!fresh && V.cn && now - V.cn.t < 3000) return V.cn.v; let v = null; try { v = V.api.careerNow ? V.api.careerNow() : null } catch (e) {} V.cn = { t: now, v }; return v }
+function CC() { const now = performance.now(); if (V.cc && now - V.cc.t < 3000) return V.cc.v; let v = null; try { v = V.api.career ? V.api.career() : null } catch (e) {} V.cc = { t: now, v }; return v }
 function syncWeek() { const c = CN(true), k = V.save.cal; if (!c) return; if (k.week == null || c.day < k.week || c.day > k.week + 1) k.week = c.day }
 // les rendez-vous d'un jour (absolu) : entraînements, matchs (dates réelles de la carrière), presse, perso
 function dayEvents(d) {
@@ -66,6 +67,7 @@ function dayEvents(d) {
   } else ev.push({ k: 'libre', t: 0, ic: '🌤️', n: 'Journée libre (pas de carrière en cours)' });
   if (R && R.lvl >= 1 && dow === 2 && !(off === 0 && c && c.cl)) ev.push({ k: 'perso', t: 1230, ic: '🍽️', n: 'Dîner avec ' + R.n });
   if (dow === 0 && Math.floor(d / 7) % 2 === 1) ev.push({ k: 'perso', t: 900, ic: '💼', n: 'Appel de ton agent' });
+  if (V.JD && c) try { V.JD.addDay(ev, CC()) } catch (e) { console.error(e) }
   return ev.sort((a, b) => a.t - b.t);
 }
 function agenda(d) { return dayEvents(d).map(e => [e.ic, (e.t ? hm(e.t) + ' ' : '') + e.n]) }
@@ -77,7 +79,7 @@ function setDay() {
   V.sun.intensity = .3 + 2.3 * f; V.hemi.intensity = .35 + .75 * f; if (V.bulbs) V.bulbs.color.set(f > .5 ? 0xd8d8d8 : 0xffe39a);
 }
 function newDay(auto) {
-  const k = V.save.cal; k.d++; k.done = {}; V.save.money += salaryDay(); const dow = k.d % 7;
+  const k = V.save.cal; k.d++; k.done = {}; if (V.JD) V.JD.newDay(); V.save.money += salaryDay(); const dow = k.d % 7;
   if (dow === 0) { const c = CN(); if (c && c.day === k.week && c.lg) simNow(auto, 'Match non joué : simulé automatiquement'); syncWeek(); const c2 = CN(); if (c2) k.week = c2.day }
   if (!auto) toastV(`☀️ ${DOW[dow]} · salaire +${salaryDay().toLocaleString('fr-FR')} €`);
 }
@@ -86,7 +88,7 @@ function advance(min, auto) {
   const k = V.save.cal; let left = min, guard = 0;
   while (left > 1e-6 && guard++ < 400) {
     const evs = dayEvents(k.d); let nb = 1440;
-    for (const e of evs) for (const tt of [e.t - 30, e.t, e.t + (e.dur || 0), e.t + 180]) if (tt > k.t + 1e-6 && tt < nb) nb = tt;
+    for (const e of evs) for (const tt of [e.t - 60, e.t - 30, e.t - 20, e.t, e.t + (e.dur || 0), e.t + (e.g || 0), e.t + 180]) if (tt > k.t + 1e-6 && tt < nb) nb = tt;
     const step = Math.min(left, nb - k.t); k.t += step; left -= step;
     checkEvents(auto); if (k.t >= 1440 - 1e-6) { k.t = 0; newDay(auto) }
     if (V.paused && !auto) break;
@@ -97,10 +99,11 @@ function advance(min, auto) {
 function checkEvents(auto) {
   const k = V.save.cal, D = k.done = k.done || {};
   for (const e of dayEvents(k.d)) {
-    const key = evKey(k.d, e); if (D[key] === 'ok') continue;
+    const key = evKey(k.d, e); if (D[key] === 'ok' || D[key] === 'miss') continue;
+    if (V.JD) { let h = false; try { h = V.JD.check(e, key, auto, D) } catch (er) { console.error(er) } if (h) { if (V.paused && !auto) return; continue } }
     if (e.k === 'train') {
       if (!auto && k.t >= e.t - 30 && k.t < e.t && !D[key + 'r']) { D[key + 'r'] = 1; toastV(`🏃 ${e.n} à ${hm(e.t)} au centre d'entraînement (🧭 GPS)`) }
-      if (k.t >= e.t + e.dur) { D[key] = 'ok'; if (auto) { V.api.trainSim && V.api.trainSim(2); V.save.forme = Math.min(100, V.save.forme + 4) } else { V.save.pop = Math.max(0, V.save.pop - 2); V.save.forme = Math.max(20, V.save.forme - 3); toastV('😬 Entraînement manqué : le coach n\'a pas apprécié (popularité −2)') } }
+      if (k.t >= e.t + e.dur) { D[key] = 'ok'; if (auto) { V.api.trainSim && V.api.trainSim(2); V.save.forme = Math.min(100, V.save.forme + 4) } else { V.save.pop = Math.max(0, V.save.pop - 2); V.save.forme = Math.max(20, V.save.forme - 3); const jh = V.JD ? V.JD.trainMissed() : ''; if (jh && !V.panelEl) panel(`<h2>😬 Entraînement manqué</h2>${jh}<p>Popularité −2 · forme −3 %</p><button class="big" data-v="x">OK</button>`, () => closePanel()); else toastV('😬 Entraînement manqué : le coach n\'a pas apprécié (popularité −2)') } }
     }
     if (e.k === 'match') {
       if (auto && k.t >= e.t) { D[key] = 'ok'; simNow(true) }
@@ -119,10 +122,11 @@ function matchPrompt(e) {
     v => { closePanel(); if (v === 'play') { V.save.cal.done[evKey(V.save.cal.d, e)] = 'ok'; save(); leave(); V.api.playCareer() } else if (v === 'sim') { V.save.cal.done[evKey(V.save.cal.d, e)] = 'ok'; simNow(false) } else if (sp) gpsStart(sp, sp.name) });
 }
 // simulation instantanée du match du jour : vraies conséquences (classement, stats, saison)
-function simNow(auto, why) {
-  const r = V.api.simCareer && V.api.simCareer(); V.cn = null; if (!r) return; const k = V.save.cal;
+function simNow(auto, why, opts) {
+  const r = V.api.simCareer && V.api.simCareer(opts); V.cn = null; V.cc = null; if (!r) return; const k = V.save.cal;
   V.save.forme = Math.max(20, V.save.forme - (r.played ? 12 : 0)); if (r.played) V.save.pop = Math.max(0, Math.min(100, V.save.pop + (r.mg > r.og ? 2 : r.mg < r.og ? -1 : 0) + r.goals));
   (V.simLog = V.simLog || []).push(r); save();
+  if (opts && opts.onResult) return opts.onResult(r);
   if (!auto) showSim([r], why);
   if (r.over || r.fired) setTimeout(() => endSeasonPrompt(r), auto ? 0 : 50);
 }
@@ -139,11 +143,12 @@ function skipDays(n) {
   showSim(res.length ? res : [], `⏭️ ${n} jour${n > 1 ? 's' : ''} simulé${n > 1 ? 's' : ''} · nous sommes ${DOW[k.d % 7]} ${hm(k.t)}${res.length ? '' : ' · aucun match pendant cette période'}`);
 }
 function sleep() { const k = V.save.cal, to = (1440 - k.t) + 450; V.simLog = []; advance(to, true); V.save.forme = Math.min(100, V.save.forme + 30); save(); toastV(`😴 Bonne nuit… ${DOW[k.d % 7]} ${hm(k.t)} ☀️ Forme ${V.save.forme}%`); if (V.simLog.length) showSim(V.simLog, 'Pendant ta nuit :') }
-function nextEvent() { const k = V.save.cal; for (let d = k.d; d < k.d + 8; d++) for (const e of dayEvents(d)) if ((e.k === 'train' || e.k === 'match') && (d > k.d || e.t > k.t)) return { d, e }; return null }
+function nextEvent() { const k = V.save.cal; for (let d = k.d; d < k.d + 8; d++) for (const e of dayEvents(d)) if ((e.k === 'train' || e.k === 'match' || e.k === 'reunion' || e.k === 'bus') && (d > k.d || e.t > k.t)) return { d, e }; return null }
 function goNextEvent() {
   const n = nextEvent(); if (!n) return toastV('Rien de prévu cette semaine'); closePanel(); const k = V.save.cal, mins = (n.d - k.d) * 1440 + n.e.t - 15 - k.t;
   if (mins > 0) { V.simLog = []; advance(mins, true) }
-  const sp = V.spots.find(s => s.kind === (n.e.k === 'match' ? 'club' : 'train')); if (V.inside) { if (V.room && V.room.id === 'shoes') exitShoeShop(); else exitHome() } if (V.driving) exitCar();
+  const sp = V.spots.find(s => s.kind === (n.e.k === 'match' ? 'club' : 'train'));
+  if (n.e.k === 'reunion' || n.e.k === 'bus') { if (V.inside) { if (V.room && V.room.id === 'shoes') exitShoeShop(); else exitHome() } if (V.driving) exitCar(); if (sp) { V.me.g.position.set(sp.x, 0, sp.z + 2); V.yaw = Math.PI } toastV(`⏩ ${DOW[k.d % 7]} ${hm(k.t)} · ${n.e.n}`); return } if (V.inside) { if (V.room && V.room.id === 'shoes') exitShoeShop(); else exitHome() } if (V.driving) exitCar();
   if (sp) { V.me.g.position.set(sp.x, 0, sp.z + 2); V.yaw = Math.PI } toastV(`⏩ ${DOW[k.d % 7]} ${hm(k.t)} · ${n.e.n}`);
   if (n.e.k === 'match') { advance(15, false) } else trainSpot();
 }
@@ -564,7 +569,7 @@ const css = `#ville{position:fixed;inset:0;z-index:9000;background:#000;font-fam
 #ville .mini{position:absolute;right:10px;top:58px;width:120px;height:120px;border-radius:50%;background:#0008;border:2px solid #ffffff44}`;
 
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild }
-function toastV(m) { const t = el(`<div class="toastv">${m}</div>`); V.root.appendChild(t); setTimeout(() => t.remove(), 2200) }
+function toastV(m) { if (!V.root) return; const t = el(`<div class="toastv">${m}</div>`); V.root.appendChild(t); setTimeout(() => t.remove(), 2200) }
 function panel(html, onclick) {
   closePanel(); const p = el(`<div class="panel"><div class="card">${html}</div></div>`); V.root.appendChild(p); V.panelEl = p; V.paused = true;
   p.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (e.target === p) { closePanel(); return } if (!b) return; onclick && onclick(b.dataset.v, b) });
@@ -791,6 +796,7 @@ function agent(npc) {
     <button class="big" data-v="merc">📝 Ouvrir le mercato (transferts)</button><button class="big sec" data-v="x">Plus tard</button>`, v => { closePanel(); if (v === 'merc') { if (c) { leave(); V.api.goCareer('mercato') } else toastV('Crée d\'abord ta carrière depuis le menu') } });
 }
 function clubSpot(sp) {
+  if (V.JD && V.JD.clubSpot(sp)) return;
   const c = V.api.career && V.api.career(), n = CN(), C = cityOf(), k = V.save.cal, home = c && c.city === C.id, D = k.done || {};
   const today = dayEvents(k.d).find(e => e.k === 'match' && D[evKey(k.d, e)] !== 'ok' && k.t >= e.t - 240 && k.t < e.t + 180), nm = nextMatch();
   panel(`<h2>🏟️ ${sp.name}</h2><p>${c ? `Ton club : <b>${c.club}</b>${n ? ` · ${n.pos}<sup>e</sup> · ${n.pts} pts` : ''}` : 'Pas encore de carrière.'}</p>
@@ -808,12 +814,13 @@ function negotiate(C) {
 }
 // ---------------------------------------------------------------- entraînement, repos
 function trainSpot() {
+  if (V.JD && V.JD.trainSpot()) return;
   const k = V.save.cal, D = k.done = k.done || {}, e = dayEvents(k.d).find(e => (e.k === 'train' || e.k === 'recup') && D[evKey(k.d, e)] !== 'ok' && k.t >= e.t - 45 && k.t < e.t + e.dur);
   if (e) return panel(`<h2>${e.ic} ${e.n}</h2><p>${hm(e.t)} – ${hm(e.t + e.dur)} · tes coéquipiers sont là. Forme : <b>${V.save.forme}%</b></p>
     ${e.k === 'train' ? `<button class="big" data-v="play">🎮 Faire la séance (mini-jeu : bonus pour le prochain match)</button><button class="big sec" data-v="sim">⏩ Simuler la séance</button>` : `<button class="big" data-v="sim">🧊 Faire la récupération</button>`}<button class="big sec" data-v="x">Plus tard</button>`,
     v => { if (v === 'x') return closePanel(); closePanel(); D[evKey(k.d, e)] = 'ok'; k.t = Math.max(k.t, e.t); advance(e.dur, true);
       if (e.k === 'recup') { V.save.forme = Math.min(100, V.save.forme + 15); save(); return toastV('🧊 Récupération faite · forme +15 %') }
-      V.save.pop = Math.min(100, V.save.pop + 1); V.save.forme = Math.max(20, V.save.forme - 5); save();
+      V.save.pop = Math.min(100, V.save.pop + 1); V.save.forme = Math.max(20, V.save.forme - 5); if (V.JD && e.k === 'train') V.JD.trainDone(); save();
       if (v === 'play' && V.api.train) { leave(); V.api.train() } else { const h = 1 + ((Math.random() * 4) | 0); V.api.trainSim && V.api.trainSim(h); toastV(`💪 Séance terminée · bonus match +${h * 2} %`) } });
   const nx = nextEvent();
   panel(`<h2>🏃 Centre d'entraînement</h2><p>Forme : <b>${V.save.forme}%</b> · Popularité : <b>${V.save.pop}</b>${nx ? `<br>📅 Prochaine séance / match : ${DOW[nx.d % 7]} ${hm(nx.e.t)} · ${nx.e.n}` : ''}</p>
@@ -848,13 +855,14 @@ function phone() {
   const s = V.save, ph = s.items.filter(x => x.startsWith('phone:')).map(x => PHONES[+x.slice(6)][0]).pop() || 'Téléphone', c = V.api.career && V.api.career();
   const days = Array.from({ length: 10 }, (_, k) => s.cal.d + k);
   panel(`<h2>📱 ${ph}</h2>
-    <div class="grid"><button class="it" data-v="tab:banque">🏦 Banque</button><button class="it" data-v="tab:agenda">📅 Agenda</button><button class="it" data-v="tab:potes">👥 Potes</button><button class="it" data-v="tab:carriere">⚽ Carrière</button><button class="it" data-v="tab:famille">💗 Famille</button><button class="it" data-v="tab:reglages">⚙️ Réglages</button></div>
+    <div class="grid"><button class="it" data-v="tab:banque">🏦 Banque</button><button class="it" data-v="tab:agenda">📅 Agenda</button><button class="it" data-v="tab:potes">👥 Potes</button><button class="it" data-v="tab:carriere">⚽ Carrière</button><button class="it" data-v="tab:club">📣 Club</button><button class="it" data-v="tab:famille">💗 Famille</button><button class="it" data-v="tab:reglages">⚙️ Réglages</button></div>
     <div style="margin-top:12px">${{
       banque: `<p>💶 Solde : <b>${eur(s.money)}</b><br>💼 Salaire : <b>${salaryDay().toLocaleString('fr-FR')} € / jour</b>${c ? ' (' + c.club + ')' : ''}<br>🏠 Patrimoine : <b>${patrimoine().toLocaleString('fr-FR')} €</b> (${s.houses.length} maison${s.houses.length > 1 ? 's' : ''}, ${s.items.length} objets)<br>🧾 Dépenses : ${(s.spent || 0).toLocaleString('fr-FR')} €</p>`,
       agenda: agendaTab(),
       potes: s.friends.length ? `<p>${s.friends.map(f => '🤝 ' + f.n + (f.inv ? ' (chez toi)' : '')).join('<br>')}</p>` : '<p>Pas encore de potes : va parler aux gens dans la rue.</p>',
       carriere: c ? `<p>⚽ ${c.club} · prochain match : ${c.next || '—'}<br>⭐ Popularité : ${s.pop} · 💪 Forme : ${s.forme}%</p><button class="big" data-v="hub">📋 Ouvrir ma carrière</button>` : '<p>Pas de carrière en cours : crée-la depuis le menu principal.</p>',
       famille: family(),
+      club: V.JD ? V.JD.tab() : '<p>Indisponible.</p>',
       reglages: `<p>Mode test budget illimité : <b>${s.unlimited ? 'activé' : 'désactivé'}</b> · Ton compte : ${(s.money).toLocaleString('fr-FR')} €</p><button class="big" data-v="unl">${s.unlimited ? 'Revenir à mon vrai compte (milliard + salaire)' : 'Activer le mode test (budget illimité)'}</button>`
     }[V.tab || 'banque']}</div><button class="big sec" data-v="x">Fermer</button>`,
     v => { if (v === 'x') return closePanel(); if (v.startsWith('tab:')) { V.tab = v.slice(4); return phone() } if (v === 'hub') { leave(); V.api.goCareer('hub') } if (v === 'go:next') return goNextEvent(); if (v.startsWith('sk:')) return skipDays(+v.slice(3)); if (v === 'spd') { speedBtn(); return phone() }
@@ -1548,7 +1556,7 @@ function leave() {
   save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { jd: () => V.JD, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load();
   if (!localStorage.getItem(SAVE_KEY)) { const c = api.career && api.career(); if (c && c.city) V.save.city = c.city; save() }
@@ -1577,6 +1585,7 @@ export async function open(api) {
   V.sun = new T.DirectionalLight(0xfff2dd, 2.6); V.sun.castShadow = true; V.sun.shadow.mapSize.set(lo ? 1024 : 2048, lo ? 1024 : 2048); const sc = V.sun.shadow.camera; sc.left = sc.bottom = -40; sc.right = sc.top = 40; sc.far = 160; V.sun.shadow.bias = -.0008; V.S.add(V.sun); V.S.add(V.sun.target);
   try { await loadModel(); await loadAssets() } catch (e) { console.error(e); V.root.querySelector('.vload .card').innerHTML = '<h2>Oups</h2><p>Le monde 3D n\'a pas pu se charger.</p><pre style="white-space:pre-wrap;font-size:12px">' + String(e && e.message || e).replace(/[<>&]/g, '') + '</pre><button class="big" onclick="document.getElementById(\'ville\').remove()">Retour</button>'; return }
   V.r.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toastV('⚠️ Le téléphone a manqué de mémoire graphique : relance « Ma ville »') });
+  try { const M = await import('./jourdematch.js' + new URL(import.meta.url).search); V.JD = M.makeMatchDay({ V, panel, closePanel, toastV, hm, DOW, evKey, save, hud, salaryDay, eur, gpsStart, leave, cityOf, simNow, showSim, simLine, endSeasonPrompt, dayEvents }) } catch (e) { console.error('jour de match indisponible', e); V.JD = null }
   syncWeek(); V.world = buildCity(V.S); setDay();
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);
   spawnNPCs(); spawnGuests(); bindControls(); V.yaw = Math.PI;

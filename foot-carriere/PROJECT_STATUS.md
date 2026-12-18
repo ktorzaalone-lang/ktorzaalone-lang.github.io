@@ -26,13 +26,13 @@ Légende : ✅ fait et testé · 🟡 partiel · ❌ pas fait. « Testé » = Ch
 | 25 | Restaurants | ❌ | menus seulement |
 | 26 | Célébrité | 🟡 | fans selon popularité, photo ; pas d'autographe ni de sécurité |
 | 27 | Relations | 🟡 | rencontres, potes, famille par menus |
-| 28 | Vie au club | ❌ | pas de vestiaire ni de coéquipiers dans le monde |
+| 28 | Vie au club | 🟡 | v14.9 : jour de match complet (appel du coach, réunion obligatoire, bus/avion du club, vestiaire, discours, tunnel, banc) + amendes/humeur du coach/presse — en panneaux, sans 3D de vestiaire/tunnel (à faire dans Blender) |
 | 29–30 | Carrière & entraînements | 🟡 | carrière existante + entraînement mini-jeu ; exercices variés à faire |
 | 31 | Matchs 11v11 / 5v5 | ✅ | jouables, contrôle de toute l'équipe (v13.9) |
 | 32 | Agent & transferts | 🟡 | mercato, offres, presse existants |
 | 33 | Équipe de France / Coupe du monde | 🟡 | mode Coupe du Monde séparé ; pas dans le calendrier de carrière |
 | 34 | Argent & patrimoine | ✅ | 1 Md € + salaire, banque dans le téléphone |
-| 35 | Téléphone | 🟡 | banque, agenda, potes, carrière, famille ; pas de messages/appels |
+| 35 | Téléphone | 🟡 | banque, agenda, potes, carrière, famille, 📣 Club (messages du coach, presse) ; pas encore de vraie messagerie avec les coéquipiers |
 | 36–37 | Carte du monde, trains, avions | 🟡 | 7 villes, jet pilotable ; voyages = écran de transition |
 | 38 | GPS, météo, ambiance | 🟡 | GPS + jour/nuit progressif ; pas de pluie ni de sons d'ambiance |
 | 39 | Interface & optimisation | 🟡 | instanciation, textures compressées, cache ; pas de LOD des personnages |

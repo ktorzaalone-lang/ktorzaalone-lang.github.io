@@ -302,7 +302,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='14.8';
+const APP_VER='14.9';
 
 // =====================================================================  données
 function parse(src){
@@ -4381,7 +4381,7 @@ function careerNow(){const k=K&&!K.temp?K:null;if(!k)return null;try{const lg=LE
   const up=[];for(let d=k.day;d<Math.min(fx.length,k.day+8);d++){const m=fx[d].find(([h,a])=>h===k.C||a===k.C);if(m)up.push(Object.assign({round:d+1,comp:lg.name},side(m)))}
   const f=myFixture(k);return{day:k.day,n:fx.length,lg:f?Object.assign({round:k.day+1,comp:lg.name},side(f)):null,cl:tie?{opp:clubAt(tie.opp).name,home:tie.home,comp:'Ligue des champions',round:tie.round}:null,up,
     pos:position(k),pts:pts(k.table[k.C]),over:seasonOver(k),fired:!!k.fired,mode:k.mode}}catch(e){console.error(e);return null}}
-function careerSimInstant(){if(!K||K.temp||seasonOver(K))return null;const cl=!!clMyTie(K),J=K.mode==='J',out=J&&!!(K.suspended||K.me.inj>0||K.me.resting);
+function careerSimInstant(opt){if(!K||K.temp||seasonOver(K))return null;if(opt&&opt.absent&&K.mode==='J'&&K.me)K.me.resting=1;const cl=!!clMyTie(K),J=K.mode==='J',out=J&&!!(K.suspended||K.me.inj>0||K.me.resting);
   const plan=planMatch(K,cl,true);if(!plan)return null;let mg=plan.ev.filter(e=>e.k==='goal'&&e.mine).length,og=plan.ev.filter(e=>e.k==='goal'&&!e.mine).length;
   const st={goals:0,assists:0,passes:0,fails:0,won:0,stars:0,tackles:0,saves:0};
   if(J&&!out){const p=K.me.pos,f=1+(overall(K.me)-60)/40,ga={A:.45,M:.2,D:.06}[p]||.2,aa={A:.22,M:.3,D:.1}[p]||.2;st.goals=Math.min(3,poisson(R,ga*f*(K.bench?.4:1)));st.assists=Math.min(2,poisson(R,aa*f*(K.bench?.4:1)));mg+=st.goals;st.passes=10+R.below(25);st.fails=R.below(6);st.won=R.below(4);st.stars=R.below(3)}
@@ -4392,7 +4392,7 @@ function careerSimInstant(){if(!K||K.temp||seasonOver(K))return null;const cl=!!
   if(K.trainDay===K.day)K.boost=0;careerAfter(P);
   if(K.me){const me=K.me;if(out){K.suspended=0}else{me.s.m++;me.t.m++;me.s.b+=st.goals;me.t.b+=st.goals;me.s.pd+=st.assists;me.t.pd+=st.assists;me.s.no+=note;me.pts+=xp}}
   if(!plan.cl)finishDay(K,mg,og);save();
-  return{mg,og,home:plan.myHome,opp:plan.oppClub.name,club:clubOf(K).name,cl:!!plan.cl,goals:st.goals,assists:st.assists,note,played:J&&!out,mode:K.mode,pen,news:K.news||[],over:seasonOver(K),fired:!!K.fired,pos:position(K)}}
+  return{mg,og,home:plan.myHome,opp:plan.oppClub.name,club:clubOf(K).name,cl:!!plan.cl,goals:st.goals,assists:st.assists,note,played:J&&!out,mode:K.mode,pen,news:K.news||[],over:seasonOver(K),fired:!!K.fired,pos:position(K),ev:plan.ev.filter(e=>e.k==='goal').map(e=>({m:e.m,mine:!!e.mine,who:typeof e.who==='string'?e.who:(e.who&&e.who.n)||''}))}}
 function hdGLok(){try{const c=document.createElement('canvas');const g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return false;const x=g.getExtension('WEBGL_lose_context');x&&x.loseContext();return true}catch(e){return false}}
 async function hdLoad(){if(window.__HD3)return true;let step='three';try{const T=await import('three');step='GLTFLoader';const {GLTFLoader}=await import('./3d/lib/loaders/GLTFLoader.js');step='SkeletonUtils';const SU=await import('./3d/lib/utils/SkeletonUtils.js');window.__HD3={THREE:T,GLTFLoader,SU,PP:null};try{sessionStorage.removeItem('fc_hdfix')}catch(e){}return true}catch(e){console.error(e);hdLoad.err='Module '+step+' : '+((e&&e.message)||e);return false}}
 async function hdRepair(){/* vide le cache du service worker (fichiers 3D peut-être abîmés) puis recharge une seule fois */try{if(sessionStorage.getItem('fc_hdfix'))return false;sessionStorage.setItem('fc_hdfix','1');if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}location.reload();return true}catch(e){return false}}
@@ -4400,8 +4400,8 @@ function villeErr(e){const m=(e&&(e.message||e))||'erreur inconnue';console.erro
 async function villeOpen(result,opt){if(!window.__HD3){toast('Chargement de la 3D…');if(!(await hdLoad())){if(!hdGLok()){villeErr('WebGL est désactivé ou indisponible sur cet appareil (Réglages > Safari > Avancé > Fonctionnalités)');return}if(await hdRepair())return;villeErr('La librairie 3D ne se charge pas · '+(hdLoad.err||'?')+' · v'+APP_VER);return}}
   import('./ville.js?v='+APP_VER).then(m=>m.open({KIT_IMG,pseudo,sb,result,create:!!(opt&&opt.create),netRoom:(code,host)=>netRoom(code,host,'match'),match:villeMatch,back:()=>go('menu'),career:villeCareer,
     playCareer:()=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');go('hub');window.__villeAfter=1;setTimeout(()=>act('play'),30)},careerNow,simCareer:careerSimInstant,
-    train:()=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');window.__villeAfter=1;act('trainGo')},trainSim:h=>{if(K&&!K.temp){K.boost=h;K.trainDay=K.day;save()}},goEnd:()=>{if(!K)return go('menu');go(K.fired?'fired':'end',{offers:offers(K)})},goCareer:sc=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');go(sc||'hub')}})).catch(villeErr)}
-function villeCareer(){const k=K&&!K.temp?K:KC;if(!k)return null;try{const c=clubOf(k),f=myFixture(k),lg=LEAGUES[k.L];return{club:c.name,short:c.short,mates:(c.players||[]).filter(p=>!k.me||p.n!==k.me.name).slice(0,26).map(p=>({n:p.n,p:p.p,num:p.num||0})),str:c.str,me:k.me&&k.me.name,kit:KIT_IMG[c.name]||null,col:c.c1,next:f?lg.clubs[f[0]].short+' - '+lg.clubs[f[1]].short:null,
+    train:()=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');window.__villeAfter=1;act('trainGo')},trainSim:h=>{if(K&&!K.temp){K.boost=h;K.trainDay=K.day;save()}},setBench:v=>{if(K&&!K.temp&&K.mode==='J'){const p=!!K.bench;K.bench=v?1:0;save();return p}return null},goEnd:()=>{if(!K)return go('menu');go(K.fired?'fired':'end',{offers:offers(K)})},goCareer:sc=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');go(sc||'hub')}})).catch(villeErr)}
+function villeCareer(){const k=K&&!K.temp?K:KC;if(!k)return null;try{const c=clubOf(k),f=myFixture(k),lg=LEAGUES[k.L];return{club:c.name,short:c.short,mates:(c.players||[]).filter(p=>!k.me||p.n!==k.me.name).slice(0,26).map(p=>({n:p.n,p:p.p,num:p.num||0})),str:c.str,me:k.me&&k.me.name,kit:KIT_IMG[c.name]||null,col:c.c1,next:f?lg.clubs[f[0]].short+' - '+lg.clubs[f[1]].short:null,mode:k.mode,bench:!!k.bench,meNum:k.me?(k.me.num||10):null,pos:position(k),
   city:{OL:'lyon',OM:'marseille',PSG:'paris',PFC:'paris',ASM:'monaco',RMA:'madrid',ATM:'madrid',BAR:'barcelone',ARS:'londres',CHE:'londres',TOT:'londres'}[c.short]||null}}catch(e){return null}}
 function villeMatch(fmt,o){const me=clubByShort(S.qme||'OM'),op=clubByShort(S.qop||'PSG'),lv=lvlPref();o=o||{};
   leaveTemp();enterTemp(tempCareer('quick',me,{lvl:lv}));const fA=FORMS[qForm(me)][1],fB=FORMS[oppForm(op)][1];
