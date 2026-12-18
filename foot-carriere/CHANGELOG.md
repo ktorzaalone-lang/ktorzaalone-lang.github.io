@@ -1,4 +1,8 @@
 # Changelog
+## v14.5 — 18/12/2026 (façade STRIDE LAB)
+- STRIDE LAB a sa propre façade (avant : le même bâtiment générique que les autres boutiques) : béton texturé, étage à ailettes noires, enseigne néon « STRIDE LAB », auvent avec spots, vraie porte vitrée coulissante, tapis d'entrée, deux grandes vitrines éclairées avec 3 étagères de baskets chacune et une paire star sur podium, jardinières, banc.
+- Toute la façade est fusionnée (une géométrie par matériau, chaussures instanciées) : +30 appels de dessin seulement par rapport à l'ancien bâtiment, aucune lumière ajoutée dans la ville.
+- Image avant/après : `docs_facade_stride_avant_apres.jpg`.
 ## v14.4 — 18/12/2026 (fluidité mesurée)
 - Les pièces intérieures (maison, STRIDE LAB, Maison Vérane) et la ville ne sont plus dessinées en même temps : les lumières des boutiques ne pèsent plus sur toute la ville.
 - Chaussures exposées en rayon : version allégée (≈ 4× moins de triangles) ; la vue rapprochée garde le détail complet.

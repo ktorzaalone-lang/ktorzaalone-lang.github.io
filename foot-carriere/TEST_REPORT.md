@@ -1,5 +1,11 @@
 # Rapport de tests
 
+## v14.5 — façade STRIDE LAB (jeu lancé, Chrome rendu logiciel)
+- Façade affichée, aucune erreur JS (capture avant/après : `docs_facade_stride_avant_apres.jpg`).
+- Bouton « Entrer » apparaît devant la porte → clic → `V.inside=true`, pièce `shoes` (intérieur STRIDE LAB) : OK.
+- Coût au même point de vue : ancienne façade 131 appels / 283 k triangles ; 1er essai 367 appels (trop) ; après fusion des géométries + 3 silhouettes en vitrine + suppression des 2 lumières : **161 appels / 373 k triangles, 2,1 ms CPU**.
+- Limite : testé en émulation, pas sur un vrai téléphone.
+
 ## v14.4 — performances (mesurées dans le jeu lancé, Chrome rendu logiciel, même point de vue)
 | Lieu | Appels de dessin avant → après | Triangles avant → après | Temps de rendu CPU avant → après |
 |---|---|---|---|

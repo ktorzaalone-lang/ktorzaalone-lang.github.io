@@ -12,6 +12,7 @@
 | 15 | GPS : concession introuvable (bâtiment supprimé en v13.4) | corrigé v14.3 |
 | 16 | GPS : tracé à travers les immeubles | corrigé v14.3 |
 | 17 | Match flou sur téléphone (anticrénelage coupé en v13.1) | corrigé v14.3 |
+| 18 | Façade de STRIDE LAB = bâtiment générique, vitrines vides | corrigé v14.5 |
 | 7 | Nouveaux persos lourds (3–4 Mo chacun, ~20–37 k sommets) | ouvert — LOD et compression des textures à faire |
 | 2 | Chaussures du magasin trop simples (2 formes recolorées) | ouvert — nouvelle collection prévue |
 | 3 | Les clients de STRIDE LAB n'ont pas d'animation « prendre une chaussure » (seulement marcher/s'arrêter) | ouvert |

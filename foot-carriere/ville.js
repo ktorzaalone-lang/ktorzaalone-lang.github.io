@@ -211,6 +211,48 @@ async function loadModel() {
   g.animations.forEach(c => { c.tracks.forEach(t => { if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = hx; v[i + 1] = hy } } }); CLIPS[c.name] = c });
   const bb = new T.Box3().setFromObject(SRC, true); SCALE = 1.8 / Math.max(.1, bb.max.y - bb.min.y);
 }
+// ---------------------------------------------------------------- façade de STRIDE LAB (boutique de sneakers) : vitrines remplies, auvent, enseigne lumineuse, porte vitrée
+function storeFront(W, x, z) {
+  const G = new T.Group(); G.position.set(x, .2, z - 1); W.add(G); solidRaw(x, z - 1, 26, 12);
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#b9bcc0'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 4000; i++) { const v = 160 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v + 3},.5)`; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2) } g.strokeStyle = '#8d9095'; g.lineWidth = 2; g.strokeRect(1, 1, 254, 126); g.strokeRect(1, 128, 254, 126);
+  const tx = new T.CanvasTexture(c); tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(6, 3); tx.colorSpace = T.SRGBColorSpace;
+  const beton = new T.MeshStandardMaterial({ map: tx, roughness: .85 }), noir = new T.MeshStandardMaterial({ color: 0x15161a, roughness: .35, metalness: .6 }), verre = new T.MeshPhysicalMaterial({ color: 0xcfe8ff, transparent: true, opacity: .2, roughness: .03, clearcoat: 1 });
+  const blanc = new T.MeshStandardMaterial({ color: 0xf6f6f4, roughness: .4 }), glow = new T.MeshBasicMaterial({ color: 0xfff6e4 }), neon = new T.MeshBasicMaterial({ color: 0xb8ff2e });
+  const BK = new Map(), bake = (geo, m, px, py, pz) => { geo = geo.index ? geo.toNonIndexed() : geo; geo.translate(px, py, pz); if (!BK.has(m)) BK.set(m, []); BK.get(m).push(geo) };
+  const box = (w, h, d, m, px, py, pz) => bake(new T.BoxGeometry(w, h, d), m, px, py, pz);
+  // volume béton + étage à ailettes noires
+  box(26, 4.8, 9.9, beton, 0, 2.4, -1.05); box(26, 3.4, 12, beton, 0, 6.5, 0); box(26, .12, 2.2, new T.MeshStandardMaterial({ color: 0xe9e7e2, roughness: .5 }), 0, .06, 4.95); box(26, .2, 2.2, beton, 0, 4.7, 4.95); box(.3, 4.8, 2.2, beton, -12.85, 2.4, 4.95); box(.3, 4.8, 2.2, beton, 12.85, 2.4, 4.95); for (let k = -12.5; k <= 12.5; k += 1.25) box(.18, 3.2, .35, noir, k, 6.5, 6.1);
+  box(26.4, .3, 12.4, noir, 0, 8.3, 0);
+  // rez-de-chaussée : grandes vitrines + porte au centre
+  for (const [px, w] of [[-7.6, 9.6], [7.6, 9.6]]) { box(w, 3.9, .05, verre, px, 2.05, 6.02) }
+  for (const px of [-12.6, -2.7, 2.7, 12.6]) box(.25, 4.2, .3, noir, px, 2.1, 6); box(26, .3, .35, noir, 0, 4.2, 6); box(26, .15, .35, noir, 0, .08, 6);
+  // porte coulissante vitrée + tapis d'entrée
+  box(2.5, 3.6, .04, verre, -1.2, 1.9, 6.05); box(2.5, 3.6, .04, verre, 1.2, 1.9, 6.07); box(.06, 1.2, .06, noir, -.1, 1.8, 6.1); box(.06, 1.2, .06, noir, .1, 1.8, 6.12);
+  const mat = new T.Mesh(new T.PlaneGeometry(3.6, 1.6).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x222428, roughness: 1 })); mat.position.set(0, .02, 7); G.add(mat);
+  // auvent + spots
+  box(26.6, .35, 2.4, noir, 0, 4.55, 7.1); for (let k = -11; k <= 11; k += 2.75) { const sp = new T.Mesh(new T.CircleGeometry(.14, 16).rotateX(Math.PI / 2), glow); sp.position.set(k, 4.36, 7.4); G.add(sp) }
+  // enseigne lumineuse (lettres néon sur caisson noir) + bandeau
+  const sg = sign('STRIDE LAB', '#0c0d10', '#b8ff2e', 14); sg.position.set(0, 5.6, 6.2); sg.scale.set(1.15, 1.15, 1); G.add(sg);
+  box(14.8, .06, .06, neon, 0, 6.38, 6.32); box(14.8, .06, .06, neon, 0, 4.85, 6.32);
+  // vitrines : fond lumineux, 3 étagères éclairées de chaque côté, podium central avec la paire star
+  const kOf = p => p.type + ':' + (p.logo || 'onde') + ':' + (p.mat || ''), base = SHOE_CAT.filter(p => p.t !== 'crampon'), freq = {}; base.forEach(p => freq[kOf(p)] = (freq[kOf(p)] || 0) + 1);
+  const top = Object.keys(freq).sort((a, b) => freq[b] - freq[a]).slice(0, 3), IT = [], pool = base.filter(p => top.includes(kOf(p)));   // 3 silhouettes seulement en vitrine → peu d'appels de rendu, couleurs variées
+  for (const sx of [-1, 1]) { const cx = sx * 7.6; box(9.4, 3.6, .05, glow, cx, 2.1, 4.0);
+    for (let r = 0; r < 3; r++) { box(9, .05, .5, blanc, cx, .9 + r * .9, 4.6); for (let k = 0; k < 6; k++) { const P = pool[(k + r * 6 + (sx > 0 ? 9 : 0)) % pool.length], px = cx - 3.6 + k * 1.45; IT.push({ p: P, x: px - .07, y: .93 + r * .9, z: 4.65, ry: .35 }, { p: P, x: px + .1, y: .93 + r * .9, z: 4.75, ry: .27 }) } } }
+  pool.slice(0, 2).forEach((P, i) => IT.push({ p: P, x: i ? 7.6 : -7.6, y: .72, z: 5.4, ry: .5, s: 2 }));
+  shoeInstances(IT, G);
+  for (const px of [-7.6, 7.6]) bake(new T.CylinderGeometry(.6, .6, .7, 32), blanc, px, .35, 5.4);
+  // jardinières + banc + range-vélos
+  const feuil = new T.MeshStandardMaterial({ color: 0x3f6e34, roughness: .9 });
+  for (const px of [-13.6, 13.6]) { box(1.4, .7, 1.4, noir, px, .35, 7.6); for (let k = 0; k < 5; k++) bake(new T.IcosahedronGeometry(.42, 1), feuil, px + Math.cos(k * 1.3) * .3, 1 + (k % 2) * .25, 7.6 + Math.sin(k * 1.3) * .3) }
+  box(2.2, .12, .5, new T.MeshStandardMaterial({ color: 0x8a5a36, roughness: .6 }), -10, .5, 8.2); for (const k of [-.9, .9]) box(.08, .5, .45, noir, -10 + k, .25, 8.2);
+  // fusion : une seule géométrie par matériau (≈ 10 appels de rendu au lieu de ~230)
+  for (const [m, list] of BK) {
+    const att = {}; for (const k of ['position', 'normal', 'uv']) { const n = list.reduce((a, g) => a + g.attributes[k].array.length, 0), arr = new Float32Array(n); let o = 0; for (const g of list) { arr.set(g.attributes[k].array, o); o += g.attributes[k].array.length } att[k] = new T.BufferAttribute(arr, k === 'uv' ? 2 : 3) }
+    const geo = new T.BufferGeometry(); for (const k in att) geo.setAttribute(k, att[k]); geo.computeBoundingSphere();
+    const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = m !== verre && m !== glow && m !== neon; G.add(o); list.forEach(g => g.dispose());
+  }
+}
 // ---------------------------------------------------------------- vrais personnages (MPFB / MakeHuman : visages, coiffures, vêtements 3D séparés)
 // chaque perso a son propre fichier (identité fixe : on le retrouve toujours pareil) ; les animations Mixamo du jeu sont retargetées dessus
 const PERSO = {};
@@ -408,6 +450,7 @@ function buildCity(S) {
       const s = sign('CITY STADE', '#ff6a1a', '#fff', 8); s.position.set(x, 4.8, z + 9.1); W.add(s);
       V.spots.push({ x, z: z + 11, r: 5, kind: 'match', fmt: 'city', name: 'City stade' });
     }
+    if (kind === 'chaussures') { storeFront(W, x, z); for (const t of [-1, 1]) tree(x + t * 17, z + 14); V.spots.push({ x, z: z + 7.5, r: 4.5, kind: 'shop', shop: 'chaussures', name: 'STRIDE LAB · SNEAKERS & CRAMPONS' }); continue }
     if (kind === 'apple' || kind === 'maillots' || kind === 'chaussures' || kind === 'immo' || kind === 'luxe') {
       const look = { apple: ['PHONE STORE', '#f5f5f7', '#111', 0xeef2f6], maillots: ['FOOT SHOP', '#0b1c4a', '#ffd34d', 0x16336e], chaussures: ['STRIDE LAB · SNEAKERS & CRAMPONS', '#111', '#b8ff2e', 0x222428], immo: ['AGENCE IMMO', '#1d8a52', '#fff', 0xe8e1d4], luxe: ['MAISON VÉRANE · PARIS', '#0d0d0f', '#d4af37', 0x1a1a1c] }[kind];
       model('boutique_luxe', x, z - 2, 0, 1, W); solid(x, z - 1, 26, 14);
