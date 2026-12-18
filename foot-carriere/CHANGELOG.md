@@ -1,4 +1,10 @@
 # Changelog
+## v14.0 — 18/12/2026
+- **Vraies chaussures modélisées** (`3d/sneakers.js`) : 7 silhouettes (basse, montante, running, chunky de luxe, slip-on, mocassin, crampon), semelle en 2–3 couches, tige lissée avec col ouvert et doublure, bout et contrefort rapportés, languette, lacets croisés, œillets métal, logos de marques fictives, coutures, matières (cuir, daim, maille, vernis).
+- **Collection de 33 paires** : baskets de ville, montantes, running, luxe, mocassins — les crampons ne sont plus que 8 et ont leur propre rayon. STRIDE LAB entièrement réassorti.
+- **Vue produit** dans une scène dédiée (plus jamais cachée par un meuble).
+- **MAISON VÉRANE** (nouvelle boutique de luxe, îlot nord-ouest de la ville, 🧭 GPS) : sol en marbre, boiserie en noyer, laiton, plafond à caissons lumineux, lustre, niches rétroéclairées avec 6 sacs modélisés (monogramme original « AV »), îlot vitré avec 4 montres modélisées (cadran, lunette, couronne, bracelet), étagères de souliers de luxe, 6 vrais vêtements 3D sur cintres, 4 mannequins habillés (vrais corps MakeHuman en résine laquée), salon de velours, caisse en marbre ; Bernard (directeur) et Mei (conseillère).
+- Examiner, choisir sa taille, panier, régler en caisse → rangé dans le dressing.
 ## v13.9 — 18/12/2026 (corrections après retour d'Alone)
 - **Ça ramait** : le monde sauvegardait et recalculait toute la carrière à chaque image (60 fois par seconde) depuis la v13.7. Corrigé : calcul mis en cache, sauvegarde toutes les 5 s, affichage mis à jour seulement quand l'heure change.
 - Personnages 2× plus légers (textures recompressées : 3–4 Mo → 1,5–2,7 Mo). Sur les appareils faibles, le magasin garde les anciens personnages.

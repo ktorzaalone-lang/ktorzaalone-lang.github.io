@@ -1,5 +1,11 @@
 # Rapport de tests
 
+## v14.0 — 18/12/2026 (Chrome sans écran, rendu logiciel)
+- STRIDE LAB : rayons remplis de la nouvelle collection, vue rapprochée d'une paire, achat (289 €) et port : OK.
+- MAISON VÉRANE : entrée, mannequins, sacs, montres, vêtements visibles ; vues rapprochées sac / montre / doudoune ; panier de 3 pièces réglé (53 600 €) et rangé dans le dressing : OK.
+- Aucune erreur JavaScript bloquante.
+- Non testé : vrai téléphone, vrai Mac, performances réelles (le rendu logiciel ne mesure pas les FPS).
+
 ## v13.7 — 17/12/2026
 - Carrière joueur créée (Ligue 1, OL) → monde ouvert direct, HUD « Lundi 08h00 · 🧊 10h00 ».
 - Agenda : prochains matchs J1–J8 corrects, boutons de simulation.

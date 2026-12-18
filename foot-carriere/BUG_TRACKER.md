@@ -5,6 +5,9 @@
 | 8 | v13.7–13.8 : le monde ramait (sauvegarde + calcul carrière à chaque image) | corrigé v13.9 |
 | 9 | Menu : plus d'accès direct aux écrans de carrière ni à la ville | corrigé v13.9 |
 | 10 | Carrière joueur 11v11 : on ne contrôlait que son joueur, les coéquipiers jouaient seuls | corrigé v13.9 (choix du contrôle, équipe par défaut) |
+| 11 | Vue produit : carré noir sur certaines machines (calque défilant au-dessus du canvas) | corrigé v14.0 |
+| 12 | Les vêtements de luxe achetés ne se portent pas encore sur ton joueur | ouvert — nécessite le nouveau modèle du joueur (Blender) |
+| 13 | Façade de MAISON VÉRANE = même bâtiment que les autres boutiques | ouvert |
 | 7 | Nouveaux persos lourds (3–4 Mo chacun, ~20–37 k sommets) | ouvert — LOD et compression des textures à faire |
 | 2 | Chaussures du magasin trop simples (2 formes recolorées) | ouvert — nouvelle collection prévue |
 | 3 | Les clients de STRIDE LAB n'ont pas d'animation « prendre une chaussure » (seulement marcher/s'arrêter) | ouvert |

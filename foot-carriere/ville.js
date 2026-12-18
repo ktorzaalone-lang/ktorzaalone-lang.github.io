@@ -3,6 +3,7 @@
 //  boutiques, potes, petits matchs) + ville en ligne (Supabase Realtime)
 // =====================================================================
 import { makeRetargeter } from './3d/retarget.js';
+import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
 const NAMES = ['Yanis','Inès','Karim','Léa','Moussa','Sarah','Nathan','Lina','Bilal','Chloé','Rayan','Maya','Enzo','Jade','Samy','Nour','Hugo','Aya','Ilyes','Manon','Adam','Emma','Sofiane','Camille'];
@@ -345,7 +346,7 @@ function buildCity(S) {
   const lot = (i, j) => { const [x, z] = lotCenter(i, j); const cb = new T.Mesh(new T.BoxGeometry(BLOCK + 3.4, .16, BLOCK + 3.4), curb); cb.position.set(x, .08, z); W.add(cb); const sw = new T.Mesh(new T.BoxGeometry(BLOCK + 3, .2, BLOCK + 3), walk); sw.position.set(x, .1, z); sw.receiveShadow = true; W.add(sw); return [x, z] };
   // occupation des îlots
   const plan = {};
-  plan['2,2'] = 'parc'; plan['1,2'] = 'concession'; plan['4,0'] = 'gare'; plan['3,1'] = 'boulangerie'; plan['1,1'] = 'fastfood'; plan['3,3'] = 'pizzeria'; plan['1,3'] = 'supermarche'; plan['2,1'] = 'centre'; plan['1,0'] = 'apple'; plan['2,0'] = 'maillots'; plan['3,0'] = 'chaussures'; plan['0,2'] = 'city'; plan['4,2'] = 'immo';
+  plan['2,2'] = 'parc'; plan['1,2'] = 'concession'; plan['4,0'] = 'gare'; plan['3,1'] = 'boulangerie'; plan['1,1'] = 'fastfood'; plan['3,3'] = 'pizzeria'; plan['1,3'] = 'supermarche'; plan['2,1'] = 'centre'; plan['1,0'] = 'apple'; plan['2,0'] = 'maillots'; plan['3,0'] = 'chaussures'; plan['0,2'] = 'city'; plan['4,2'] = 'immo'; plan['0,3'] = 'luxe';
   plan['0,4'] = 'h_studio'; plan['1,4'] = 'h_maison'; plan['3,4'] = 'h_villa'; plan['4,4'] = 'h_penthouse'; plan['2,4'] = 'parc';
   let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
@@ -398,8 +399,8 @@ function buildCity(S) {
       const s = sign('CITY STADE', '#ff6a1a', '#fff', 8); s.position.set(x, 4.8, z + 9.1); W.add(s);
       V.spots.push({ x, z: z + 11, r: 5, kind: 'match', fmt: 'city', name: 'City stade' });
     }
-    if (kind === 'apple' || kind === 'maillots' || kind === 'chaussures' || kind === 'immo') {
-      const look = { apple: ['PHONE STORE', '#f5f5f7', '#111', 0xeef2f6], maillots: ['FOOT SHOP', '#0b1c4a', '#ffd34d', 0x16336e], chaussures: ['STRIDE LAB · SNEAKERS & CRAMPONS', '#111', '#b8ff2e', 0x222428], immo: ['AGENCE IMMO', '#1d8a52', '#fff', 0xe8e1d4] }[kind];
+    if (kind === 'apple' || kind === 'maillots' || kind === 'chaussures' || kind === 'immo' || kind === 'luxe') {
+      const look = { apple: ['PHONE STORE', '#f5f5f7', '#111', 0xeef2f6], maillots: ['FOOT SHOP', '#0b1c4a', '#ffd34d', 0x16336e], chaussures: ['STRIDE LAB · SNEAKERS & CRAMPONS', '#111', '#b8ff2e', 0x222428], immo: ['AGENCE IMMO', '#1d8a52', '#fff', 0xe8e1d4], luxe: ['MAISON VÉRANE · PARIS', '#0d0d0f', '#d4af37', 0x1a1a1c] }[kind];
       model('boutique_luxe', x, z - 2, 0, 1, W); solid(x, z - 1, 26, 14);
       const s = sign(look[0], look[1], look[2], 14); s.position.set(x, 10, z + .82); W.add(s);
       for (const t of [-1, 1]) tree(x + t * 16, z + 14);
@@ -852,68 +853,71 @@ function inAction(a) {
 // ---------------------------------------------------------------- STRIDE LAB : le magasin de chaussures de référence (vrai intérieur, rayons, vendeurs, clients, caisse)
 // marques fictives (pas de licence) — c = couleur de la tige, a = couleur de la semelle / accent
 const SHOE_CAT = [
-  { id: 'vx1', b: 'Velox', n: 'Strike Elite FG', t: 'crampon', c: '#f2f2f2', a: '#e02b2b', p: 289, s: 'Pelouse naturelle (FG)', d: 'Tige ultra-fine pour sentir le ballon, faite pour la vitesse.' },
-  { id: 'vx2', b: 'Velox', n: 'Strike Pro FG', t: 'crampon', c: '#141416', a: '#e8b923', p: 219, s: 'Pelouse naturelle (FG)', d: 'La version pro : légère, accrocheuse, finitions dorées.' },
-  { id: 'ae1', b: 'Aerion', n: 'Phantom 9', t: 'crampon', c: '#ff6a1a', a: '#141416', p: 259, s: 'Pelouse naturelle (FG)', d: 'Zone de frappe texturée pour enrouler tes frappes.' },
-  { id: 'ae2', b: 'Aerion', n: 'Phantom Club', t: 'crampon', c: '#38b6ff', a: '#f2f2f2', p: 119, s: 'Multi-terrains (MG)', d: 'Le bon plan pour jouer partout sans se ruiner.' },
-  { id: 'kz1', b: 'Kaizen', n: 'Mirai SG', t: 'crampon', c: '#b8ff2e', a: '#141416', p: 239, s: 'Terrain gras (SG)', d: 'Crampons vissés pour les pelouses détrempées.' },
-  { id: 'kz2', b: 'Kaizen', n: 'Mirai TF', t: 'crampon', c: '#ff4fa3', a: '#222226', p: 99, s: 'Stabilisé / city (TF)', d: 'Petits picots pour le five et les city stades.' },
-  { id: 'nl1', b: 'Nordline', n: 'Apex Cuir', t: 'crampon', c: '#1b1b1d', a: '#f2f2f2', p: 199, s: 'Pelouse naturelle (FG)', d: 'Cuir souple à l\'ancienne, confort maximal.' },
-  { id: 'ps1', b: 'Pulsar', n: 'Volt AG', t: 'crampon', c: '#7c3aed', a: '#b8ff2e', p: 179, s: 'Synthétique (AG)', d: 'Crampons coniques pensés pour le synthétique.' },
-  { id: 'st1', b: 'Strada', n: 'Classico', t: 'crampon', c: '#0f0f10', a: '#c9c9c9', p: 149, s: 'Pelouse naturelle (FG)', d: 'Le modèle intemporel des numéros 10.' },
-  { id: 'vx3', b: 'Velox', n: 'Strike Junior', t: 'crampon', c: '#e02b2b', a: '#ffffff', p: 69, s: 'Multi-terrains (MG)', d: 'Pour les petits frères qui veulent faire comme toi.' },
-  { id: 'st2', b: 'Strada', n: 'Court \'87 Blanc', t: 'basket', c: '#f4f4f2', a: '#e9e2cf', p: 129, s: 'Lifestyle', d: 'La basket blanche qui va avec tout.' },
-  { id: 'st3', b: 'Strada', n: 'Court \'87 Noir', t: 'basket', c: '#1a1a1c', a: '#f4f4f2', p: 129, s: 'Lifestyle', d: 'Le même classique, version nuit.' },
-  { id: 'nl2', b: 'Nordline', n: 'Retro Runner', t: 'basket', c: '#9aa0a6', a: '#f4f4f2', p: 139, s: 'Lifestyle', d: 'Inspirée des runnings des années 90.' },
-  { id: 'ps2', b: 'Pulsar', n: 'Air Wave', t: 'basket', c: '#d9c7a7', a: '#f4f4f2', p: 159, s: 'Lifestyle', d: 'Coussin d\'air visible, look beige tendance.' },
-  { id: 'vx4', b: 'Velox', n: 'Street Hi', t: 'basket', c: '#c81e1e', a: '#f4f4f2', p: 149, s: 'Lifestyle', d: 'Montante, rouge, impossible de passer inaperçu.' },
-  { id: 'ae3', b: 'Aerion', n: 'Cloud', t: 'basket', c: '#8fae8b', a: '#f4f4f2', p: 169, s: 'Lifestyle', d: 'Semelle nuage, vert sauge, ultra confortable.' },
-  { id: 'kz3', b: 'Kaizen', n: 'Édition Limitée Or', t: 'basket', c: '#e8b923', a: '#141416', p: 349, s: 'Édition limitée', d: 'Série numérotée. Pour les vrais collectionneurs.' },
-  { id: 'ps3', b: 'Pulsar', n: 'Monogram', t: 'basket', c: '#7a1430', a: '#f4f4f2', p: 189, s: 'Lifestyle', d: 'Bordeaux profond, finitions premium.' },
-  { id: 'ae4', b: 'Aerion', n: 'Sprint Pro', t: 'basket', c: '#1e40af', a: '#f4f4f2', p: 179, s: 'Running', d: 'Plaque dynamique pour tes footings de récup.' },
-  { id: 'nl3', b: 'Nordline', n: 'Trail X', t: 'basket', c: '#556b2f', a: '#2b2b2b', p: 159, s: 'Trail', d: 'Accroche totale sur les chemins.' },
-  { id: 'vx5', b: 'Velox', n: 'Training Fit', t: 'basket', c: '#222226', a: '#ff6a1a', p: 119, s: 'Salle / training', d: 'Stable pour la muscu et le cardio.' },
-  { id: 'kz4', b: 'Kaizen', n: 'Zoom Run', t: 'basket', c: '#ff6f61', a: '#f4f4f2', p: 139, s: 'Running', d: 'Légère et réactive, couleur corail.' },
-  { id: 'ps4', b: 'Pulsar', n: 'Recovery', t: 'basket', c: '#55585e', a: '#111113', p: 89, s: 'Récupération', d: 'À mettre après le match, comme les pros.' },
-  { id: 'st4', b: 'Strada', n: 'Gym', t: 'basket', c: '#f0f0f0', a: '#38b6ff', p: 99, s: 'Salle / training', d: 'Simple, légère, efficace.' }];
+  // ---- lifestyle basses
+  { id: 'st2', b: 'Strada', n: 'Court \'87 Blanc', t: 'basket', type: 'court', c: '#f4f3ef', o: '#f4f3ef', h: '#f4f3ef', a: '#1b3a6b', sole: '#f6f4ec', logo: 'onde', p: 129, s: 'Lifestyle · cuir pleine fleur', d: 'La basket blanche qui va avec tout, logo marine brodé.' },
+  { id: 'st3', b: 'Strada', n: 'Court \'87 Noir', t: 'basket', type: 'court', c: '#1a1a1c', o: '#1a1a1c', h: '#1a1a1c', a: '#f4f4f2', sole: '#f4f2ea', logo: 'onde', p: 129, s: 'Lifestyle · cuir', d: 'Le même classique, version nuit.' },
+  { id: 'ae5', b: 'Aerion', n: 'Low One Panda', t: 'basket', type: 'court', c: '#f4f4f2', o: '#141416', h: '#141416', a: '#141416', sole: '#f4f4f2', logo: 'eclair', p: 119, s: 'Lifestyle · cuir bicolore', d: 'Le bicolore noir et blanc qui ne se démode pas.' },
+  { id: 'ae6', b: 'Aerion', n: 'Low One Université', t: 'basket', type: 'court', c: '#f4f4f2', o: '#2a5ca8', h: '#2a5ca8', a: '#2a5ca8', sole: '#f4f4f2', logo: 'eclair', p: 129, s: 'Lifestyle · cuir', d: 'Bleu université, esprit vintage.' },
+  { id: 'vx6', b: 'Velox', n: 'Terrace Gum', t: 'basket', type: 'court', c: '#2e5e3a', o: '#2e5e3a', h: '#2e5e3a', a: '#f4f2ea', sole: '#b98a52', out: '#a5763f', logo: 'chevron', mat: 'daim', p: 110, s: 'Terrace · daim', d: 'Daim vert bouteille et semelle gomme.' },
+  { id: 'vx7', b: 'Velox', n: 'Terrace Bordeaux', t: 'basket', type: 'court', c: '#6b1a2a', o: '#6b1a2a', h: '#6b1a2a', a: '#e8d9b5', sole: '#b98a52', out: '#a5763f', logo: 'chevron', mat: 'daim', p: 110, s: 'Terrace · daim', d: 'Le daim bordeaux des tribunes.' },
+  { id: 'kz5', b: 'Kaizen', n: 'Minimal Craie', t: 'basket', type: 'court', c: '#ece8dd', o: '#ece8dd', h: '#ece8dd', a: '#ece8dd', sole: '#ece8dd', logo: 'barre', p: 179, s: 'Minimaliste · cuir nappa', d: 'Aucun logo visible, ton sur ton. Le luxe discret.' },
+  { id: 'nl4', b: 'Nordline', n: 'Court Gris Souris', t: 'basket', type: 'court', c: '#a7aab0', o: '#d9d9db', h: '#7c7f85', a: '#f4f4f2', sole: '#f4f2ea', logo: 'anneau', mat: 'daim', p: 139, s: 'Lifestyle · daim et cuir', d: 'Mélange daim gris et cuir.' },
+  // ---- montantes
+  { id: 'sk1', b: 'Skyward', n: 'High 1 Chicago Rouge', t: 'basket', type: 'high', c: '#f4f4f2', o: '#c8102e', h: '#c8102e', a: '#141416', sole: '#f4f2ea', out: '#c8102e', logo: 'eclair', p: 189, s: 'Montante · cuir', d: 'La montante rouge, blanche et noire des parquets.' },
+  { id: 'sk2', b: 'Skyward', n: 'High 1 Royal', t: 'basket', type: 'high', c: '#141416', o: '#1e4fb0', h: '#1e4fb0', a: '#1e4fb0', sole: '#f4f2ea', logo: 'eclair', p: 189, s: 'Montante · cuir', d: 'Noir et bleu roi.' },
+  { id: 'sk3', b: 'Skyward', n: 'High 4 Ciment', t: 'basket', type: 'high', c: '#f4f4f2', o: '#9ea2a8', h: '#141416', a: '#c8102e', sole: '#f4f4f2', out: '#9ea2a8', logo: 'eclair', p: 219, s: 'Montante · cuir et nubuck', d: 'Gris ciment, détails rouges.' },
+  { id: 'sk4', b: 'Skyward', n: 'High Triple Noir', t: 'basket', type: 'high', c: '#111113', o: '#111113', h: '#111113', a: '#2a2a2e', sole: '#111113', logo: 'eclair', mat: 'daim', p: 199, s: 'Montante · nubuck', d: 'Tout noir, nubuck.' },
+  // ---- running / training
+  { id: 'nl2', b: 'Nordline', n: '990 Gris', t: 'basket', type: 'runner', c: '#9aa0a6', o: '#9aa0a6', h: '#6f747a', a: '#f4f4f2', sole: '#f4f4f2', a2: '#6f747a', logo: 'chevron', p: 199, s: 'Running rétro · daim et mesh', d: 'La grise des papas devenue culte.' },
+  { id: 'kz4', b: 'Kaizen', n: 'Gel Sprint Corail', t: 'basket', type: 'runner', c: '#ff6f61', h: '#2a2a2e', a: '#f4f4f2', sole: '#f4f4f2', a2: '#2a2a2e', logo: 'onde', p: 139, s: 'Running', d: 'Légère et réactive.' },
+  { id: 'ae4', b: 'Aerion', n: 'Sprint Pro', t: 'basket', type: 'runner', c: '#1e40af', h: '#f4f4f2', a: '#f4f4f2', sole: '#f4f4f2', a2: '#ff6a1a', logo: 'eclair', p: 179, s: 'Running · plaque carbone', d: 'Pour tes footings de récup.' },
+  { id: 'kz6', b: 'Kaizen', n: 'Gel Kayano Sable', t: 'basket', type: 'runner', c: '#d8cfc0', h: '#8b8070', a: '#8b8070', sole: '#efe9df', a2: '#4f7a6a', logo: 'onde', p: 169, s: 'Running lifestyle', d: 'Tons sable et sauge, très tendance.' },
+  { id: 'vx5', b: 'Velox', n: 'Training Fit', t: 'basket', type: 'runner', c: '#222226', h: '#222226', a: '#ff6a1a', sole: '#222226', a2: '#ff6a1a', logo: 'chevron', p: 119, s: 'Salle / training', d: 'Stable pour la muscu et le cardio.' },
+  { id: 'ps4', b: 'Pulsar', n: 'Recovery Mousse', t: 'basket', type: 'slip', c: '#55585e', a: '#111113', sole: '#2a2a2e', a2: '#111113', logo: 'anneau', mat: 'maille', p: 89, s: 'Récupération', d: 'À enfiler après le match, comme les pros.' },
+  // ---- luxe / chunky
+  { id: 'lx1', b: 'Maison Vérane', n: 'Triple Semelle Crème', t: 'basket', type: 'chunky', c: '#e8e2d4', o: '#b9b2a3', h: '#7d776b', a: '#7d776b', sole: '#efebe2', logo: 'anneau', p: 890, s: 'Luxe · daim, mesh et cuir', d: 'Semelle triple empilée, fabriquée en Italie.' },
+  { id: 'lx2', b: 'Maison Vérane', n: 'Triple Semelle Noir', t: 'basket', type: 'chunky', c: '#1b1b1d', o: '#3a3a3e', h: '#3a3a3e', a: '#c9a227', sole: '#1b1b1d', logo: 'anneau', p: 890, s: 'Luxe', d: 'La version noire, détails dorés.' },
+  { id: 'kz3', b: 'Kaizen', n: 'Édition Limitée Or', t: 'basket', type: 'chunky', c: '#e8b923', o: '#141416', h: '#141416', a: '#141416', sole: '#141416', logo: 'onde', p: 349, s: 'Édition limitée', d: 'Série numérotée. Pour les vrais collectionneurs.' },
+  { id: 'lx3', b: 'Atelier Noir', n: 'Slip-on Monogramme', t: 'basket', type: 'slip', c: '#3a2a1e', a: '#c9a227', sole: '#f4f2ea', a2: '#1a1410', logo: 'anneau', p: 690, s: 'Luxe · toile enduite', d: 'Toile marron et élastiques, semelle blanche.' },
+  { id: 'lx4', b: 'Atelier Noir', n: 'Mocassin Mors Doré', t: 'basket', type: 'loafer', c: '#1a1210', a: '#1a1210', sole: '#2a1a10', out: '#140e0a', m: '#d4af37', logo: 'barre', p: 850, s: 'Luxe · cuir verni', d: 'Mocassin noir brillant, mors doré.' },
+  { id: 'lx5', b: 'Atelier Noir', n: 'Mocassin Cognac', t: 'basket', type: 'loafer', c: '#7a3e1c', a: '#7a3e1c', sole: '#3a2214', out: '#1e140c', m: '#d4af37', logo: 'barre', mat: 'cuir', p: 790, s: 'Luxe · cuir', d: 'Cuir cognac patiné à la main.' },
+  // ---- crampons (catégorie à part)
+  { id: 'vx1', b: 'Velox', n: 'Strike Elite FG', t: 'crampon', type: 'boot', c: '#f2f2f2', a: '#e02b2b', sole: '#e02b2b', st: '#e02b2b', logo: 'chevron', p: 289, s: 'Pelouse naturelle (FG)', d: 'Tige ultra-fine pour sentir le ballon.' },
+  { id: 'vx2', b: 'Velox', n: 'Strike Pro FG', t: 'crampon', type: 'boot', c: '#141416', a: '#e8b923', sole: '#e8b923', st: '#e8b923', logo: 'chevron', p: 219, s: 'Pelouse naturelle (FG)', d: 'Légère, accrocheuse, finitions dorées.' },
+  { id: 'ae1', b: 'Aerion', n: 'Phantom 9', t: 'crampon', type: 'boot', c: '#ff6a1a', a: '#141416', sole: '#141416', st: '#141416', logo: 'eclair', p: 259, s: 'Pelouse naturelle (FG)', d: 'Zone de frappe texturée pour enrouler.' },
+  { id: 'ae2', b: 'Aerion', n: 'Phantom Club', t: 'crampon', type: 'boot', c: '#38b6ff', a: '#f2f2f2', sole: '#f2f2f2', st: '#f2f2f2', logo: 'eclair', p: 119, s: 'Multi-terrains (MG)', d: 'Le bon plan pour jouer partout.' },
+  { id: 'kz1', b: 'Kaizen', n: 'Mirai SG', t: 'crampon', type: 'boot', c: '#b8ff2e', a: '#141416', sole: '#141416', st: '#c9c9cc', logo: 'onde', p: 239, s: 'Terrain gras (SG)', d: 'Crampons vissés pour les pelouses détrempées.' },
+  { id: 'nl1', b: 'Nordline', n: 'Apex Cuir', t: 'crampon', type: 'boot', c: '#1b1b1d', a: '#f2f2f2', sole: '#f2f2f2', st: '#f2f2f2', logo: 'anneau', mat: 'cuir', p: 199, s: 'Pelouse naturelle (FG)', d: 'Cuir souple à l\'ancienne.' },
+  { id: 'ps1', b: 'Pulsar', n: 'Volt AG', t: 'crampon', type: 'boot', c: '#7c3aed', a: '#b8ff2e', sole: '#b8ff2e', st: '#b8ff2e', logo: 'onde', p: 179, s: 'Synthétique (AG)', d: 'Crampons coniques pensés pour le synthétique.' },
+  { id: 'vx3', b: 'Velox', n: 'Strike Junior', t: 'crampon', type: 'boot', c: '#e02b2b', a: '#ffffff', sole: '#ffffff', st: '#ffffff', logo: 'chevron', p: 69, s: 'Multi-terrains (MG)', d: 'Pour les petits frères.' }];
 const prodOf = id => SHOE_CAT.find(p => p.id === id);
 function shoeColOf(a) { const p = a && a.shoeId && prodOf(a.shoeId); return p ? p.c : SHOES[((a && a.shoes) || 0) % SHOES.length][1] }
 const SH = { x: 3000, z: 3100 };
 let BOUT = null;
 async function loadBoutiques() { if (BOUT) return; const g = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/boutiques.glb', ok, undefined, ko)); BOUT = {}; g.scene.children.forEach(o => { BOUT[o.name] = o; o.updateMatrixWorld(true) }) }
 // une paire = 2 chaussures posées côte à côte, la pointe tournée vers le client
-function shoeInstances(name, list, W) {
-  const tpl = BOUT[name]; if (!tpl || !list.length) return; const inv = tpl.matrixWorld.clone().invert();
-  const m = new T.Matrix4(), p = new T.Vector3(), q = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), c = new T.Color();
-  tpl.traverse(mesh => {
-    if (!mesh.isMesh) return; const local = inv.clone().multiply(mesh.matrixWorld), mn = mesh.material.name, tint = mn === 'tige' || mn === 'semelle';
-    const mat = tint ? mesh.material.clone() : mesh.material; if (tint) mat.color.set(0xffffff);
-    const im = new T.InstancedMesh(mesh.geometry, mat, list.length); im.receiveShadow = true;
-    list.forEach(([x, y, z, ry, s, col, acc], i) => { m.compose(p.set(x, y, z), q.setFromAxisAngle(up, ry), sc.set(s, s, s)).multiply(local); im.setMatrixAt(i, m); if (tint) im.setColorAt(i, c.set(mn === 'tige' ? col : acc)) });
-    if (im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); W.add(im);
-  });
-}
-function shoeClone(P) { const o = BOUT[P.t].clone(true); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.traverse(m => { if (m.isMesh) { const n = m.material.name; m.material = m.material.clone(); if (n === 'tige') m.material.color.set(P.c); if (n === 'semelle') m.material.color.set(P.a) } }); return o }
+function shoeClone(P) { return shoeMesh(P) }
 function buildShoeShop() {
   if (V.shopG) return; const W = new T.Group(); W.position.set(SH.x, 0, SH.z); V.S.add(W); V.shopG = W;
   const room = BOUT.magasin_chaussures.clone(true); room.position.set(0, 0, 0); room.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; if (/led|lum|ecran/.test(o.material.name)) o.material.toneMapped = false } }); W.add(room);
   for (const [x, z, i] of [[-4.5, -2.6, 9], [4.5, -2.6, 9], [-4.5, 2.8, 7], [4.5, 2.8, 7], [0, 0, 6]]) { const l = new T.PointLight(0xfff2e0, i, 13, 1.5); l.position.set(x, 3.2, z); W.add(l) }
-  const L = { basket: [], crampon: [] }, bays = []; V.shopBays = bays;
-  const put = (P, x, y, z, ry, s = 1) => { const along = [Math.cos(ry), -Math.sin(ry)]; L[P.t].push([x - along[0] * .11, y, z - along[1] * .11 - .03 * Math.sin(ry + 1.57), ry, s, P.c, P.a], [x + along[0] * .11 + .02, y, z + along[1] * .11 + .04, ry - .12, s, P.c, P.a]) };
-  const lv = [.575, 1.075, 1.575, 2.075], crampons = SHOE_CAT.filter(p => p.t === 'crampon'), lifestyle = SHOE_CAT.slice(10, 18), running = SHOE_CAT.slice(18);
-  // mur gauche : crampons · mur droit : running & training · mur du fond : lifestyle
+  const IT = [], bays = []; V.shopBays = bays;
+  // une paire : deux chaussures côte à côte, pointes vers le client (vraies silhouettes modélisées dans 3d/sneakers.js)
+  const put = (P, x, y, z, ry, s = 1) => { const ax = Math.cos(ry), az = -Math.sin(ry), nx = -az, nz = ax; IT.push({ p: P, x: x - nx * .065 - ax * .015, y, z: z - nz * .065 - az * .015, ry, s }, { p: P, x: x + nx * .065 + ax * .015, y, z: z + nz * .065 + az * .015, ry: ry - .08, s }) };
+  const lv = [.575, 1.075, 1.575, 2.075], crampons = SHOE_CAT.filter(p => p.t === 'crampon'), lifestyle = SHOE_CAT.filter(p => p.type === 'court' || p.type === 'high'), running = SHOE_CAT.filter(p => p.type === 'runner' || p.type === 'slip' && !/^lx/.test(p.id));
+  // mur gauche : crampons (catégorie à part) · mur droit : running & training · mur du fond : baskets lifestyle et montantes
   const wall = (side, list, nb) => { const x = side * 8.7, ry = side < 0 ? -1.22 : -1.92; for (let b = 0; b < 3; b++) bays.push({ x: side * 7.55, z: -3.75 + b * 2.75, f: [side * 8.7, -3.75 + b * 2.75], r: 1.75, name: side < 0 ? 'Rayon crampons' : 'Rayon running & training', prods: [] });
     for (let k = 0; k < 8; k++) { const z = -4.59 + k * 1.025, bay = bays[bays.length - 3 + Math.min(2, (k * 3 / 8) | 0)]; lv.forEach((y, l) => { const P = list[(k * 4 + l * 3) % list.length]; put(P, x - side * .02, y, z, ry); if (!bay.prods.includes(P.id)) bay.prods.push(P.id) }) } };
   wall(-1, crampons); wall(1, running);
   for (let b = 0; b < 5; b++) bays.push({ x: -5.6 + b * 2.8, z: -4.55, f: [-5.6 + b * 2.8, -5.7], r: 1.6, name: 'Mur lifestyle', prods: [] });
-  for (let k = 0; k < 10; k++) { const x = -6.39 + k * 1.42, bay = bays[6 + Math.min(4, (k / 2) | 0)]; lv.forEach((y, l) => { const P = lifestyle[(k + l * 3) % lifestyle.length]; put(P, x, y, -5.66, -.35); if (!bay.prods.includes(P.id)) bay.prods.push(P.id) }) }
+  for (let k = 0; k < 10; k++) { const x = -6.39 + k * 1.42, bay = bays[6 + Math.min(4, (k / 2) | 0)]; lv.forEach((y, l) => { const P = lifestyle[(k + l * 5) % lifestyle.length]; put(P, x, y, -5.62, -.35); if (!bay.prods.includes(P.id)) bay.prods.push(P.id) }) }
   // tables : les modèles phares, les boîtes sont déjà dessous
-  [[-3.5, ['vx1', 'ae1', 'kz1', 'ps1'], 'Table crampons'], [3.5, ['kz3', 'ps2', 'ae3', 'ae4'], 'Table nouveautés']].forEach(([tx, ids, name]) => {
+  [[-3.5, ['sk1', 'nl2', 'ae5', 'vx6'], 'Table best-sellers'], [3.5, ['lx1', 'kz3', 'lx2', 'kz6'], 'Table premium']].forEach(([tx, ids, name]) => {
     ids.forEach((id, i) => put(prodOf(id), tx + (i % 2 ? .62 : -.62), .795, (i < 2 ? -.28 : .3), i < 2 ? -.4 : 2.74)); bays.push({ x: tx, z: 0, f: [tx, 0], r: 2.15, name, prods: ids });
   });
-  shoeInstances('basket', L.basket, W); shoeInstances('crampon', L.crampon, W);
+  shoeInstances(IT, W);
   // vitrine : 4 modèles phares qui tournent sur leurs podiums lumineux
-  V.shopHeroes = [];[[-6, 'kz3'], [-3.5, 'vx1'], [3.5, 'ae1'], [6, 'ps2']].forEach(([x, id]) => { const o = shoeClone(prodOf(id)); o.position.set(x, .4, 5.1); o.scale.setScalar(1.6); W.add(o); V.shopHeroes.push(o); bays.push({ x, z: 4.15, f: [x, 5.1], r: 1.05, name: 'Vitrine', prods: [id] }) });
+  V.shopHeroes = [];[[-6, 'lx1'], [-3.5, 'sk1'], [3.5, 'st2'], [6, 'vx1']].forEach(([x, id]) => { const o = new T.Group(), sh = shoeClone(prodOf(id)); sh.position.set(0, 0, 0); o.add(sh); o.position.set(x, .38, 5.1); o.scale.setScalar(1.6); W.add(o); V.shopHeroes.push(o); bays.push({ x, z: 4.15, f: [x, 5.1], r: 1.05, name: 'Vitrine', prods: [id] }) });
   V.shopSolids = [{ x0: -4.85, x1: -2.15, z0: -.65, z1: .65 }, { x0: 2.15, x1: 4.85, z0: -.65, z1: .65 }, { x0: -4.6, x1: -2.4, z0: 2.3, z1: 2.9 }, { x0: 2.4, x1: 4.6, z0: 2.3, z1: 2.9 }, { x0: 4.8, x1: 7.6, z0: 2.75, z1: 3.65 }, { x0: -7.2, x1: -5.6, z0: 3.5, z1: 3.7 },
     ...[-6, -3.5, 3.5, 6].map(x => ({ x0: x - .45, x1: x + .45, z0: 4.65, z1: 5.55 })), { x0: -8.5, x1: -7.5, z0: 4.7, z1: 5.7 }, { x0: 7.5, x1: 8.5, z0: 4.7, z1: 5.7 }, { x0: -8.8, x1: -7.8, z0: -5.8, z1: -4.8 }];
   V.shopSpots = [{ x: 0, z: 5.35, r: 1.3, kind: 'sh', a: 'sortir', name: 'Sortie', ic: '🚪 Sortir' }, { x: 6.2, z: 4.25, r: 1.35, kind: 'sh', a: 'caisse', name: 'Caisse · Karim', ic: '💳 Caisse' }];
@@ -926,8 +930,8 @@ function spawnShopPeople() {
   const R = V.shopReal || {}, L = (id, fb) => R[id] ? { P: R[id] } : fb;
   mk(L('karim', { skin: 3, hair: 0, hairC: 0, col: '#111214', shorts: '#111214', shoesCol: '#f2f2f2', h: 1.02 }), '🧑‍💼 Karim · vendeur', 'caissier', 6.2, 2.25, 0);
   mk(L('lina', { skin: 1, hair: 0, hairC: 2, col: '#111214', shorts: '#111214', shoesCol: '#ff6a1a', h: .94 }), '👟 Lina · conseillère', 'conseil', 0, -1.8, 0);
-  ['client_moussa', 'client_mei', 'client_theo'].forEach((id, k) => { const w = SHOP_WP[(k * 4 + 1) % SHOP_WP.length], n = mk(L(id, randLook(kits)), null, 'client', w[0], w[1], Math.random() * 6); n.wait = 1 + k * 2 });
-  const payer = mk(L('client_bernard', randLook(kits)), null, 'client_caisse', 6.2, 4.2, Math.PI); payer.stay = 22;
+  ['client_moussa', 'client_theo'].forEach((id, k) => { const w = SHOP_WP[(k * 4 + 1) % SHOP_WP.length], n = mk(L(id, randLook(kits)), null, 'client', w[0], w[1], Math.random() * 6); n.wait = 1 + k * 2 });
+
 }
 function shopPeopleTick(dt) {
   const me = V.me.g.position, mx = me.x - SH.x, mz = me.z - SH.z;
@@ -952,7 +956,7 @@ async function enterShoeShop(s) {
   closePanel(); toastV('👟 Ouverture de STRIDE LAB…');
   try { await loadBoutiques() } catch (e) { return shop('chaussures') }
   buildShoeShop();
-  if (!V.shopReal && !V.lo) { V.shopReal = {}; await Promise.all(['karim', 'lina', 'client_moussa', 'client_mei', 'client_theo', 'client_bernard'].map(id => makePerso(id).then(P => V.shopReal[id] = P).catch(e => console.warn('perso', id, e)))) }
+  if (!V.shopReal && !V.lo) { V.shopReal = {}; await Promise.all(['karim', 'lina', 'client_moussa', 'client_theo'].map(id => makePerso(id).then(P => V.shopReal[id] = P).catch(e => console.warn('perso', id, e)))) }
   spawnShopPeople(); V.cart = []; V.shopOut = { x: s.x, z: s.z + 1.2 };
   V.room = { id: 'shoes', o: SH, b: [-8.3, 8.3, -5.15, 5.75], cam: [-8.8, 8.8, -5.85, 5.95], cy: 3.3, spots: V.shopSpots, solids: V.shopSolids, name: '👟 STRIDE LAB' };
   V.inside = true; V.me.g.position.set(SH.x, 0, SH.z + 3.9); V.me.g.rotation.y = Math.PI; V.yaw = Math.PI; V.cam.position.set(SH.x, 2.4, SH.z + 5.9); V.r.toneMappingExposure = .72;
@@ -981,11 +985,15 @@ function closeUp(P) {
     if (v === 'cart') { if (!inCart) { V.cart.push({ id: P.id, pt: V.save.pointure || 42 }); toastV('🛒 Ajouté au panier · paie à la caisse auprès de Karim') } return closePanel() }
     closePanel();
   });
-  const o = shoeClone(P); o.position.set(me.x + fx * .5, 1.3, me.z + fz * .5); o.scale.setScalar(1.25); V.S.add(o);
-  V.look = { o, cp: new T.Vector3(me.x - fx * .3, 1.52, me.z - fz * .3), t: new T.Vector3(o.position.x, 1.2, o.position.z) }; V.me.g.visible = false;
-  const pe = V.panelEl; pe.style.background = 'linear-gradient(0deg,rgba(3,6,14,.9) 0,rgba(3,6,14,.55) 42%,transparent 62%)'; pe.style.alignItems = 'flex-end'; const c = pe.querySelector('.card'); c.style.maxHeight = '52%';
+  // vue produit : rendue dans sa propre petite scène par-dessus le jeu (jamais cachée par un meuble)
+  if (!V.lookS) { const S2 = new T.Scene(); S2.add(new T.HemisphereLight(0xffffff, 0x6d6a64, 1.3)); const d = new T.DirectionalLight(0xffffff, 2.6); d.position.set(.5, 1, .8); S2.add(d); const d2 = new T.DirectionalLight(0xffe6c8, 1.2); d2.position.set(-1, .4, -.6); S2.add(d2);
+    V.lookS = S2; V.lookC = new T.PerspectiveCamera(32, innerWidth / innerHeight, .01, 10) }
+  V.lookC.aspect = innerWidth / innerHeight; V.lookC.updateProjectionMatrix(); V.lookC.position.set(0, .14, .95); V.lookC.lookAt(0, -.16, 0);
+  const o = new T.Group(), sh = shoeClone(P); sh.position.set(0, -.07, 0); o.add(sh); o.rotation.x = .18; V.lookS.add(o);
+  V.look = { o }; V.me.g.visible = false;
+  const pe = V.panelEl; pe.style.background = 'linear-gradient(0deg,rgba(3,6,14,.9) 0,rgba(3,6,14,.55) 42%,transparent 62%)'; pe.style.alignItems = 'flex-end'; const c = pe.querySelector('.card'); c.style.maxHeight = 'none'; c.style.overflow = 'visible'; c.style.padding = '12px 16px';
 }
-function endLook() { if (!V.look) return; V.S.remove(V.look.o); V.look = null; V.me.g.visible = true }
+function endLook() { if (!V.look) return; V.lookS.remove(V.look.o); V.look = null; V.me.g.visible = true }
 function tryBar() {
   if (V.tryEl) { V.tryEl.remove(); V.tryEl = null } const P = V.trying; if (!P) return;
   const b = el(`<div style="position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:#0e1628ee;border:1px solid #ffd34d66;border-radius:16px;padding:8px 10px;z-index:4;font-weight:700;font-size:13px">👟 ${P.b} ${P.n}<button class="btn" data-t="cart">🛒 Je les prends</button><button class="btn" data-t="back">↩️ Reposer</button></div>`);
@@ -1010,12 +1018,202 @@ function checkout() {
   });
 }
 function advisor(n) {
-  const recos = { fg: ['vx1', 'ae1', 'nl1'], ag: ['ps1', 'kz2', 'ae2'], ville: ['st2', 'ae3', 'kz3'], sport: ['ae4', 'vx5', 'ps4'] };
+  const recos = { fg: ['vx1', 'ae1', 'nl1'], ag: ['ps1', 'ae2', 'vx3'], ville: ['st2', 'sk1', 'lx1'], sport: ['ae4', 'nl2', 'ps4'] };
   panel(`<h2>👟 Lina · conseillère</h2><p>« Tu joues sur quoi en ce moment ? Je te sors les bonnes paires. »</p>
     <button class="big sec" data-v="fg">🌱 Pelouse naturelle</button><button class="big sec" data-v="ag">🟩 Synthétique / city</button><button class="big sec" data-v="ville">🏙️ Pour la ville</button><button class="big sec" data-v="sport">🏃 Footing et salle</button><button class="big sec" data-v="x">Merci, je regarde</button>`, v => {
     if (v === 'x') { n.cool = 8; return closePanel() }
     panel(`<h2>👟 La sélection de Lina</h2><p>« Avec ça, tu ne peux pas te tromper. »</p><div class="grid">${recos[v].map(id => { const P = prodOf(id); return `<button class="it" data-v="${id}"><div style="height:44px;border-radius:10px;margin-bottom:6px;background:linear-gradient(135deg,${P.c} 0 62%,${P.a} 62%)"></div>${P.b} ${P.n}<br><small>${P.p} €</small></button>` }).join('')}</div><button class="big sec" data-v="x">Retour</button>`, id => { if (id === 'x') return closePanel(); closeUp(prodOf(id)) });
   });
+}
+// ---------------------------------------------------------------- MAISON VÉRANE : boutique de luxe de référence (marbre, noyer, laiton, mannequins habillés, sacs, montres)
+// enseigne fictive inspirée de l'univers des grandes maisons, sans logo ni motif protégé
+const LX = { x: 3120, z: 3100 };
+const LUX_CAT = [
+  { id: 'bag1', k: 'sac', n: 'Sac Cabas Monogramme AV', c: '#4a2f1d', a: '#c9a227', mono: 1, p: 2650, d: 'Toile enduite au monogramme AV, anses en cuir naturel.' },
+  { id: 'bag2', k: 'sac', n: 'Sac Trapèze Noir', c: '#121214', a: '#d4af37', p: 4900, d: 'Cuir grainé noir, fermoir en laiton doré.' },
+  { id: 'bag3', k: 'sac', n: 'Sac Seau Crème', c: '#ece3d0', a: '#c9a227', p: 3200, d: 'Veau souple crème, cordon coulissant.' },
+  { id: 'bag4', k: 'sac', n: 'Pochette Bordeaux', c: '#5e1424', a: '#d4af37', p: 1890, d: 'Cuir vernis bordeaux, chaîne dorée.' },
+  { id: 'bag5', k: 'sac', n: 'Sac de voyage Keep 50', c: '#3a2a1e', a: '#b8924a', mono: 1, p: 3450, d: 'Pour les déplacements de l\'équipe, en toile monogramme.' },
+  { id: 'bag6', k: 'sac', n: 'Sac à dos Cuir Cognac', c: '#8a4a22', a: '#c9a227', p: 2900, d: 'Cuir cognac pleine fleur.' },
+  { id: 'w1', k: 'montre', n: 'Chronographe Royal Or', c: '#d4af37', a: '#0f2340', p: 48500, d: 'Or jaune 18 carats, cadran bleu nuit, bracelet acier doré.' },
+  { id: 'w2', k: 'montre', n: 'Plongée Acier Vert', c: '#c8ccd2', a: '#0f5132', p: 14900, d: 'Acier, lunette verte, étanche 300 m.' },
+  { id: 'w3', k: 'montre', n: 'Squelette Platine', c: '#e5e4e2', a: '#1a1a1c', p: 185000, d: 'Platine, mouvement visible, série de 50 pièces.' },
+  { id: 'w4', k: 'montre', n: 'Classique Or Rose', c: '#d9a184', a: '#f4efe6', p: 22900, d: 'Or rose, cadran crème, bracelet cuir.' },
+  { id: 'g1', k: 'vetement', n: 'Doudoune Matelassée Noire', g: 'client_moussa', part: 'hooded', col: '#121214', p: 2450, d: 'Nylon technique matelassé, garnissage duvet.' },
+  { id: 'g2', k: 'vetement', n: 'Polo Piqué Marine', g: 'karim', part: 'polo', col: '#16233f', p: 690, d: 'Coton piqué, col côtelé.' },
+  { id: 'g3', k: 'vetement', n: 'Pull Cachemire Camel', g: 'client_mei', part: 'sweater', col: '#b88a5a', p: 1250, d: 'Cachemire 100 %, maille côtelée.' },
+  { id: 'g4', k: 'vetement', n: 'T-shirt Logo Brodé', g: 'client_theo', part: 'tshirt', col: '#f2efe8', p: 590, d: 'Jersey épais, logo AV brodé.' },
+  { id: 'g5', k: 'vetement', n: 'Pull Torsadé Écru', g: 'client_bernard', part: 'knitted', col: '#e8e0cf', p: 1450, d: 'Laine mérinos, torsades.' },
+  { id: 'g6', k: 'vetement', n: 'Jean Brut Selvedge', g: 'client_moussa', part: 'jeans', col: '#1f2b45', p: 790, d: 'Denim japonais brut.' }];
+const luxOf = id => LUX_CAT.find(p => p.id === id) || prodOf(id);
+// ---- textures générées (marbre, noyer, monogramme original « AV »)
+function luxTex(kind) {
+  V.luxT = V.luxT || {}; if (V.luxT[kind]) return V.luxT[kind];
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), n = 512;
+  if (kind === 'marbre') { g.fillStyle = '#f1eee8'; g.fillRect(0, 0, n, n); for (let k = 0; k < 26; k++) { g.strokeStyle = `rgba(${120 + Math.random() * 40},${120 + Math.random() * 30},${118 + Math.random() * 30},${.08 + Math.random() * .22})`; g.lineWidth = .6 + Math.random() * 2.2; g.beginPath(); let x = Math.random() * n, y = -10; g.moveTo(x, y); while (y < n + 10) { x += (Math.random() - .5) * 38; y += 14 + Math.random() * 20; g.lineTo(x, y) } g.stroke() } g.strokeStyle = 'rgba(200,196,188,.5)'; g.lineWidth = 2; for (let k = 0; k <= n; k += 256) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k, n); g.moveTo(0, k); g.lineTo(n, k); g.stroke() } }
+  if (kind === 'noyer') { g.fillStyle = '#5a3a24'; g.fillRect(0, 0, n, n); for (let y = 0; y < n; y += 2) { g.strokeStyle = `rgba(${30 + Math.random() * 40},${18 + Math.random() * 20},${10},${.25 + Math.random() * .25})`; g.lineWidth = 1 + Math.random(); g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= n; x += 32) g.lineTo(x, y + Math.sin(x / 40 + y / 17) * 3); g.stroke() } }
+  if (kind === 'mono') { g.fillStyle = '#4a2f1d'; g.fillRect(0, 0, n, n); g.fillStyle = '#c8a96a'; g.font = 'bold 34px Georgia,serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const cx = x * 64 + (y % 2 ? 32 : 0), cy = y * 64 + 32; if ((x + y) % 2) g.fillText('AV', cx, cy); else { g.save(); g.translate(cx, cy); for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.ellipse(0, -9, 4, 9, 0, 0, 7); g.fill() } g.restore() } } }
+  const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return (V.luxT[kind] = t);
+}
+// ---- objets modélisés : sac, montre, cintre
+function rbox(w, h, d, r) { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  const g = new T.ExtrudeGeometry(s, { depth: d - r, bevelEnabled: true, bevelThickness: r / 2, bevelSize: r / 2, bevelSegments: 3, curveSegments: 6 }); g.translate(0, 0, -(d - r) / 2); return g }
+function bagMesh(p) {
+  const g = new T.Group(), leather = new T.MeshStandardMaterial({ color: p.mono ? 0xffffff : p.c, map: p.mono ? luxTex('mono') : null, roughness: p.id === 'bag4' ? .18 : .55 }), gold = new T.MeshStandardMaterial({ color: p.a, metalness: .95, roughness: .22 }), trim = new T.MeshStandardMaterial({ color: 0xb07a45, roughness: .5 });
+  if (leather.map) { leather.map = leather.map.clone(); leather.map.needsUpdate = true; leather.map.repeat.set(1.2, 1.2) }
+  const big = p.id === 'bag5', w = big ? .52 : p.id === 'bag4' ? .26 : .34, h = big ? .26 : p.id === 'bag4' ? .14 : .26, d = big ? .24 : p.id === 'bag4' ? .05 : .14;
+  const body = new T.Mesh(rbox(w, h, d, Math.min(.03, d * .4)), leather); body.position.y = h / 2; body.castShadow = true; g.add(body);
+  const base = new T.Mesh(rbox(w * 1.01, .02, d * 1.02, .008), trim); base.position.y = .012; g.add(base);
+  if (p.id !== 'bag4') for (const s of [-1, 1]) { const hd = new T.Mesh(new T.TorusGeometry(big ? .1 : .075, .007, 8, 24, Math.PI), p.mono ? trim : leather); hd.position.set(s * w * .22, h, 0); hd.rotation.y = Math.PI / 2 * (big ? 1 : 0); g.add(hd); if (!big) { hd.rotation.y = 0; hd.position.set(0, h, s * d * .18) } }
+  else { const ch = new T.Mesh(new T.TorusGeometry(.13, .0035, 6, 32, Math.PI), gold); ch.position.y = h; g.add(ch) }
+  const flap = new T.Mesh(rbox(w * .96, h * .45, .012, .005), leather); flap.position.set(0, h * .74, d / 2 + .004); if (!p.mono) g.add(flap);
+  const clasp = new T.Mesh(new T.BoxGeometry(.04, .025, .01), gold); clasp.position.set(0, h * .55, d / 2 + .012); g.add(clasp);
+  const st = new T.LineDashedMaterial({ color: p.mono ? 0xd8b98a : 0x2a2a2a, dashSize: .006, gapSize: .004 }), pts = []; for (let k = 0; k <= 40; k++) { const t = k / 40 * Math.PI * 2; pts.push(new T.Vector3(Math.cos(t) * w * .47, h / 2 + Math.sin(t) * h * .44, d / 2 + .006)) } const ln = new T.Line(new T.BufferGeometry().setFromPoints(pts), st); ln.computeLineDistances(); g.add(ln);
+  return g;
+}
+function watchMesh(p) {
+  const g = new T.Group(), metal = new T.MeshStandardMaterial({ color: p.c, metalness: 1, roughness: .18 }), c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = p.a; x.beginPath(); x.arc(128, 128, 128, 0, 7); x.fill(); x.strokeStyle = p.id === 'w4' ? '#3a2a1a' : '#e8e2d0'; x.lineWidth = 6; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; x.beginPath(); x.moveTo(128 + Math.sin(a) * 100, 128 - Math.cos(a) * 100); x.lineTo(128 + Math.sin(a) * (k % 3 ? 112 : 86), 128 - Math.cos(a) * (k % 3 ? 112 : 86)); x.stroke() }
+  x.fillStyle = p.id === 'w4' ? '#3a2a1a' : '#e8e2d0'; x.font = 'bold 18px Georgia'; x.textAlign = 'center'; x.fillText('VÉRANE', 128, 82); if (p.id === 'w1') for (const [cx, cy] of [[88, 140], [168, 140], [128, 185]]) { x.strokeStyle = '#c9a227'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, 20, 0, 7); x.stroke() }
+  if (p.id === 'w3') { x.strokeStyle = '#b8924a'; x.lineWidth = 3; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc(128 + Math.cos(k) * 40, 128 + Math.sin(k * 2) * 40, 18 + k * 3, 0, 7); x.stroke() } }
+  x.strokeStyle = '#f4f0e6'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(128, 128); x.lineTo(128 + 50, 128 - 40); x.moveTo(128, 128); x.lineTo(128 - 20, 128 - 78); x.stroke();
+  const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace;
+  const cs = new T.Mesh(new T.CylinderGeometry(.021, .021, .011, 40), metal); cs.rotation.x = Math.PI / 2; g.add(cs);
+  const bz = new T.Mesh(new T.TorusGeometry(.021, .0022, 10, 40), p.id === 'w2' ? new T.MeshStandardMaterial({ color: 0x0f5132, metalness: .6, roughness: .3 }) : metal); bz.position.z = .0058; g.add(bz);
+  const dial = new T.Mesh(new T.CircleGeometry(.019, 40), new T.MeshStandardMaterial({ map: tx, roughness: .35 })); dial.position.z = .0057; g.add(dial);
+  const glass = new T.Mesh(new T.CircleGeometry(.0195, 40), new T.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .15, roughness: 0, metalness: 0, clearcoat: 1 })); glass.position.z = .0062; g.add(glass);
+  const crown = new T.Mesh(new T.CylinderGeometry(.0028, .0028, .005, 12), metal); crown.rotation.z = Math.PI / 2; crown.position.x = .024; g.add(crown);
+  const strapM = p.id === 'w4' ? new T.MeshStandardMaterial({ color: 0x3a2214, roughness: .6 }) : metal;
+  for (const s of [-1, 1]) for (let k = 0; k < 7; k++) { const l = new T.Mesh(new T.BoxGeometry(.017, .0072, .004), strapM); l.position.set(0, s * (.025 + k * .0075), -.002 - k * k * .00035 * 2); l.rotation.x = s * k * .08; g.add(l) }
+  return g;
+}
+// ---- vêtements : on prend la vraie pièce 3D (MakeHuman) d'un perso et on l'expose
+const PART_RX = { hooded: /hooded|sweat/i, polo: /polo/i, sweater: /fisherman|sweater/i, tshirt: /tshirt|t-shirt/i, knitted: /knitted/i, jeans: /jeans/i };
+async function garmentMesh(p) {
+  const s = await persoSrc(p.g); let src = null; s.scene.traverse(o => { if (o.isMesh && PART_RX[p.part].test(o.name + ' ' + o.material.name) && !src) src = o });
+  if (!src) return new T.Group(); const geo = src.geometry.clone(); for (const n of ['skinIndex', 'skinWeight']) geo.deleteAttribute(n);
+  geo.computeBoundingBox(); const bb = geo.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2; geo.translate(-cx, -bb.max.y, -cz);
+  const m = src.material.clone(); m.map = null; m.color.set(p.col); m.transparent = false; m.alphaTest = 0; m.side = T.DoubleSide; m.roughness = /jeans/.test(p.part) ? .85 : .78;
+  const g = new T.Group(), mesh = new T.Mesh(geo, m); mesh.castShadow = true; g.add(mesh); g.userData.h = bb.max.y - bb.min.y; return g;
+}
+function hanger() { const g = new T.Group(), m = new T.MeshStandardMaterial({ color: 0x3b2516, roughness: .5 }), b = new T.MeshStandardMaterial({ color: 0xc9a227, metalness: .9, roughness: .25 });
+  const bar = new T.Mesh(new T.CylinderGeometry(.008, .008, .42, 8), m); bar.rotation.z = Math.PI / 2; g.add(bar); const hk = new T.Mesh(new T.TorusGeometry(.025, .003, 6, 16, Math.PI * 1.3), b); hk.position.y = .05; g.add(hk); return g }
+// ---- mannequins : vrais corps MakeHuman figés dans une pose, peau remplacée par une résine laquée, tenue recolorée
+async function mannequin(id, cols, skin) {
+  const P = await makePerso(id); P.mixer.setTime(.4); P.A.course.setEffectiveWeight(0); P.mixer.update(0);
+  const resin = new T.MeshPhysicalMaterial({ color: skin || 0xf2efe9, roughness: .25, clearcoat: .8, clearcoatRoughness: .2 });
+  P.root.traverse(o => { if (!o.isMesh) return; const n = (o.name + ' ' + o.material.name).toLowerCase();
+    if (/eyebrow|eyelash|low-poly|short0|hair|ponytail|bob0|afro|braid/.test(n)) o.visible = false;
+    else if (/\.(body|nipple|lips|fingernails|ears)(\.\d+)?$/.test(o.material.name.toLowerCase())) o.material = resin;
+    else { for (const [rx, c] of cols) if (rx.test(n)) { o.material = o.material.clone(); o.material.map = null; o.material.color.set(c); o.material.roughness = .8 } } });
+  P.g.children[1].visible = false; return P;
+}
+function luxRoom() {
+  if (V.luxG) return; const W = new T.Group(); W.position.set(LX.x, 0, LX.z); V.S.add(W); V.luxG = W;
+  const Wd = 20, Dp = 14, Hh = 4.2, marble = luxTex('marbre').clone(); marble.needsUpdate = true; marble.repeat.set(5, 3.5);
+  const mFloor = new T.MeshPhysicalMaterial({ map: marble, roughness: .12, clearcoat: 1, clearcoatRoughness: .08 }), plaster = new T.MeshStandardMaterial({ color: 0xe9e2d6, roughness: .9 });
+  const walnut = luxTex('noyer').clone(); walnut.needsUpdate = true; walnut.repeat.set(3, 1); const mWood = new T.MeshStandardMaterial({ map: walnut, roughness: .45 }), brass = new T.MeshStandardMaterial({ color: 0xc9a227, metalness: .95, roughness: .22 });
+  const mBlack = new T.MeshStandardMaterial({ color: 0x141416, roughness: .35 }), velvet = new T.MeshStandardMaterial({ color: 0x1f3b33, roughness: 1 }), glassM = new T.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .14, roughness: 0, transmission: 0, clearcoat: 1 });
+  const box = (w, h, d, m, x, y, z, ry = 0) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.y = ry; o.receiveShadow = true; W.add(o); return o };
+  box(Wd, .05, Dp, mFloor, 0, -.025, 0); box(Wd, .05, Dp, plaster, 0, Hh, 0);
+  box(Wd, Hh, .1, plaster, 0, Hh / 2, -Dp / 2); box(.1, Hh, Dp, plaster, -Wd / 2, Hh / 2, 0); box(.1, Hh, Dp, plaster, Wd / 2, Hh / 2, 0);
+  // façade : vitrines en verre, montants laiton, porte au centre
+  for (const x of [-6.5, 6.5]) box(7, Hh - .4, .04, glassM, x, Hh / 2 - .2, Dp / 2); box(Wd, .4, .12, mBlack, 0, Hh - .2, Dp / 2); for (const x of [-10, -3, -1.6, 1.6, 3, 10]) box(.08, Hh, .1, brass, x, Hh / 2, Dp / 2);
+  // plafond à caissons lumineux + lustre
+  const glow = new T.MeshBasicMaterial({ color: 0xfff1d6 }); for (const x of [-6, 0, 6]) for (const z of [-3.5, 1.5]) { box(4.4, .02, 3.2, glow, x, Hh - .03, z); box(4.6, .08, .06, brass, x, Hh - .08, z - 1.6); box(4.6, .08, .06, brass, x, Hh - .08, z + 1.6) }
+  const ch = new T.Group(); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, d = new T.Mesh(new T.SphereGeometry(.05, 10, 8), new T.MeshStandardMaterial({ color: 0xfff5e0, emissive: 0xffd9a0, emissiveIntensity: 1.2 })); d.position.set(Math.cos(a) * .6, -(k % 2) * .18, Math.sin(a) * .6); ch.add(d) } const ring = new T.Mesh(new T.TorusGeometry(.6, .015, 8, 48), brass); ring.rotation.x = Math.PI / 2; ch.add(ring); ch.position.set(0, Hh - .7, 0); W.add(ch);
+  for (const [x, z, i] of [[-6, -3, 10], [6, -3, 10], [-6, 2.5, 8], [6, 2.5, 8], [0, 0, 9]]) { const l = new T.PointLight(0xffe7c2, i, 14, 1.6); l.position.set(x, Hh - .4, z); W.add(l) }
+  // mur du fond : boiserie noyer, niches rétroéclairées pour les sacs
+  box(Wd - .4, Hh - .6, .06, mWood, 0, (Hh - .6) / 2 + .3, -Dp / 2 + .08);
+  const bays = []; V.luxBays = bays; V.luxProds = [];
+  // niche : fond lumineux, cadre en laiton, tablette, et le sac posé devant
+  const backM = new T.MeshBasicMaterial({ color: 0xf3dcb4 });
+  const niche = (x, y, p) => { box(1.4, .95, .02, backM, x, y, -Dp / 2 + .13); for (const [w, h, dx, dy] of [[1.5, .05, 0, .5], [1.5, .05, 0, -.5], [.05, 1.05, -.73, 0], [.05, 1.05, .73, 0]]) box(w, h, .4, brass, x + dx, y + dy, -Dp / 2 + .32); box(1.42, .03, .38, mBlack, x, y - .46, -Dp / 2 + .32);
+    const b = bagMesh(p); b.position.set(x, y - .445, -Dp / 2 + .34); b.rotation.y = .3; W.add(b); const sp = new T.SpotLight(0xffe9c6, 4, 3, .5, .6, 1.5); sp.position.set(x, y + .45, -Dp / 2 + .7); sp.target = b; W.add(sp); V.luxProds.push(b) };
+  ['bag1', 'bag2', 'bag3', 'bag4', 'bag5', 'bag6'].forEach((id, i) => niche(-5 + (i % 3) * 5, i < 3 ? 2.6 : 1.3, LUX_CAT.find(p => p.id === id)));
+  bays.push({ x: -5, z: -5.2, f: [-5, -7], r: 1.9, name: 'Maroquinerie', prods: ['bag1', 'bag4'] }, { x: 0, z: -5.2, f: [0, -7], r: 1.9, name: 'Maroquinerie', prods: ['bag2', 'bag5'] }, { x: 5, z: -5.2, f: [5, -7], r: 1.9, name: 'Maroquinerie', prods: ['bag3', 'bag6'] });
+  // îlot central vitré : montres sur coussins
+  box(3.2, .9, 1.3, mWood, 0, .45, -.6); box(3.3, .04, 1.4, brass, 0, .92, -.6); box(3.2, .3, 1.3, glassM, 0, 1.09, -.6);
+  ['w1', 'w2', 'w3', 'w4'].forEach((id, i) => { const cu = box(.22, .05, .22, new T.MeshStandardMaterial({ color: 0x1c1c22, roughness: 1 }), -1.15 + i * .77, .97, -.6); const w = watchMesh(LUX_CAT.find(p => p.id === id)); w.position.set(-1.15 + i * .77, 1.03, -.6); w.rotation.x = -1.1; w.scale.setScalar(1.6); W.add(w) });
+  bays.push({ x: 0, z: .55, f: [0, -.6], r: 1.6, name: 'Horlogerie', prods: ['w1', 'w2', 'w3', 'w4'] }, { x: 0, z: -1.8, f: [0, -.6], r: 1.2, name: 'Horlogerie', prods: ['w1', 'w2', 'w3', 'w4'] });
+  // mur gauche : chaussures de luxe sur étagères laiton flottantes
+  for (const y of [.9, 1.5, 2.1]) box(.32, .03, 4.6, brass, -Wd / 2 + .3, y, -1);
+  const LS = ['lx1', 'lx2', 'lx3', 'lx4', 'lx5', 'kz3'].map(prodOf), IT = []; [.9, 1.5, 2.1].forEach((y, r) => LS.forEach((p, i) => { if ((i + r) % 2) return; IT.push({ p, x: -Wd / 2 + .3, y: y + .016, z: -3 + i * .8, ry: -1.4, s: 1 }) })); shoeInstances(IT, W);
+  bays.push({ x: -8.6, z: -1, f: [-9.7, -1], r: 2.2, name: 'Souliers & sneakers de luxe', prods: ['lx1', 'lx2', 'lx3', 'lx4', 'lx5', 'kz3'] });
+  // mur droit : vêtements présentés face (vraies pièces 3D) sur cintres laiton
+  box(.06, .06, 6, brass, Wd / 2 - .35, 2.25, -1); V.luxGarments = [];
+  LUX_CAT.filter(p => p.k === 'vetement').forEach((p, i) => { const z = -3.6 + i * 1.05, h = hanger(); h.position.set(Wd / 2 - .35, 2.2, z); h.rotation.y = Math.PI / 2; W.add(h); V.luxGarments.push({ p, x: Wd / 2 - .38, y: 2.15, z }) });
+  bays.push({ x: 8.6, z: -1, f: [9.7, -1], r: 2.2, name: 'Prêt-à-porter', prods: LUX_CAT.filter(p => p.k === 'vetement').map(p => p.id) });
+  // salon d'attente : fauteuils en velours, table basse, tapis, plantes
+  const rug = new T.Mesh(new T.PlaneGeometry(5, 3).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x6a5a48, roughness: 1 })); rug.position.set(5.5, .005, 3.4); W.add(rug);
+  for (const [x, ry] of [[4.3, .5], [6.7, -.5]]) { const a = new T.Group(); const seat = new T.Mesh(rbox(.8, .22, .8, .08), velvet); seat.position.y = .32; a.add(seat); const back = new T.Mesh(rbox(.8, .6, .16, .07), velvet); back.position.set(0, .66, -.34); a.add(back); for (const s of [-1, 1]) { const arm = new T.Mesh(rbox(.14, .34, .8, .06), velvet); arm.position.set(s * .4, .5, 0); a.add(arm) } for (const s of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const leg = new T.Mesh(new T.CylinderGeometry(.018, .012, .22, 8), brass); leg.position.set(s[0] * .33, .11, s[1] * .33); a.add(leg) } a.position.set(x, 0, 3.2); a.rotation.y = ry; W.add(a) }
+  const tb = new T.Mesh(new T.CylinderGeometry(.45, .45, .04, 40), new T.MeshPhysicalMaterial({ map: marble, roughness: .1, clearcoat: 1 })); tb.position.set(5.5, .42, 3.6); W.add(tb); const tf = new T.Mesh(new T.CylinderGeometry(.05, .2, .4, 16), brass); tf.position.set(5.5, .2, 3.6); W.add(tf);
+  for (const [x, z] of [[-9.2, 6], [9.2, 6], [9.2, -6.3]]) { const pot = new T.Mesh(new T.CylinderGeometry(.32, .26, .6, 24), mBlack); pot.position.set(x, .3, z); W.add(pot); for (let k = 0; k < 7; k++) { const lf = new T.Mesh(new T.IcosahedronGeometry(.32, 1), new T.MeshStandardMaterial({ color: 0x3f6b3a, roughness: .9 })); lf.position.set(x + Math.cos(k) * .2, 1.1 + (k % 3) * .35, z + Math.sin(k * 2) * .2); lf.scale.set(1, .8, 1); W.add(lf) } const tr = new T.Mesh(new T.CylinderGeometry(.03, .05, 1.1, 8), new T.MeshStandardMaterial({ color: 0x5a3d26 })); tr.position.set(x, .9, z); W.add(tr) }
+  // caisse : comptoir marbre et laiton
+  box(2.6, 1, .8, new T.MeshPhysicalMaterial({ map: marble, roughness: .15, clearcoat: 1 }), -5.5, .5, 3.6); box(2.7, .04, .9, brass, -5.5, 1.02, 3.6); const tpe = box(.12, .02, .18, mBlack, -5, 1.05, 3.5);
+  // podiums des mannequins (vitrine + allée centrale)
+  for (const [x, z] of [[-6.5, 5.6], [-4.5, 5.6], [6.5, 5.6], [0, 3]]) { const pd = new T.Mesh(new T.CylinderGeometry(.55, .55, .12, 40), mBlack); pd.position.set(x, .06, z); W.add(pd); const ri = new T.Mesh(new T.TorusGeometry(.55, .012, 6, 48), brass); ri.rotation.x = Math.PI / 2; ri.position.set(x, .12, z); W.add(ri) }
+  bays.push({ x: -5.5, z: 4.3, f: [-5.5, 5.6], r: 1.4, name: 'Vitrine — tenues complètes', prods: ['g1', 'g6', 'g2'] }, { x: 0, z: 1.9, f: [0, 3], r: 1.2, name: 'Silhouette du moment', prods: ['g3', 'lx4'] });
+  V.luxSolids = [{ x0: -1.6, x1: 1.6, z0: -1.25, z1: .05 }, { x0: -6.8, x1: -4.2, z0: 3.2, z1: 4 }, { x0: -Wd / 2, x1: -Wd / 2 + .45, z0: -3.5, z1: 1.5 }, { x0: Wd / 2 - .55, x1: Wd / 2, z0: -4.2, z1: 2.4 }, { x0: 3.8, x1: 7.2, z0: 2.7, z1: 4.1 },
+    ...[[-6.5, 5.6], [-4.5, 5.6], [6.5, 5.6], [0, 3]].map(([x, z]) => ({ x0: x - .6, x1: x + .6, z0: z - .6, z1: z + .6 })), { x0: -Wd / 2, x1: Wd / 2, z0: -Dp / 2, z1: -Dp / 2 + .55 }];
+  V.luxSpots = [{ x: 0, z: 6.3, r: 1.2, kind: 'lx', a: 'sortir', name: 'Sortie', ic: '🚪 Sortir' }, { x: -5.5, z: 2.6, r: 1.3, kind: 'lx', a: 'caisse', name: 'Caisse · Bernard', ic: '💳 Caisse' }];
+}
+async function luxPeople() {
+  if (V.luxPeopleDone) return; V.luxPeopleDone = true; const W = V.luxG;
+  // mannequins habillés (tenues recolorées dans les tons de la maison)
+  const M = [['client_moussa', [[/hooded/, '#121214'], [/jeans/, '#1f2b45'], [/sneaker/, '#f2efe8']], -6.5, 5.6, 0xf2efe9], ['karim', [[/polo/, '#16233f'], [/trousers/, '#c8b48f'], [/tennis/, '#f4f2ea']], -4.5, 5.6, 0x1b1b1d], ['client_mei', [[/fisherman|sweater/, '#b88a5a'], [/jeans/, '#151517'], [/sneaker/, '#151517']], 6.5, 5.6, 0xf2efe9], ['client_theo', [[/tshirt|t-shirt/, '#f2efe8'], [/cargo/, '#3d4a35'], [/running/, '#151517']], 0, 3, 0x1b1b1d]];
+  for (const [id, cols, x, z, skin] of M) { try { const P = await mannequin(id, cols, skin); P.g.position.set(x, .12, z); P.g.rotation.y = z > 5 ? Math.PI : 0; W.add(P.g) } catch (e) { console.warn(e) } }
+  // vêtements exposés : vraies pièces 3D
+  for (const it of V.luxGarments) { try { const g = await garmentMesh(it.p); g.position.set(it.x, it.y, it.z); g.rotation.y = -Math.PI / 2; W.add(g) } catch (e) { console.warn(e) } }
+  // personnel : Bernard (directeur) et Mei (conseillère), en tenue noire
+  V.luxNpcs = [];
+  for (const [id, role, name, x, z, ry] of [['client_bernard', 'caissier', '🎩 Bernard · directeur', -5.5, 2.9 + .3, Math.PI], ['client_mei', 'conseil', '💎 Mei · conseillère', 2.5, -2.6, 0]]) {
+    try { const P = await makePerso(id); P.root.traverse(o => { if (o.isMesh && !/body|eye|hair|bob|short|lash|brow|nails|lips|ears|nipple|low-poly/i.test(o.name + o.material.name)) { o.material = o.material.clone(); o.material.map = null; o.material.color.set(0x161618); o.material.roughness = .7 } });
+      const t = label(name, '#e8d29a'); t.position.y = 2.3; P.g.add(t); P.g.position.set(x, 0, z); P.g.rotation.y = ry; W.add(P.g); V.luxNpcs.push({ P, role, name }) } catch (e) { console.warn(e) }
+  }
+}
+async function enterLux(s) {
+  { const t = V.save.cal.t; if (t < 600 || t >= 1200) return toastV(`🌙 MAISON VÉRANE est fermée (10h – 20h, il est ${hm(t)})`) }
+  closePanel(); toastV('💎 MAISON VÉRANE…'); luxRoom(); V.luxCart = V.luxCart || []; V.luxOut = { x: s.x, z: s.z + 1.2 };
+  V.room = { id: 'lux', o: LX, b: [-9.4, 9.4, -6.3, 6.6], cam: [-9.8, 9.8, -6.8, 6.85], cy: 3.9, spots: V.luxSpots, solids: V.luxSolids, name: '💎 MAISON VÉRANE' };
+  V.inside = true; V.me.g.position.set(LX.x, 0, LX.z + 5.9); V.me.g.rotation.y = Math.PI; V.yaw = Math.PI; V.cam.position.set(LX.x, 2.4, LX.z + 6.8); V.r.toneMappingExposure = .8;
+  if (!V.lo) await luxPeople();
+  setTimeout(() => toastV('Bernard : « Bienvenue à la Maison Vérane, monsieur. Prenez votre temps. »'), 300);
+}
+function exitLux() { endLook(); V.inside = false; V.room = null; V.r.toneMappingExposure = 1; V.me.g.position.set(V.luxOut.x, 0, V.luxOut.z); V.yaw = 0; if (V.luxCart.length) { toastV('Le panier est resté à la caisse'); V.luxCart = [] } }
+function luxMenu(bay) {
+  const me = V.me.g.position; V.me.g.rotation.y = Math.atan2(LX.x + bay.f[0] - me.x, LX.z + bay.f[1] - me.z); const it = V.save.items;
+  const sw = P => P.k === 'montre' ? `radial-gradient(circle,${P.a} 0 45%,${P.c} 46%)` : P.mono ? 'repeating-linear-gradient(45deg,#4a2f1d 0 8px,#c8a96a 8px 10px)' : `linear-gradient(135deg,${P.col || P.c} 0 70%,${P.a || '#c9a227'} 70%)`;
+  panel(`<h2>💎 ${bay.name}</h2><p>Maison Vérane · pièces examinables, à acheter en caisse.</p><div class="grid">${bay.prods.map(id => { const P = luxOf(id); return `<button class="it" data-v="${id}"><div style="height:44px;border-radius:10px;margin-bottom:6px;background:${sw(P)}"></div>${P.b ? P.b + ' ' : ''}${P.n}<br><small>${it.includes((P.k ? 'lx:' : 'sh:') + P.id) ? 'À toi ✓' : V.luxCart.includes(P.id) ? 'Dans le panier' : eur(P.p)}</small></button>` }).join('')}</div><button class="big sec" data-v="x">Continuer la visite</button>`,
+    v => { if (v === 'x') return closePanel(); luxCloseUp(luxOf(v)) });
+}
+async function luxCloseUp(P) {
+  closePanel(); if (!P.k) { V.luxFromShoe = true } const it = V.save.items, key = (P.k ? 'lx:' : 'sh:') + P.id, mine = it.includes(key);
+  panel(`<h2>${P.b ? P.b + ' · ' : 'Maison Vérane · '}${P.n}</h2><p>${{ sac: '👜 Maroquinerie', montre: '⌚ Horlogerie', vetement: '🧥 Prêt-à-porter' }[P.k] || '👞 Souliers'}<br>${P.d}</p><p style="font-size:20px;margin:4px 0"><b>${eur(P.p)}</b></p>
+    ${P.k === 'vetement' ? `<div class="row">${['S', 'M', 'L', 'XL'].map(t => `<button class="btn ${(V.save.taille || 'M') === t ? 'on' : ''}" data-v="t:${t}">${t}</button>`).join('')}</div>` : ''}
+    ${mine ? '<p>✅ Déjà dans ton dressing.</p>' : `<button class="big" data-v="cart">${V.luxCart.includes(P.id) ? '✓ Dans le panier' : '🛍️ Ajouter au panier'}</button>`}<button class="big sec" data-v="x">↩️ Reposer</button>`,
+    v => { if (v.startsWith('t:')) { V.save.taille = v.slice(2); save(); return luxCloseUp(P) } if (v === 'cart' && !V.luxCart.includes(P.id)) { V.luxCart.push(P.id); toastV('🛍️ Ajouté · Bernard vous attend en caisse') } closePanel() });
+  const pe = V.panelEl; pe.style.background = 'linear-gradient(0deg,rgba(3,6,14,.92) 0,rgba(3,6,14,.55) 45%,transparent 65%)'; pe.style.alignItems = 'flex-end'; const c = pe.querySelector('.card'); c.style.maxHeight = 'none'; c.style.overflow = 'visible'; c.style.padding = '12px 16px';
+  if (!V.lookS) closeUpScene(); V.lookC.aspect = innerWidth / innerHeight; V.lookC.updateProjectionMatrix();
+  let o = P.k === 'sac' ? bagMesh(P) : P.k === 'montre' ? watchMesh(P) : P.k === 'vetement' ? await garmentMesh(P) : shoeClone(P), d = .95, y = -.16;
+  const G = new T.Group(); G.add(o);
+  if (P.k === 'sac') { o.position.y = -.2; d = 1.7 } else if (P.k === 'montre') { o.scale.setScalar(2.3); o.rotation.x = -.35 } else if (P.k === 'vetement') { const h = o.userData.h || .6; o.position.y = h * .5 - .05; d = 3.1; y = -.42 } else o.position.y = -.07;
+  V.lookC.position.set(0, .14, d); V.lookC.lookAt(0, y, 0); V.lookS.add(G); V.look = { o: G }; V.me.g.visible = false;
+}
+function closeUpScene() { const S2 = new T.Scene(); S2.add(new T.HemisphereLight(0xffffff, 0x6d6a64, 1.3)); const d = new T.DirectionalLight(0xffffff, 2.6); d.position.set(.5, 1, .8); S2.add(d); const d2 = new T.DirectionalLight(0xffe6c8, 1.2); d2.position.set(-1, .4, -.6); S2.add(d2); V.lookS = S2; V.lookC = new T.PerspectiveCamera(32, innerWidth / innerHeight, .01, 10) }
+function luxCheckout() {
+  if (!V.luxCart.length) return panel(`<h2>💳 Caisse · Bernard</h2><p>« Je reste à votre disposition. Choisissez une pièce, je m'occupe du reste. »</p><button class="big" data-v="x">Merci</button>`, () => closePanel());
+  const items = V.luxCart.map(luxOf), tot = items.reduce((s, p) => s + p.p, 0);
+  panel(`<h2>💳 Caisse · Bernard</h2><p>« Excellent choix. Souhaitez-vous un paquet cadeau ? »</p>${items.map((p, i) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #ffffff14"><span>${p.b ? p.b + ' ' : ''}${p.n}${p.k === 'vetement' ? ' · T.' + (V.save.taille || 'M') : ''}</span><span><b>${eur(p.p)}</b> <button class="btn" data-v="rm:${i}">✕</button></span></div>`).join('')}
+    <p style="font-size:18px">Total : <b>${eur(tot)}</b> · Sur ton compte : ${eur(V.save.money)}</p><button class="big" data-v="pay">💳 Régler</button><button class="big sec" data-v="x">Pas maintenant</button>`, v => {
+    if (v === 'x') return closePanel(); if (v.startsWith('rm:')) { V.luxCart.splice(+v.slice(3), 1); return luxCheckout() }
+    if (v === 'pay') { if (!pay(tot, 'luxe')) return; items.forEach(p => { const k = (p.k ? 'lx:' : 'sh:') + p.id; if (!V.save.items.includes(k)) V.save.items.push(k) }); V.luxCart = []; save(); closePanel();
+      const sh = items.filter(p => !p.k); toastV(`🛍️ ${items.length} pièce${items.length > 1 ? 's' : ''} rangée${items.length > 1 ? 's' : ''} dans ton dressing · ${eur(tot)}`); if (sh.length) { V.save.av.shoeId = sh[0].id; save(); rebuildMe(); net.sendLook() } }
+  });
+}
+function luxAdvisor() {
+  panel(`<h2>💎 Mei · conseillère</h2><p>« Pour un footballeur, je conseille une pièce forte et intemporelle. Puis-je vous montrer ? »</p><div class="grid">${['w1', 'bag5', 'g1', 'lx4'].map(id => { const P = luxOf(id); return `<button class="it" data-v="${id}">${P.n}<br><small>${eur(P.p)}</small></button>` }).join('')}</div><button class="big sec" data-v="x">Merci, je regarde</button>`, v => { if (v === 'x') return closePanel(); luxCloseUp(luxOf(v)) });
 }
 // ---------------------------------------------------------------- restos : manger reprend de la forme
 const MENUS = { boulangerie: [['🥐 Croissant', 1.4, 4], ['🥖 Sandwich jambon-beurre', 4.9, 8], ['🍰 Éclair au chocolat', 3.2, 3]], fastfood: [['🍔 Burger + frites', 11.9, 9], ['🥤 Menu XL', 14.5, 10], ['🥗 Salade poulet', 9.5, 12]],
@@ -1116,7 +1314,7 @@ function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms) } catch (e)
 const nodeXY = (k, l) => [-HALF + ROAD / 2 + k * (BLOCK + ROAD), -HALF + ROAD / 2 + l * (BLOCK + ROAD)];
 function gpsMenu() {
   const D = [['🏟️ Stade', s => s.kind === 'club'], ['🏠 Ma maison', s => s.kind === 'house' && s.house === V.save.home], ['🏃 Entraînement', s => s.kind === 'train'], ['🚆 Gare', s => s.kind === 'travel' && s.mode === 'train'], ['✈️ Aéroport', s => s.kind === 'travel' && s.mode === 'avion'],
-    ['🚗 Concession', s => s.kind === 'cars'], ['🍽️ Restos', s => s.kind === 'food'], ['✈️ Jet privé', s => s.kind === 'pilot'], ['📱 Phone Store', s => s.shop === 'apple'], ['👕 Foot Shop', s => s.shop === 'maillots'], ['👟 Chaussures', s => s.shop === 'chaussures'], ['🏀 City stade', s => s.fmt === 'city'], ['🏖️ Plage', s => s.fmt === 'plage']];
+    ['🚗 Concession', s => s.kind === 'cars'], ['🍽️ Restos', s => s.kind === 'food'], ['✈️ Jet privé', s => s.kind === 'pilot'], ['📱 Phone Store', s => s.shop === 'apple'], ['👕 Foot Shop', s => s.shop === 'maillots'], ['👟 Chaussures', s => s.shop === 'chaussures'], ['💎 Maison Vérane', s => s.shop === 'luxe'], ['🏀 City stade', s => s.fmt === 'city'], ['🏖️ Plage', s => s.fmt === 'plage']];
   panel(`<h2>🧭 GPS</h2><p>Choisis ta destination, le tracé s'affiche sur la route.</p><div class="grid">${D.map(([n], i) => `<button class="it" data-v="${i}">${n}</button>`).join('')}</div>${V.gps ? '<button class="big sec" data-v="stop">Arrêter le guidage</button>' : ''}<button class="big sec" data-v="x">Fermer</button>`,
     v => { closePanel(); if (v === 'x') return; if (v === 'stop') return gpsStop(); const sp = V.spots.find(D[+v][1]); if (sp) gpsStart(sp, D[+v][0]) });
 }
@@ -1163,6 +1361,8 @@ function nearest() {
   if (V.inside) { const R = V.room; for (const s of R.spots) { const d = Math.hypot(R.o.x + s.x - p.x, R.o.z + s.z - p.z); if (d < s.r && d < bd) { bd = d; best = { t: 'spot', s } } }
     if (R.id === 'shoes') { for (const n of V.shopNpcs) { if (n.role !== 'conseil' || n.cool > 0) continue; const d = Math.hypot(SH.x + n.P.g.position.x - p.x, SH.z + n.P.g.position.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { t: 'snpc', n } } }
       if (!best) { let bb = null, b2 = 1e9; for (const b of V.shopBays) { const d = Math.hypot(SH.x + b.x - p.x, SH.z + b.z - p.z); if (d < b.r && d < b2) { b2 = d; bb = b } } if (bb) best = { t: 'bay', b: bb } } }
+    if (R.id === 'lux') { for (const n of V.luxNpcs || []) { const d = Math.hypot(LX.x + n.P.g.position.x - p.x, LX.z + n.P.g.position.z - p.z); if (d < 2.2 && d < bd) { bd = d; best = { t: 'lnpc', n } } }
+      if (!best) { let bb = null, b2 = 1e9; for (const b of V.luxBays) { const d = Math.hypot(LX.x + b.x - p.x, LX.z + b.z - p.z); if (d < b.r && d < b2) { b2 = d; bb = b } } if (bb) best = { t: 'lbay', b: bb } } }
     return best }
   for (const s of V.spots) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < s.r && d < bd) { bd = d; best = { t: 'spot', s } } }
   for (const n of V.npcs) { if (n.role === 'passant' && !n.fan) continue; const d = n.P.g.position.distanceTo(p); if (d < 2.6 && d < bd && !n.cool) { bd = d; best = { t: 'npc', n } } }
@@ -1176,6 +1376,8 @@ function onAction() {
   if (n.t === 'car') return enterCar();
   if (n.t === 'npc') return talk(n.n);
   if (n.t === 'bay') return bayMenu(n.b);
+  if (n.t === 'lbay') return luxMenu(n.b);
+  if (n.t === 'lnpc') return n.n.role === 'caissier' ? luxCheckout() : luxAdvisor();
   if (n.t === 'snpc') return advisor(n.n);
   if (n.t === 'peer') return panel(`<h2>🌐 ${n.name}</h2><p>Un autre joueur en ligne. Que veux-tu faire ?</p><button class="big" data-v="duel">⚔️ Le défier en match</button><button class="big sec" data-v="inv">🏠 L'inviter chez moi</button><button class="big sec" data-v="x">Rien</button>`,
     v => { closePanel(); if (v === 'duel') net.duel(n.id); if (v === 'inv') { net.invite(n.id); toastV('Invitation envoyée 📨') } });
@@ -1184,7 +1386,8 @@ function onAction() {
   if (s.kind === 'sh') return s.a === 'sortir' ? exitShoeShop() : checkout();
   if (s.kind === 'food') return food(s.food);
   if (s.kind === 'pilot') return startFlight();
-  if (s.kind === 'shop') return s.shop === 'chaussures' ? enterShoeShop(s) : shop(s.shop);
+  if (s.kind === 'shop') return s.shop === 'chaussures' ? enterShoeShop(s) : s.shop === 'luxe' ? enterLux(s) : shop(s.shop);
+  if (s.kind === 'lx') return s.a === 'sortir' ? exitLux() : luxCheckout();
   if (s.kind === 'cars') return carShop();
   if (s.kind === 'travel') return travelSpot(s);
   if (s.kind === 'club') return clubSpot(s);
@@ -1228,24 +1431,26 @@ function frame(now) {
       if (d < 55) animate(n.P, stop ? 0 : n.sp, dt * (n.mode === 'walk' ? 1 : .7));
     }
     if (V.inside && V.room && V.room.id === 'shoes') shopPeopleTick(dt);
+    if (V.inside && V.room && V.room.id === 'lux') for (const n of V.luxNpcs || []) { const g = n.P.g, me = V.me.g.position, a = Math.atan2(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z); if (Math.hypot(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z) < 5) g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 3); animate(n.P, 0, dt) }
     for (const g of V.guests || []) { const a = Math.atan2(V.me.g.position.x - g.P.g.position.x, V.me.g.position.z - g.P.g.position.z); g.P.g.rotation.y = a; animate(g.P, 0, dt) }
     net.tick(dt);
   }
   if (!V.paused) tickClock(dt);
   if (!V.paused) { gpsTick(dt); V.mmT = (V.mmT || 0) + dt; if (V.mmT > .1) { V.mmT = 0; minimap() }
     V.near = V.fly ? { t: 'fly' } : V.driving ? { t: 'exit' } : nearest(); if (!V.driving && !V.near && V.car && Math.hypot(V.car.x - V.me.g.position.x, V.car.z - V.me.g.position.z) < 3.2) V.near = { t: 'car' }; const b = V.actBtn;
-    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' || V.near.t === 'snpc' ? '💬 Parler' : V.near.t === 'bay' ? '👀 Regarder' : V.near.t === 'peer' ? '🌐 ' + V.near.name : ({ in: V.near.s && V.near.s.ic, sh: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
-    V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : V.near && V.near.t === 'bay' ? '👟 ' + V.near.b.name : V.inside ? V.room.name : V.fly ? '✈️ En vol' : '📍 ' + cityOf().n;
+    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' || V.near.t === 'snpc' ? '💬 Parler' : V.near.t === 'lnpc' ? '💬 Parler' : V.near.t === 'bay' || V.near.t === 'lbay' ? '👀 Regarder' : V.near.t === 'peer' ? '🌐 ' + V.near.name : ({ in: V.near.s && V.near.s.ic, sh: V.near.s && V.near.s.ic, lx: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
+    V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : V.near && (V.near.t === 'bay' || V.near.t === 'lbay') ? (V.near.t === 'lbay' ? '💎 ' : '👟 ') + V.near.b.name : V.inside ? V.room.name : V.fly ? '✈️ En vol' : '📍 ' + cityOf().n;
   }
   // caméra 3e personne
   if (V.driving) { const c = V.car; const ty = c.yaw + Math.PI / 2; let d = ty - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 3) }
   if (V.fly) { const F = V.fly; let d = (F.yaw + Math.PI / 2) - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 2.5) }
   const p = V.me.g.position, dist = V.creating && V.panelEl ? 3.6 : V.fly ? 24 : V.driving ? 10 : V.inside ? 3.4 : 7.5, h = V.creating && V.panelEl ? 1.7 : V.fly ? 7 : V.driving ? 4.2 : V.inside ? 2.1 : 3.6; V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dist, p.y + h, p.z - Math.cos(V.yaw) * dist), .15); if (V.creating && V.panelEl) { const rx = Math.cos(V.yaw) * 1.1, rz = -Math.sin(V.yaw) * 1.1; V.cam.lookAt(p.x + rx, p.y + 1.25, p.z + rz) } else V.cam.lookAt(p.x, p.y + 1.4, p.z);
   if (V.inside) { const R = V.room, O = R.o; V.cam.position.x = Math.max(O.x + R.cam[0], Math.min(O.x + R.cam[1], V.cam.position.x)); V.cam.position.z = Math.max(O.z + R.cam[2], Math.min(O.z + R.cam[3], V.cam.position.z)); V.cam.position.y = Math.min(R.cy, V.cam.position.y); V.cam.lookAt(p.x, 1.3, p.z) }
-  if (V.look) { V.cam.position.lerp(V.look.cp, .25); V.cam.lookAt(V.look.t); V.look.o.rotation.y += dt * .7 }
+  if (V.look) V.look.o.rotation.y += dt * .6;
   if (V.me.tag) V.me.tag.visible = !V.inside;
   V.sun.position.set(p.x + 30, 60, p.z + 20); V.sun.target.position.set(p.x, 0, p.z);
   V.r.render(V.S, V.cam);
+  if (V.look) { V.r.autoClear = false; V.r.clearDepth(); V.r.render(V.lookS, V.lookC); V.r.autoClear = true }
 }
 
 // ---------------------------------------------------------------- commandes tactiles
@@ -1274,7 +1479,7 @@ function leave() {
   save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load();
   if (!localStorage.getItem(SAVE_KEY)) { const c = api.career && api.career(); if (c && c.city) V.save.city = c.city; save() }
@@ -1295,7 +1500,7 @@ export async function open(api) {
   V.root.querySelector('.vcarb').onclick = () => { if (!V.save.car) { toastV('Pas encore de voiture : va chez Alonek Motors (🧭 GPS → Concession)'); gpsStart(V.spots.find(s => s.kind === 'cars'), 'Concession') } else if (V.driving) exitCar(); else callCar(false) };
   V.mini = V.root.querySelector('.mini');
   V.root.querySelector('.vhome').onclick = () => { if (V.fly || V.driving) return toastV('Arrête-toi d\'abord'); if (V.inside) return; const h = V.homes[V.save.home]; if (h) { V.me.g.position.set(h[0], 0, h[1]); enterHome() } };
-  const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4; V.lo = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+  const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4; V.lo = (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2;
   V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: !lo, powerPreference: 'high-performance' }); V.r.setPixelRatio(Math.min(devicePixelRatio || 1, lo ? 1.4 : 2)); V.r.setSize(innerWidth, innerHeight, false);
   V.r.outputColorSpace = T.SRGBColorSpace; V.r.toneMapping = T.ACESFilmicToneMapping; V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFShadowMap;
   V.S = new T.Scene(); V.S.background = new T.Color(0x9fd0f2); V.S.fog = new T.Fog(0x9fd0f2, 90, 320); V.cam = new T.PerspectiveCamera(55, innerWidth / innerHeight, .1, 900);
