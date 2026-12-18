@@ -64,3 +64,9 @@ Démarrage : quand Alone est sur son Mac (Blender + MCP for Blender).
 - Un siège à son nom (plaque / nom brodé) où il peut aller s'asseoir.
 - Loges VIP : boire un verre avec les joueurs qu'il a invités (invitation via le téléphone → ils viennent vraiment).
 - S'entraîner seul ou avec des invités sur la pelouse du stade (tirs, coups francs, jongles), en dehors des entraînements officiels.
+
+## RÈGLE PRIORITAIRE : chaque magasin est accessible (Alone, 18/12 — « surtout »)
+- Plus aucune façade décorative : toute vitrine visible en ville a une porte qui marche et un intérieur où l'on peut entrer.
+- Grandes enseignes et lieux importants (Nike, Dior, LV, STRIDE LAB, Maison Vérane, concession, restaurants phares…) : intérieur unique fait sur mesure.
+- Petits commerces (boulangerie, pharmacie, tabac, supérette, coiffeur, café…) : intérieur par type de commerce, avec de vraies variations de géométrie, de mobilier et de produits pour éviter les copies — jamais le même intérieur recoloré.
+- Intérieurs chargés seulement quand on entre (perfs iPhone).
