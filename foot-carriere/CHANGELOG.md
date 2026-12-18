@@ -1,4 +1,6 @@
 # Changelog
+## v14.7 — 18/12/2026
+- Menu : deux nouvelles tuiles « Lyon réel » (rue Juliette Récamier → Part-Dieu, vraies rues et bâtiments OpenStreetMap faits dans Blender) et « Groupama Stadium » (1er modèle Blender). Aperçus à pied (lyon.html), pas encore intégrés à « Ma ville » (prochaine tâche de l'agent).
 ## v14.6 — 18/12/2026 (Ma ville sur iPhone)
 - Correction de « La ville n'a pas pu s'ouvrir / La 3D (WebGL) ne se charge pas » sur iPhone : ce n'était pas WebGL mais le chargement de la librairie three.js. Le service worker servait les fichiers .js et .glb « cache d'abord » (y compris des réponses opaques) : ils passent maintenant « réseau d'abord » et le cache est vidé (alonek27-v14-6).
 - Si le chargement rate quand même : le jeu vide son cache et se recharge une fois tout seul ; sinon le message dit enfin la vraie cause (WebGL désactivé, ou quel module a raté et pourquoi).
