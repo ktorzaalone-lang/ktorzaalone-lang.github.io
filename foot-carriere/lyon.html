@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Alonek27 — Lyon, rue Juliette Récamier (aperçu)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#9cc4e8;font-family:-apple-system,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas{display:block}
+  #hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+  .pill{background:#0f1720cc;color:#fff;padding:8px 12px;border-radius:12px;font-size:14px;font-weight:600}
+  #back{pointer-events:auto;text-decoration:none}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0f1720;color:#fff;font-size:16px;flex-direction:column;gap:10px}
+  #bar{width:220px;height:6px;background:#ffffff22;border-radius:3px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:#ffd24d}
+  #joy{position:fixed;left:28px;bottom:max(28px,env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:2px solid #ffffff88;background:#ffffff18}
+  #knob{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:#ffffffcc}
+  #osm{position:fixed;right:8px;bottom:6px;color:#fff;font-size:10px;text-shadow:0 0 3px #000}
+</style>
+<script type="importmap">{"imports":{"three":"./3d/lib/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="load">Chargement de Lyon…<div id="bar"><i></i></div></div>
+<div id="hud"><a id="back" class="pill" href="./">← Jeu</a><span class="pill">📍 Lyon 6e · rue Juliette Récamier</span></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="osm">Rues et bâtiments © contributeurs OpenStreetMap (ODbL)</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './3d/lib/loaders/GLTFLoader.js';
+const R = new THREE.WebGLRenderer({ antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(innerWidth, innerHeight);
+R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.35;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(R.domElement);
+const S = new THREE.Scene();
+S.background = new THREE.Color(0x9cc4e8); S.fog = new THREE.Fog(0xb9d3ea, 120, 520);
+const cam = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 1200);
+S.add(new THREE.HemisphereLight(0xdfeeff, 0x6b5f50, 1.6));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.4); sun.position.set(-120, 160, 90);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 500 }); S.add(sun, sun.target);
+// sol (trottoirs) sous le modèle
+const g = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1200), new THREE.MeshStandardMaterial({ color: 0x8d8780, roughness: .95 }));
+g.rotation.x = -Math.PI / 2; g.position.y = -0.02; g.receiveShadow = true; S.add(g);
+const bar = document.querySelector('#bar i');
+new GLTFLoader().load('3d/lyon/lyon_recamier.glb', gl => {
+  gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = !/Routes/.test(o.name); o.receiveShadow = true; if (o.material.map) o.material.map.anisotropy = 8 } });
+  S.add(gl.scene); document.getElementById('load').remove();
+}, e => { if (e.total) bar.style.width = (100 * e.loaded / e.total) + '%' }, err => { document.getElementById('load').textContent = 'Erreur de chargement : ' + err.message });
+// départ : rue Juliette Récamier (coordonnées Blender x,y -> three x,-y)
+const A = [-31.7, 100.7], B = [22.8, 156.6], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);
+const pos = new THREE.Vector3(A[0] + dx / L * 5 - dy / L * 2.5, 1.7, -(A[1] + dy / L * 5 + dx / L * 2.5));
+let yaw = Math.atan2(-dx, dy), pitch = 0; // regarde le long de la rue
+const keys = {}; addEventListener('keydown', e => keys[e.key.toLowerCase()] = 1); addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0);
+let jx = 0, jy = 0, jid = null, lid = null, lx = 0, ly = 0;
+const joy = document.getElementById('joy'), knob = document.getElementById('knob');
+addEventListener('pointerdown', e => {
+  const r = joy.getBoundingClientRect();
+  if (jid === null && e.clientX < innerWidth / 2 && e.clientY > innerHeight / 2) jid = e.pointerId;
+  else if (lid === null) { lid = e.pointerId; lx = e.clientX; ly = e.clientY }
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId === jid) { const r = joy.getBoundingClientRect(); let x = (e.clientX - r.left - 60) / 50, y = (e.clientY - r.top - 60) / 50; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m } jx = x; jy = y; knob.style.transform = `translate(${x * 40}px,${y * 40}px)` }
+  if (e.pointerId === lid) { yaw -= (e.clientX - lx) * 0.005; pitch = Math.max(-1.2, Math.min(1.2, pitch - (e.clientY - ly) * 0.004)); lx = e.clientX; ly = e.clientY }
+});
+const up = e => { if (e.pointerId === jid) { jid = null; jx = jy = 0; knob.style.transform = '' } if (e.pointerId === lid) lid = null };
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.setSize(innerWidth, innerHeight) });
+let t0 = performance.now();
+R.setAnimationLoop(() => {
+  const t = performance.now(), dt = Math.min(.05, (t - t0) / 1000); t0 = t;
+  let f = -jy + (keys.z || keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0), s = jx + (keys.d || keys.arrowright ? 1 : 0) - (keys.q || keys.a || keys.arrowleft ? 1 : 0);
+  const sp = (keys.shift ? 9 : 4.5) * dt;
+  pos.x += (-Math.sin(yaw) * f + Math.cos(yaw) * s) * sp; pos.z += (-Math.cos(yaw) * f - Math.sin(yaw) * s) * sp;
+  cam.position.copy(pos); cam.rotation.set(pitch, yaw, 0, 'YXZ');
+  sun.position.set(pos.x - 120, 160, pos.z + 90); sun.target.position.copy(pos);
+  R.render(S, cam);
+});
+window.__lyon = { cam, pos };
+</script>
+</body>
+</html>
