@@ -50,3 +50,11 @@ Démarrage : quand Alone est sur son Mac (Blender + MCP for Blender).
 - Sponsoring (marque de chaussures, crampons perso en boutique), maillots floqués à son nom portés par des fans en ville, rivalités.
 ### Sensations
 - Sons (moteur, stade, écho du tunnel, pluie), vibrations du téléphone (but, tacle, démarrage), météo qui change le match (pelouse mouillée, ballon qui glisse).
+
+## Règle de liberté (décision d'Alone, 18/12)
+- Vie totalement libre : aucune mission imposée dans la vie perso.
+- SEULES obligations imposées : les MATCHS et les ENTRAÎNEMENTS du club (+ réunion d'avant-match qui fait partie du jour de match). Ils sont dans le calendrier, le coach/le téléphone préviennent ; si on les rate → conséquences (amende, banc, coach mécontent, presse).
+
+## Ordre global validé (18/12)
+1. Vélodrome + jour de match  2. Téléphone + contacts  3. Sorties entre amis  4. Villa
+5. Centre commercial  6. Voyages (gare, aéroport, bus/avion du club)  7. Reste des cahiers
