@@ -56,5 +56,5 @@ Démarrage : quand Alone est sur son Mac (Blender + MCP for Blender).
 - SEULES obligations imposées : les MATCHS et les ENTRAÎNEMENTS du club (+ réunion d'avant-match qui fait partie du jour de match). Ils sont dans le calendrier, le coach/le téléphone préviennent ; si on les rate → conséquences (amende, banc, coach mécontent, presse).
 
 ## Ordre global validé (18/12)
-1. Vélodrome + jour de match  2. Téléphone + contacts  3. Sorties entre amis  4. Villa
+1. Stades + jour de match pour TOUS les clubs (Alone ne jouera pas forcément à l'OM) : d'abord le « kit stade » (vestiaire, tunnel, gradins, banc, pelouse) qui donne un vrai stade à chaque club avec son nom/couleurs, + le Vélodrome comme premier stade sur mesure (référence de qualité), puis les autres grands stades  2. Téléphone + contacts  3. Sorties entre amis  4. Villa
 5. Centre commercial  6. Voyages (gare, aéroport, bus/avion du club)  7. Reste des cahiers
