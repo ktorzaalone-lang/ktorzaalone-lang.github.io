@@ -3,7 +3,8 @@
 ## Centre commercial (détail de la partie 23)
 - Grande entrée avec portes automatiques, plusieurs étages, escalators, ascenseurs, grandes allées, vitrines, espaces de repos, bancs, restaurants, cafés, toilettes, parkings. Déco moderne et luxueuse, beau dès qu'on arrive devant.
 - Boutiques : univers Nike, Jordan, Adidas, Dior, Louis Vuitton, Gucci, Prada, Balenciaga, New Balance, Puma + montres, bijouteries, vêtements, technologie, parfumeries.
-  Pas de licence → enseignes originales inspirées de ces univers (comme STRIDE LAB et MAISON VÉRANE), sans logos ni designs protégés.
+  Décision d'Alone (18/12) : utiliser les VRAIS NOMS des marques (Nike, Dior, Louis Vuitton…) comme noms de boutiques, mais JAMAIS leurs logos, monogrammes, motifs ou designs de produits (enseigne = nom écrit dans une police neutre, produits au design original).
+  Si le jeu devient un jour payant / publié sur l'App Store : repasser aux enseignes originales (STRIDE LAB, MAISON VÉRANE…) — prévoir les noms dans une seule table pour pouvoir basculer facilement.
 - Chaque boutique : son intérieur, ses produits, ses vendeurs, sa déco. Entrer, regarder, examiner, essayer, parler au vendeur, acheter → argent + inventaire + dressing.
 - Vivant : clients, familles, groupes d'amis, vendeurs, gens qui entrent/sortent, mangent ; animations et événements occasionnels. Pas tout le monde interactif.
 - Matériaux, éclairages, vitrines, enseignes, sols, plafonds, sons d'ambiance soignés. Chaque étage a une utilité et une identité. Facile à trouver sur la carte, horaires d'ouverture.
