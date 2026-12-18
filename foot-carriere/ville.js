@@ -1506,7 +1506,8 @@ export async function open(api) {
   V.S = new T.Scene(); V.S.background = new T.Color(0x9fd0f2); V.S.fog = new T.Fog(0x9fd0f2, 90, 320); V.cam = new T.PerspectiveCamera(55, innerWidth / innerHeight, .1, 900);
   V.hemi = new T.HemisphereLight(0xdff1ff, 0x4a4030, 1.1); V.S.add(V.hemi);
   V.sun = new T.DirectionalLight(0xfff2dd, 2.6); V.sun.castShadow = true; V.sun.shadow.mapSize.set(lo ? 1024 : 2048, lo ? 1024 : 2048); const sc = V.sun.shadow.camera; sc.left = sc.bottom = -40; sc.right = sc.top = 40; sc.far = 160; V.sun.shadow.bias = -.0008; V.S.add(V.sun); V.S.add(V.sun.target);
-  try { await loadModel(); await loadAssets() } catch (e) { V.root.querySelector('.vload .card').innerHTML = '<h2>Oups</h2><p>Le monde 3D n\'a pas pu se charger (active la HD dans les paramètres).</p>'; return }
+  try { await loadModel(); await loadAssets() } catch (e) { console.error(e); V.root.querySelector('.vload .card').innerHTML = '<h2>Oups</h2><p>Le monde 3D n\'a pas pu se charger.</p><pre style="white-space:pre-wrap;font-size:12px">' + String(e && e.message || e).replace(/[<>&]/g, '') + '</pre><button class="big" onclick="document.getElementById(\'ville\').remove()">Retour</button>'; return }
+  V.r.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toastV('⚠️ Le téléphone a manqué de mémoire graphique : relance « Ma ville »') });
   syncWeek(); V.world = buildCity(V.S); setDay();
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);
   spawnNPCs(); spawnGuests(); bindControls(); V.yaw = Math.PI;

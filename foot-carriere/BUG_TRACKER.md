@@ -8,6 +8,7 @@
 | 11 | Vue produit : carré noir sur certaines machines (calque défilant au-dessus du canvas) | corrigé v14.0 |
 | 12 | Les vêtements de luxe achetés ne se portent pas encore sur ton joueur | ouvert — nécessite le nouveau modèle du joueur (Blender) |
 | 13 | Façade de MAISON VÉRANE = même bâtiment que les autres boutiques | ouvert |
+| 14 | « Ma ville » ne marche pas sur le téléphone d'Alone (cause inconnue : non reproduit en simulation mobile) | en cours — v14.1 : 3D chargée automatiquement si la HD était coupée, message d'erreur affiché à l'écran, alerte si mémoire graphique perdue |
 | 7 | Nouveaux persos lourds (3–4 Mo chacun, ~20–37 k sommets) | ouvert — LOD et compression des textures à faire |
 | 2 | Chaussures du magasin trop simples (2 formes recolorées) | ouvert — nouvelle collection prévue |
 | 3 | Les clients de STRIDE LAB n'ont pas d'animation « prendre une chaussure » (seulement marcher/s'arrêter) | ouvert |
