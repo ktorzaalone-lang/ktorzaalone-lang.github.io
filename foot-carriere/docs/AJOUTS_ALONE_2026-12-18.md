@@ -35,3 +35,18 @@
 6. Le reste du cahier (centre commercial, restaurants, immobilier, équipe de France…)
 Règle : rien n'est « fini » sans test réel dans le jeu publié + captures.
 Démarrage : quand Alone est sur son Mac (Blender + MCP for Blender).
+
+## Niveau maximum — détails validés par Alone (18/12, « tout ça tu fais aussi »)
+### Technique visuelle
+- Éclairage précalculé (bake) dans Blender, textures PBR (béton, marbre, cuir, métal, pelouse), modèles CC0/libres d'artistes (Poly Haven, Sketchfab CC) + animations Mixamo variées, caméra cinéma (profondeur de champ menus, transitions, plans d'intro des stades).
+### Jour de match comme à la télé
+- Fans le long de la route au passage du bus, flashs, arrivée en survêtement du club + casque audio.
+- Vestiaire : maillot accroché au nom du joueur, discours du coach.
+- Tunnel : équipes alignées, enfants d'escorte, hymne LDC.
+- Tribunes : tifos, chants qui montent en attaque, sifflets contre l'adversaire.
+- Après-match : interview zone mixte, note, réactions presse le lendemain sur le téléphone.
+### Vie de star
+- Réseaux sociaux dans le téléphone (abonnés, commentaires de fans, mèmes si penalty raté).
+- Sponsoring (marque de chaussures, crampons perso en boutique), maillots floqués à son nom portés par des fans en ville, rivalités.
+### Sensations
+- Sons (moteur, stade, écho du tunnel, pluie), vibrations du téléphone (but, tacle, démarrage), météo qui change le match (pelouse mouillée, ballon qui glisse).
