@@ -1,4 +1,10 @@
 # Changelog
+## v15.4 — 19/12/2026 (agent de Chabbat : visite de villa avant achat)
+- **Agence immobilière** (nouveau module `immo.js`, aucune nouvelle 3D) : 4 biens avec surface, pièces, atouts et **prix selon la ville** (Lyon ×1, Marseille ×0,9, Madrid ×1,3, Barcelone ×1,4, Paris ×1,8, Londres ×1,9, Monaco ×2,4). Ouverte de 9h à 19h. « 🔑 Visiter » = GPS vers le bien ; « Acheter sans visiter » possible.
+- **Visite avec Julien, ton agent immobilier** (personnage existant) dans l'intérieur existant : salon, cuisine, chambre, dressing, chacun commenté selon le bien ; 30 min de jeu. À la porte : le prix, **négociation** une fois par jour (−4 à −9 % ou refus, selon ta popularité), acheter (devient ta maison principale) ou réfléchir.
+- **Revente** d'une maison qui n'est pas ta maison principale, à 90 % du prix payé.
+- Correction (ancienne) : après avoir quitté puis rouvert « Ma ville », ou après un match lancé depuis la ville, l'intérieur de la maison, les boutiques et le stade ne sont plus vides.
+- Limite : les maisons restent les mêmes dans toutes les villes (même plan), seul le prix change.
 ## v15.3 — 19/12/2026 (agent de Chabbat : étiquettes)
 - Les noms longs ne sont plus coupés dans les étiquettes au-dessus des personnages (« Nicolás Tagliafico », « Zachary Athekame »…) : la police se réduit pour que le nom tienne en entier. Les étiquettes courtes ne changent pas.
 - Stade : une étiquette (Sortie, ton siège, Loge VIP) qui passerait tout en haut de l'écran, sur la barre de boutons, est masquée ; dans le bon sens de caméra elle reste visible.

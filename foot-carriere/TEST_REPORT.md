@@ -1,5 +1,12 @@
 # Rapport de tests
 
+## v15.4 — visite de villa avant achat (vérificateur indépendant, Playwright + Chrome swiftshader, 430×932 et 932×430, UA iPhone)
+- Tour 1 : pas OK — intérieur vide après ✕ + réouverture de la ville (ancien, `V.inter` en cache, aussi après un match depuis la ville) ; toast d'accueil sur l'étiquette de l'agent ; agent « Claire » à silhouette masculine. Bug n°23 (minicarte) vérifié corrigé.
+- Tour 2 : réouverture OK (maison, visite, STRIDE LAB, Maison Vérane, stade reconstruits, aussi après un match), agent renommé Julien ; reste le toast d'accueil sur l'étiquette → toast supprimé, accueil dit à la 1re pièce.
+- Tour 3 : **OK**, aucune erreur JS. Étiquette de l'agent libre 5,5 s à l'entrée (portrait + paysage) ; agence (Lyon, Paris ×1,8, fermée à 20h, GPS) ; offre devant la maison ; 4 pièces commentées, jamais « ⚽ Jouer » ; négociation −9 % 1×/jour ; achat ; « réfléchir » ; revente 90 % ; ✕ pendant la visite puis réouverture ; sauvegardes fc_vie/footcarriere_v2 après rechargement ; match, téléphone, stade, voyage Paris.
+- Mineurs restants : 1er toast de visite long pour 2,2 s ; BUG n°25.
+- Limite : émulation, pas un vrai iPhone.
+
 ## v15.3 — étiquettes (vérificateur indépendant, Playwright + Chrome swiftshader, 430×932 et 932×430, UA iPhone)
 - Tour 1 : pas OK — noms longs OK, mais le masquage des étiquettes du stade était inversé (masquées dans le bon sens, visibles sur la barre dans l'autre). Refait par projection à l'écran.
 - Tour 2 : **OK**, aucune erreur JS. 7 cas du stade (sortie/siège/loge en yaw 0 et π, assis) en portrait et paysage : rien sur la barre du haut, étiquettes visibles dans le bon sens. 6 amis sur la pelouse : noms entiers. Non-régression (tour 1 et 2) : menu, match rapide, maison, STRIDE LAB, stade, jour de match simulé, téléphone, resto, Paris, sauvegardes après reload.

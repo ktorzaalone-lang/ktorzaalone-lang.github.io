@@ -10,7 +10,7 @@ export function makeImmo(X) {
     maison: { m2: 140, p: '4 pièces', plus: 'jardin de 300 m², garage', ch: 3 },
     villa: { m2: 380, p: '7 pièces', plus: 'piscine, salle de sport, jardin paysager, portail sécurisé', ch: 5 },
     penthouse: { m2: 260, p: '5 pièces', plus: 'terrasse panoramique de 120 m², conciergerie 24 h/24', ch: 3 } };
-  const AGENT = 'Claire';
+  const AGENT = 'Julien';   // un seul modèle de personnage (silhouette masculine) : agent masculin
   const st = () => { const s = V.save; if (!s.immo) s.immo = { paid: {}, nego: {} }; s.immo.paid = s.immo.paid || {}; s.immo.nego = s.immo.nego || {}; return s.immo };
   const base = H => parseInt(String(H.p).replace(/\D/g, ''), 10) || 0;
   const city = () => (X.cityOf() || {}).id || 'lyon';
@@ -72,14 +72,14 @@ export function makeImmo(X) {
     const out = spotOf(id); vis = { id, seen: new Set(), out: out ? { x: out.x, z: out.z + 2 } : null, t0: V.save.cal.t };
     V.inside = true; V.room = { id: 'visit', o: IN, b: [-9.5, 9.5, -6.5, 6.6], cam: [-9.6, 9.6, -6.6, 6.7], cy: 3.1, spots: SPOTS, solids: V.inSolids, name: '🔑 Visite · ' + H.n };
     V.me.g.position.set(IN.x - 2, 0, IN.z + 5); V.yaw = Math.PI; V.cam.position.set(IN.x - 2, 2, IN.z + 6.5);
-    const P = X.makePerson({ skin: 1, hair: 0, hairC: 2, col: '#2b2f3a', shoesCol: '#111' }); const tag = X.label('🧑‍💼 ' + AGENT + ' · agent', '#9cc3ff'); tag.scale.set(.95, .24, 1); tag.position.y = 1.95; P.g.add(tag);
-    P.g.position.set(IN.x - 3.6, 0, IN.z + 3.6); V.S.add(P.g); vis.agent = P; V.yaw = Math.atan2(-1.6, -1.4) - .45; V.me.g.rotation.y = V.yaw; V.cam.position.set(IN.x - 2 - Math.sin(V.yaw) * 3.4, 2.1, IN.z + 5 - Math.cos(V.yaw) * 3.4);   // la caméra montre d'abord Claire, un peu à côté de toi
-    X.toastV(`🔑 ${AGENT} : « Bienvenue ! Fais le tour, je t'explique chaque pièce. »`);
+    const P = X.makePerson({ skin: 1, hair: 0, hairC: 2, col: '#2b2f3a', shoesCol: '#111' }); const tag = X.label('🧑‍💼 ' + AGENT + ' · agent', '#9cc3ff'); tag.scale.set(.95, .24, 1); tag.position.y = 1.7; P.g.add(tag);
+    P.g.position.set(IN.x - 3.6, 0, IN.z + 3.6); V.S.add(P.g); vis.agent = P; V.yaw = Math.atan2(-1.6, -1.4) - .25; V.me.g.rotation.y = V.yaw; V.cam.position.set(IN.x - 2 - Math.sin(V.yaw) * 3.4, 2.1, IN.z + 5 - Math.cos(V.yaw) * 3.4);   // la caméra montre d'abord l'agent, un peu à côté de toi
+    // pas de toast d'accueil ici : il recouvrirait l'étiquette de l'agent (le toast est en haut de l'écran) ; l'accueil est dit à la 1re pièce
   }
   function act(a) {
     if (!vis) return; const H = H_(vis.id), i = INFO[vis.id] || {};
     if (a === 'fin') return endVisit();
-    vis.seen.add(a); X.toastV(`🧑‍💼 ${TALK[a] ? TALK[a](i) : ''}`);
+    const first = !vis.seen.size; vis.seen.add(a); X.toastV(`🧑‍💼 ${first ? '« Bienvenue ! Je t\'explique chaque pièce. » ' : ''}${TALK[a] ? TALK[a](i) : ''}`);
     if (vis.seen.size === 4) setTimeout(() => { if (vis) X.toastV(`🧑‍💼 « Tu as tout vu. Quand tu veux, on parle du prix à la porte. »`) }, 3200);
   }
   function endVisit() {

@@ -22,7 +22,7 @@ Légende : ✅ fait et testé · 🟡 partiel · ❌ pas fait. « Testé » = Ch
 | 16 | Diversité des commerces | 🟡 | les 2 intérieurs sont totalement différents ; les autres commerces sont encore des menus |
 | 17–18 | Centre commercial | ❌ | pas commencé |
 | 19–21 | Concession, supercars, conduite | 🟡 | 5 voitures simples, conduite + GPS ; pas de showroom visitable, pas de portes ouvrantes |
-| 22–24 | Maisons, intérieurs, immobilier | 🟡 | 1 intérieur visitable (maison), achat par menu ; meubles simples |
+| 22–24 | Maisons, intérieurs, immobilier | 🟡 | 1 intérieur visitable (maison) ; v15.4 : agence immobilière, visite avec un agent avant achat, prix selon la ville, négociation, revente ; meubles simples ; même maisons dans toutes les villes |
 | 25 | Restaurants | ❌ | menus seulement |
 | 26 | Célébrité | 🟡 | fans selon popularité, photo ; pas d'autographe ni de sécurité |
 | 27 | Relations | 🟡 | rencontres, potes, famille par menus ; v15.1 : sorties entre amis (les invités viennent vraiment au lieu/heure, activités, amitié, lapins) |
