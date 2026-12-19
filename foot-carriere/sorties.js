@@ -24,11 +24,13 @@ export function makeOutings(X) {
   const kindOf = inv => inv.place === 'home' ? 'home' : inv.place.split(':')[0];
   const room = () => V.inside && V.room ? V.room.id : null;
   const here_city = inv => !inv.city || inv.city === V.save.city;   // une sortie à Lyon ne se passe pas à Paris
-  const where = inv => inv.place === 'home' ? 'chez toi' : inv.place === 'train' ? 'au centre d\'entraînement' : 'à <b>' + esc(inv.pn) + '</b>';
+  const where = inv => inv.place === 'home' ? 'chez toi' : inv.place.startsWith('stade:') && room() !== 'stade' ? 'devant l\'entrée du <b>stade</b>' : inv.place === 'stade:loge' ? 'en <b>loge VIP</b> au stade' : inv.place === 'stade:pelouse' ? 'sur la <b>pelouse du stade</b>' : inv.place === 'train' ? 'au centre d\'entraînement' : 'à <b>' + esc(inv.pn) + '</b>';
 
   // où se tiennent les invités
   function anchor(inv) {
     if (!here_city(inv)) return null;
+    if (inv.place.startsWith('stade:') && room() === 'stade' && X.stade) { const L = inv.place === 'stade:loge' ? { x: X.stade.loge.x + 4.2, z: X.stade.loge.z + .4 } : { x: 0, z: 4 }; return { x: X.stade.o.x + L.x, z: X.stade.o.z + L.z, inside: true, tags: true } }
+    if (inv.place.startsWith('stade:')) { const sp = T().placeSpot(inv.place); return sp ? { x: sp.x + 4, z: sp.z + 7 } : null }
     if (inv.place === 'home') {
       if (room() === 'home') return { x: X.IN.x - 4.5, z: X.IN.z + 1.6, inside: true };
       const h = V.homes && V.homes[V.save.home]; return h ? { x: h[0] + 2.6, z: h[1] + 3.6 } : null;
@@ -39,6 +41,7 @@ export function makeOutings(X) {
   function present(inv) {
     if (V.fly || !V.me || !here_city(inv)) return false; const p = V.me.g.position;
     if (inv.place === 'home') { if (room() === 'home') return true; const h = V.homes && V.homes[V.save.home]; return !V.inside && !!h && Math.hypot(p.x - h[0], p.z - h[1]) < 14 }
+    if (inv.place.startsWith('stade:') && room() === 'stade') return true;
     if (inv.place === 'shop:chaussures' && room() === 'shoes') return true;
     if (inv.place === 'shop:luxe' && room() === 'lux') return true;
     if (V.inside) return false;
@@ -59,7 +62,7 @@ export function makeOutings(X) {
     for (const g of V.outG) {
       const inv = s.inv.find(x => x.id === g.inv), a = inv && anchor(inv), vis = !!a && (!V.inside || !!a.inside);
       if (g.P.g.visible !== vis) g.P.g.visible = vis; if (!vis) continue;
-      g.tag.visible = !a.inside; const ox = (g.i - (g.n - 1) / 2) * (a.inside ? 1.25 : 1.9); g.P.g.position.set(a.x + ox, 0, a.z + (a.inside ? 0 : Math.abs(ox) * .25));
+      g.tag.visible = !a.inside || !!a.tags; const ox = (g.i - (g.n - 1) / 2) * (a.inside ? (a.tags ? 1.35 : 1.25) : 1.9); g.P.g.position.set(a.x + ox, 0, a.z + (a.inside ? 0 : Math.abs(ox) * .25));
       if (me) g.P.g.rotation.y = Math.atan2(me.x - g.P.g.position.x, me.z - g.P.g.position.z);
       X.animate(g.P, 0, dt);
     }
@@ -101,8 +104,17 @@ export function makeOutings(X) {
     }
     if (!auto && V.outG.length) frame(0);
   }
+  // centre du groupe calculé depuis l'ancre (pas depuis les personnages visibles : à leur arrivée ils sont encore masqués)
+  function lookAt(inv) {
+    if (!V.me) return; frame(0); const p = V.me.g.position;   // frame(0) place et affiche d'abord les amis arrivés
+    let G = V.outG.filter(g => g.inv === inv.id && g.P.g.visible).map(g => g.P.g.position), c;
+    if (G.length) c = { x: G.reduce((s, q) => s + q.x, 0) / G.length, z: G.reduce((s, q) => s + q.z, 0) / G.length };
+    else { const a = anchor(inv); if (!a || (V.inside && !a.inside)) return; c = a }
+    if (Math.hypot(c.x - p.x, c.z - p.z) < .3) return; V.yaw = Math.atan2(c.x - p.x, c.z - p.z); return c;
+  }
   function meet(inv, lateBy) {
     const tel = T(), yes = yesOf(inv), here = yes.filter(w => V.outG.some(g => g.inv === inv.id && g.w === w)), coming = yes.filter(w => !here.includes(w));
+    lookAt(inv);   // la caméra se tourne vers tes amis (même s'ils viennent d'être créés et ne sont pas encore affichés)
     if (inv.so !== 'met') {
       inv.so = 'met'; inv.metAt = abs(V.save.cal.d, V.save.cal.t); inv.lateBy = lateBy; inv.away = null;
       for (const w of yes) { tel.amiAdd(w, lateBy > 25 ? 2 : 5); setMem(inv, w, m => { m.ok = true; m.lapin = false }) }
@@ -114,6 +126,8 @@ export function makeOutings(X) {
     if (k === 'match') A.push(['play', '⚽ Jouer un match avec eux']);
     if (k === 'shop') A.push(['shop', '🛍️ Faire les boutiques ensemble']);
     if (k === 'train') A.push(['train', '🏃 Séance en plus ensemble']);
+    if (k === 'stade' && room() !== 'stade') A.push(['entrer', '🏟️ Entrer ensemble dans le stade']);
+    else if (k === 'stade') { const dr = ['verre', `🥂 Boire un verre en loge · je régale (${eur(15 * (n + 1))})`], tr = ['entr', '⚽ Entraînement libre ensemble sur la pelouse']; A.push(...(inv.place === 'stade:loge' ? [dr, tr] : [tr, dr])) }
     if (k === 'home') A.push(['soiree', `🍕 Soirée pizza-console · je régale (${eur(20 * (n + 1))})`], ['tv', '📺 Regarder le foot ensemble']);
     A.push(['chat', '💬 Juste discuter un moment'], ['bye', '👋 À plus tard']);
     X.panel(`<h2>🎉 ${late ? 'Enfin te voilà !' : 'Tes amis sont là'}</h2><p>${list(here)} ${here.length > 1 ? 't\'attendaient' : 't\'attendait'} ${where(inv)}${late ? ` depuis ${Math.round(lateBy)} min… « T'étais où ? 😅 »` : ' 😄'}${coming.length ? `<br><small>${list(coming)} arrive${coming.length > 1 ? 'nt' : ''} bientôt.</small>` : ''}</p>
@@ -135,6 +149,20 @@ export function makeOutings(X) {
     if (v === 'train') {
       yes.forEach(w => tel.amiAdd(w, 2 + Math.round(tel.perso(w).serieux * 3))); V.save.forme = Math.max(20, V.save.forme - 5);
       if (V.api.trainSim) V.api.trainSim(1); finish(inv, 'ok'); X.advance(60, true); return X.toastV('💪 Séance en plus avec tes coéquipiers · bonus match +2 % · forme −5 %');
+    }
+    if (v === 'entrer') {
+      if (X.enterStade) X.enterStade();
+      if (room() === 'stade' && V.me) {   // on entre ensemble : le joueur arrive directement là où sont ses amis (loge ou pelouse), pas à la sortie
+        const a = anchor(inv); if (a) { frame(0); const G = V.outG.filter(g => g.inv === inv.id && g.P.g.visible).map(g => g.P.g.position), c = G.length ? { x: G.reduce((s, q) => s + q.x, 0) / G.length, z: G.reduce((s, q) => s + q.z, 0) / G.length } : a, spread = G.length ? Math.max(...G.map(q => Math.abs(q.x - c.x))) : 0;
+          const d = Math.min(11, 5.5 + spread * 1.6), off = inv.place === 'stade:loge' ? { x: -d * .45, z: d * .89 } : { x: 0, z: d }; V.me.g.position.set(c.x + off.x, 0, c.z + off.z); lookAt(inv); V.me.g.rotation.y = V.yaw; if (V.cam) V.cam.position.set(V.me.g.position.x - Math.sin(V.yaw) * 8, 4, V.me.g.position.z - Math.cos(V.yaw) * 8); frame(0) }
+      }
+      setTimeout(() => { if (inv.so === 'met' && !V.panelEl && room() === 'stade') meet(inv) }, 400); return }
+    if (v === 'verre') { if (!X.pay(15 * (n + 1), 'loge')) return meet(inv); add(4); finish(inv, 'ok'); X.advance(60, true); return X.toastV('🥂 Un verre en loge VIP avec tes coéquipiers · amitié +4') }
+    if (v === 'entr') {
+      if (V.save.forme < 25) { X.toastV('😮‍💨 Trop fatigué pour s\'entraîner : bois plutôt un verre'); return meet(inv) }
+      const bonus = V.save.freeTr !== V.save.cal.d && ((V.api.career && V.api.career() || {}).boost || 0) < 1; V.save.freeTr = V.save.cal.d;
+      yes.forEach(w => tel.amiAdd(w, 2 + Math.round(tel.perso(w).serieux * 3))); V.save.forme = Math.max(20, V.save.forme - 4);
+      if (bonus && V.api.trainSim) V.api.trainSim(1); finish(inv, 'ok'); X.advance(45, true); return X.toastV(`⚽ Tirs, coups francs et jongles avec tes coéquipiers${bonus ? ' · bonus match +2 %' : ''} · forme −4 %`);
     }
     if (v === 'soiree') { if (!X.pay(20 * (n + 1), 'soirée')) return meet(inv); add(5); finish(inv, 'ok'); X.advance(150, true); return X.toastV('🍕🎮 Grosse soirée à la maison · amitié +5') }
     if (v === 'tv') { add(3); finish(inv, 'ok'); X.advance(110, true); return X.toastV('📺 Match regardé ensemble · amitié +3') }

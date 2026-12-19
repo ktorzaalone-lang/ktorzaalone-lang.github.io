@@ -302,7 +302,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='15.1';
+const APP_VER='15.2';
 
 // =====================================================================  données
 function parse(src){
@@ -2395,7 +2395,7 @@ function trainHit(){if(!TR||TR.n>=5)return;const ok=Math.abs(TR.x-(TR.zone+TR.w/
   const f=document.getElementById('tfb');if(f){f.textContent=ok?'✅ Parfait !':'❌ Raté';f.style.color=ok?'var(--good)':'var(--bad)'}
   TR.zone=.1+R.f()*.7;TR.w=Math.max(.07,TR.w-.015);const z=document.getElementById('tzone');if(z){z.style.left=(TR.zone*100)+'%';z.style.width=(TR.w*100)+'%'}
   const sc=document.getElementById('tsc');if(sc)sc.textContent=`${TR.hits} / ${TR.n}`;
-  if(TR.n>=5){K.boost=TR.hits;K.trainDay=K.day;save();setTimeout(()=>{toast(TR.hits>=4?'Séance au top : +'+TR.hits*2+' % pour le match !':TR.hits?'Bonus d\'entraînement : +'+TR.hits*2+' %':'Séance ratée… pas de bonus');TR=null;go('hub')},700)}}
+  if(TR.n>=5){const nb=window.__trNoBonus;window.__trNoBonus=0;if(!nb){K.boost=K.trainDay===K.day?Math.max(K.boost||0,TR.hits):TR.hits;K.trainDay=K.day}save();setTimeout(()=>{toast(nb?'Séance terminée · bonus déjà pris aujourd\'hui':TR.hits>=4?'Séance au top : +'+TR.hits*2+' % pour le match !':TR.hits?'Bonus d\'entraînement : +'+TR.hits*2+' %':'Séance ratée… pas de bonus');TR=null;go('hub')},700)}}
 // conférence de presse
 function pressQs(P){const w=P.mg>P.og,d=P.mg===P.og,op=P.plan.oppClub.name,big=Math.abs(P.mg-P.og)>=3,J=K.mode==='J';const me=J?K.me:null;const qs=[];
   qs.push(w?(big?`Large victoire ${P.mg}-${P.og} contre ${op}. Votre équipe a-t-elle été parfaite ?`:`Victoire ${P.mg}-${P.og} face à ${op}. Que retenez-vous de ce match ?`):d?`Match nul ${P.mg}-${P.og} contre ${op}. Frustré ou satisfait ?`:(big?`Lourde défaite ${P.mg}-${P.og}. Que s'est-il passé ?`:`Défaite ${P.mg}-${P.og} contre ${op}. Qu'est-ce qui a manqué ?`));
@@ -4400,8 +4400,8 @@ function villeErr(e){const m=(e&&(e.message||e))||'erreur inconnue';console.erro
 async function villeOpen(result,opt){if(!window.__HD3){toast('Chargement de la 3D…');if(!(await hdLoad())){if(!hdGLok()){villeErr('WebGL est désactivé ou indisponible sur cet appareil (Réglages > Safari > Avancé > Fonctionnalités)');return}if(await hdRepair())return;villeErr('La librairie 3D ne se charge pas · '+(hdLoad.err||'?')+' · v'+APP_VER);return}}
   import('./ville.js?v='+APP_VER).then(m=>m.open({KIT_IMG,pseudo,sb,result,create:!!(opt&&opt.create),netRoom:(code,host)=>netRoom(code,host,'match'),match:villeMatch,back:()=>go('menu'),career:villeCareer,
     playCareer:()=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');go('hub');window.__villeAfter=1;setTimeout(()=>act('play'),30)},careerNow,simCareer:careerSimInstant,
-    train:()=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');window.__villeAfter=1;act('trainGo')},trainSim:h=>{if(K&&!K.temp){K.boost=h;K.trainDay=K.day;save()}},setBench:v=>{if(K&&!K.temp&&K.mode==='J'){const p=!!K.bench;K.bench=v?1:0;save();return p}return null},goEnd:()=>{if(!K)return go('menu');go(K.fired?'fired':'end',{offers:offers(K)})},goCareer:sc=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');go(sc||'hub')}})).catch(villeErr)}
-function villeCareer(){const k=K&&!K.temp?K:KC;if(!k)return null;try{const c=clubOf(k),f=myFixture(k),lg=LEAGUES[k.L];return{club:c.name,short:c.short,mates:(c.players||[]).filter(p=>!k.me||p.n!==k.me.name).slice(0,26).map(p=>({n:p.n,p:p.p,num:p.num||0})),str:c.str,me:k.me&&k.me.name,kit:KIT_IMG[c.name]||null,col:c.c1,next:f?lg.clubs[f[0]].short+' - '+lg.clubs[f[1]].short:null,mode:k.mode,bench:!!k.bench,meNum:k.me?(k.me.num||10):null,pos:position(k),
+    train:o=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');window.__villeAfter=1;window.__trNoBonus=o&&o.noBonus?1:0;act('trainGo')},trainSim:h=>{if(K&&!K.temp){K.boost=K.trainDay===K.day?Math.max(K.boost||0,h):h;K.trainDay=K.day;save()}},setBench:v=>{if(K&&!K.temp&&K.mode==='J'){const p=!!K.bench;K.bench=v?1:0;save();return p}return null},goEnd:()=>{if(!K)return go('menu');go(K.fired?'fired':'end',{offers:offers(K)})},goCareer:sc=>{if(K&&K.temp)leaveTemp();if(!K)return go('menu');go(sc||'hub')}})).catch(villeErr)}
+function villeCareer(){const k=K&&!K.temp?K:KC;if(!k)return null;try{const c=clubOf(k),f=myFixture(k),lg=LEAGUES[k.L];return{club:c.name,short:c.short,mates:(c.players||[]).filter(p=>!k.me||p.n!==k.me.name).slice(0,26).map(p=>({n:p.n,p:p.p,num:p.num||0})),str:c.str,me:k.me&&k.me.name,kit:KIT_IMG[c.name]||null,col:c.c1,col2:c.c2,boost:k.trainDay===k.day?(k.boost||0):0,next:f?lg.clubs[f[0]].short+' - '+lg.clubs[f[1]].short:null,mode:k.mode,bench:!!k.bench,meNum:k.me?(k.me.num||10):null,pos:position(k),
   city:{OL:'lyon',OM:'marseille',PSG:'paris',PFC:'paris',ASM:'monaco',RMA:'madrid',ATM:'madrid',BAR:'barcelone',ARS:'londres',CHE:'londres',TOT:'londres'}[c.short]||null}}catch(e){return null}}
 function villeMatch(fmt,o){const me=clubByShort(S.qme||'OM'),op=clubByShort(S.qop||'PSG'),lv=lvlPref();o=o||{};
   leaveTemp();enterTemp(tempCareer('quick',me,{lvl:lv}));const fA=FORMS[qForm(me)][1],fB=FORMS[oppForm(op)][1];

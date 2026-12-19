@@ -111,9 +111,11 @@ export function makePhone(X) {
       if (s.kind === 'shop') L.push({ id: 'shop:' + s.shop, n: s.name, ic: '🛍️' });
       if (s.kind === 'train') L.push({ id: 'train', n: 'Centre d\'entraînement (séance en plus)', ic: '🏃' });
     }
+    const c = career(), cs = (V.spots || []).find(s => s.kind === 'club');
+    if (c && c.mode === 'J' && cs && (!c.city || c.city === V.save.city)) { L.splice(1, 0, { id: 'stade:loge', n: 'Loge VIP du stade', ic: '🥂' }, { id: 'stade:pelouse', n: 'Pelouse du stade', ic: '🏟️' }) }
     return L.filter((p, i) => L.findIndex(q => q.id === p.id) === i && !/IMMO|SUPERMARCH|PHONE STORE|PHARMA/i.test(p.n));
   }
-  const placeSpot = id => id === 'home' ? null : (V.spots || []).find(s => (id === 'train' && s.kind === 'train') || ('food:' + s.food === id) || ('match:' + s.fmt === id && s.kind === 'match') || ('shop:' + s.shop === id && s.kind === 'shop'));
+  const placeSpot = id => id === 'home' ? null : (V.spots || []).find(s => (id.startsWith('stade:') && s.kind === 'club') || (id === 'train' && s.kind === 'train') || ('food:' + s.food === id) || ('match:' + s.fmt === id && s.kind === 'match') || ('shop:' + s.shop === id && s.kind === 'shop'));
   function slots() {
     const k = V.save.cal, d = k.d, t = k.t, L = [];
     const add = (dd, tt, n) => { if (abs(dd, tt) > abs(d, t) + 20) L.push({ d: dd, t: tt, n }) };
@@ -122,8 +124,8 @@ export function makePhone(X) {
     add(d + 1, 780, 'Demain 13h00'); add(d + 1, 1230, 'Demain 20h30'); add(d + 2, 780, X.DOW[(d + 2) % 7] + ' 13h00');
     return L.filter(x => x.t < 1440);
   }
-  function invite(pre) {
-    const D = V.tel.draft = { who: pre ? pre.slice() : [], place: null, slot: null }; invStep(D);
+  function invite(pre, placeId) {
+    const D = V.tel.draft = { who: pre ? pre.slice() : [], place: placeId ? places().find(p => p.id === placeId) || null : null, slot: null }; invStep(D);
   }
   function invStep(D) {
     if (!D.place) {

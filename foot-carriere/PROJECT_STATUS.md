@@ -26,7 +26,7 @@ Légende : ✅ fait et testé · 🟡 partiel · ❌ pas fait. « Testé » = Ch
 | 25 | Restaurants | ❌ | menus seulement |
 | 26 | Célébrité | 🟡 | fans selon popularité, photo ; pas d'autographe ni de sécurité |
 | 27 | Relations | 🟡 | rencontres, potes, famille par menus ; v15.1 : sorties entre amis (les invités viennent vraiment au lieu/heure, activités, amitié, lapins) |
-| 28 | Vie au club | 🟡 | v14.9 : jour de match complet (appel du coach, réunion obligatoire, bus/avion du club, vestiaire, discours, tunnel, banc) + amendes/humeur du coach/presse — en panneaux, sans 3D de vestiaire/tunnel (à faire dans Blender) |
+| 28 | Vie au club | 🟡 | v15.2 : stade du club ouvert à tout moment (siège à ton nom, loge VIP avec coéquipiers invités, entraînement libre sur la pelouse, modèle existant) · v14.9 : jour de match complet (appel du coach, réunion obligatoire, bus/avion du club, vestiaire, discours, tunnel, banc) + amendes/humeur du coach/presse — en panneaux, sans 3D de vestiaire/tunnel (à faire dans Blender) |
 | 29–30 | Carrière & entraînements | 🟡 | carrière existante + entraînement mini-jeu ; exercices variés à faire |
 | 31 | Matchs 11v11 / 5v5 | ✅ | jouables, contrôle de toute l'équipe (v13.9) |
 | 32 | Agent & transferts | 🟡 | mercato, offres, presse existants |
