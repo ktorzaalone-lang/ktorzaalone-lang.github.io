@@ -1,4 +1,7 @@
 # Changelog
+## v15.3 — 19/12/2026 (agent de Chabbat : étiquettes)
+- Les noms longs ne sont plus coupés dans les étiquettes au-dessus des personnages (« Nicolás Tagliafico », « Zachary Athekame »…) : la police se réduit pour que le nom tienne en entier. Les étiquettes courtes ne changent pas.
+- Stade : une étiquette (Sortie, ton siège, Loge VIP) qui passerait tout en haut de l'écran, sur la barre de boutons, est masquée ; dans le bon sens de caméra elle reste visible.
 ## v15.2 — 19/12/2026 (agent de Chabbat : stade du club ouvert à tout moment)
 - **Le stade de ton club est ouvert pour toi** (carrière joueur, ville de ton club) : fenêtre du stade → « 🚪 Entrer dans le stade ». Intérieur = modèle existant `stade_grand` (aucune nouvelle 3D), vide, sièges aux couleurs du club (couleur 2 si la 1re est trop claire, ex. bleu pour l'OL). Refusé le jour de match de −4 h à +3 h (suivre le programme du jour de match) et aux non-joueurs du club ; la nuit : « entrée du personnel ».
 - **Ton siège** avec ton nom : s'asseoir 20 min face à la pelouse (forme +3). **Loge VIP** : un verre seul (8 €) ou inviter des coéquipiers. **Pelouse** : entraînement libre — tirs au but (mini-jeu), coups francs, jongles ; bonus de match une seule fois par jour (et jamais à la baisse : un meilleur bonus déjà acquis est gardé). Sortie → devant le stade.

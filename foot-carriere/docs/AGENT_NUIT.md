@@ -1,5 +1,10 @@
 # Journal des agents — où on en est
 
+## 19/12/2026 ~03h–04h (agent de Chabbat, passage 3, suite) — v15.3
+FAIT : BUG n°21 (`label()` de ville.js : police réduite, min 16 px, quand le texte dépasse) et n°22 (étiquettes du stade `V.stLabels` masquées quand leur centre projeté est en haut de l'écran, NDC y ≥ 0,62, ou derrière la caméra).
+VÉRIFICATEUR : tour 1 pas OK (masquage inversé) → refait → tour 2 OK (portrait + paysage), aucune erreur JS.
+PROCHAINE TÂCHE EXACTE (agent) : tâche 5 « Villa, magasins, voyages — logique seulement » telle que décrite dans l'entrée v15.2 ci-dessous (a villa : visite avec agent immobilier puis achat/déménagement/revente ; b magasins : chaque spot 'shop' utilisable, horaires, table unique des noms de marques ; c voyages : billets, horaires, durée, coût, cohérence agenda, coéquipiers invités). Commencer par (a) villa et la livrer seule.
+
 ## 19/12/2026 ~00h25–03h (agent de Chabbat, passage 3) — v15.2
 FAIT : tâche 4 « Stade du club accessible à tout moment » publiée en v15.2. Patch `docs/wip/stade_tache4.patch` appliqué (puis supprimé du dépôt) + corrections :
 - sorties.js : `lookAt(inv)` (frame(0) puis centre des amis présents, sinon l'ancre) → la caméra se tourne vers les amis même quand ils viennent d'être créés ; « Entrer ensemble » place le joueur face aux amis présents (recul 5,5 à 11 m selon l'étalement), amis serrés à 1,35 m dans le stade ; « Entraînement ensemble » sans « +2 % » si meilleur bonus déjà acquis.

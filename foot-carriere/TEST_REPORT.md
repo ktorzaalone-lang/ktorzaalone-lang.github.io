@@ -1,5 +1,10 @@
 # Rapport de tests
 
+## v15.3 — étiquettes (vérificateur indépendant, Playwright + Chrome swiftshader, 430×932 et 932×430, UA iPhone)
+- Tour 1 : pas OK — noms longs OK, mais le masquage des étiquettes du stade était inversé (masquées dans le bon sens, visibles sur la barre dans l'autre). Refait par projection à l'écran.
+- Tour 2 : **OK**, aucune erreur JS. 7 cas du stade (sortie/siège/loge en yaw 0 et π, assis) en portrait et paysage : rien sur la barre du haut, étiquettes visibles dans le bon sens. 6 amis sur la pelouse : noms entiers. Non-régression (tour 1 et 2) : menu, match rapide, maison, STRIDE LAB, stade, jour de match simulé, téléphone, resto, Paris, sauvegardes après reload.
+- Limite : émulation, pas un vrai iPhone.
+
 ## v15.2 — stade du club accessible (vérificateur indépendant, Playwright + Chrome swiftshader, 430×932, UA iPhone)
 - Tour 1 : pas OK — écran noir au retour du mini-jeu « Tirs au but » (pièce stade restée active), ami en partie hors champ après « Entrer ensemble » (pelouse), + mineurs (bonus rejouable/écrasé, gradins OL gris, siège tourné vers la tribune, étiquettes collées à la caméra, travelling à la sortie). Tout corrigé.
 - Tour 2 : **OK sur le fond** (tirs + retour devant le stade à +30 min, bonus 1×/jour, entraînement officiel sans saut à 22h30, ✕ dans le stade/la maison puis réouverture, entrer ensemble 1/4 et 4/4, gradins bleus, siège, sortie, non-régression) ; 4 défauts visuels mineurs → corrigés.

@@ -199,7 +199,7 @@ function facadeTex(wall, seed, night) {
   });
 }
 function label(text, col) {
-  const t = canvasTex(256, 64, (g, w, h) => { g.fillStyle = 'rgba(8,12,24,.75)'; g.beginPath(); g.roundRect(4, 8, w - 8, h - 16, 18); g.fill(); g.fillStyle = col || '#fff'; g.font = '700 30px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 1) });
+  const t = canvasTex(256, 64, (g, w, h) => { g.fillStyle = 'rgba(8,12,24,.75)'; g.beginPath(); g.roundRect(4, 8, w - 8, h - 16, 18); g.fill(); g.fillStyle = col || '#fff'; let fs = 30; g.font = '700 30px Arial'; const tw = g.measureText(text).width; if (tw > w - 28) { fs = Math.max(16, Math.floor(30 * (w - 28) / tw)); g.font = `700 ${fs}px Arial` } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 1, w - 20) });   // noms longs : police réduite (et largeur max) au lieu d'être coupés
   const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(2.4, .6, 1); s.renderOrder = 10; return s;
 }
 function sign(text, bg, fg, w = 8) {
@@ -922,7 +922,7 @@ function buildStade() {
   const nm = V.save.name || (V.api.career && V.api.career() && V.api.career().me) || 'Moi';
   const seat = label('💺 ' + nm, '#ffd34d'); seat.scale.set(1.1, .28, 1); seat.position.set(ST.x + ST_SEAT.x, 3.4, ST.z + ST_SEAT.z - .6); g.add(seat);
   const loge = label('🥂 Loge VIP', '#9cc3ff'); loge.scale.set(1.1, .28, 1); loge.position.set(ST.x + ST_LOGE.x, 3.4, ST.z + ST_LOGE.z + .6); g.add(loge);
-  const out = label('🚪 Sortie', '#ffffff'); out.scale.set(1, .25, 1); out.position.set(ST.x + ST_EXIT.x, 3.4, ST.z + ST_EXIT.z - .6); g.add(out);
+  const out = label('🚪 Sortie', '#ffffff'); out.scale.set(1, .25, 1); out.position.set(ST.x + ST_EXIT.x, 3.4, ST.z + ST_EXIT.z - .6); g.add(out); V.stLabels = [seat, loge, out];
   V.stSpots = [
     { x: ST_EXIT.x, z: ST_EXIT.z, r: 2.4, kind: 'st', a: 'sortir', name: 'Sortie du stade', ic: '🚪 Sortir' },
     { x: ST_SEAT.x, z: ST_SEAT.z, r: 2.4, kind: 'st', a: 'siege', name: 'Ton siège (à ton nom)', ic: '💺 M\'asseoir' },
@@ -1586,6 +1586,7 @@ function frame(now) {
   if (V.driving) { const c = V.car; const ty = c.yaw + Math.PI / 2; let d = ty - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 3) }
   if (V.fly) { const F = V.fly; let d = (F.yaw + Math.PI / 2) - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 2.5) }
   const p = V.me.g.position, dist = V.creating && V.panelEl ? 3.6 : V.fly ? 24 : V.driving ? 10 : V.inside && !V.room.far ? 3.4 : 7.5, h = V.creating && V.panelEl ? 1.7 : V.fly ? 7 : V.driving ? 4.2 : V.inside && !V.room.far ? 2.1 : 3.6; V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dist, p.y + h, p.z - Math.cos(V.yaw) * dist), .15); if (V.creating && V.panelEl) { const rx = Math.cos(V.yaw) * 1.1, rz = -Math.sin(V.yaw) * 1.1; V.cam.lookAt(p.x + rx, p.y + 1.25, p.z + rz) } else V.cam.lookAt(p.x, p.y + 1.4, p.z);
+  if (V.stLabels && V.inside && V.room && V.room.id === 'stade') { V.cam.updateMatrixWorld(); const q = V.stQ || (V.stQ = new T.Vector3()); for (const l of V.stLabels) { q.copy(l.position).project(V.cam); l.visible = q.z < 1 && q.y < .62 } }   // étiquette du stade projetée tout en haut de l'écran (sur la barre de boutons) → masquée
   if (V.inside && V.room.ell) ellClamp(V.cam.position, V.room.o, V.room.ell[2], V.room.ell[3]);
   if (V.inside) { const R = V.room, O = R.o; V.cam.position.x = Math.max(O.x + R.cam[0], Math.min(O.x + R.cam[1], V.cam.position.x)); V.cam.position.z = Math.max(O.z + R.cam[2], Math.min(O.z + R.cam[3], V.cam.position.z)); V.cam.position.y = Math.min(R.cy, V.cam.position.y); V.cam.lookAt(p.x, 1.3, p.z) }
   if (V.look) V.look.o.rotation.y += dt * .6;
