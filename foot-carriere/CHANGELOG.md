@@ -1,4 +1,9 @@
 # Changelog
+## v17.3 — 22/12/2026 — Caméra, lampadaires, passants
+- La caméra ne traverse plus les murs des vrais bâtiments (elle se rapproche et monte un peu).
+- Lampadaires le long des vraies rues dans les 3 villes (allumés la nuit).
+- Correctif : les passants entre 55 et 70 m n'étaient plus animés (bras en croix) — ils marchent maintenant à toute distance visible.
+
 ## v17.1 — 22/12/2026 — Vieux-Port vivant
 - Bateaux amarrés tout autour du Vieux-Port (voiliers avec mât, bateaux à moteur, pointus), faits dans Blender.
 - Marseille agrandie : le Panier et le nord du port (2 668 bâtiments au lieu de 1 713), toujours compressée (3,6 Mo).

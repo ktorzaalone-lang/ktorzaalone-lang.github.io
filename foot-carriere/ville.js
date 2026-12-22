@@ -5,7 +5,7 @@
 import { makeRetargeter } from './3d/retarget.js';
 import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
-import { makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
+import { inBuilding, makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
 const NAMES = ['Yanis','Inès','Karim','Léa','Moussa','Sarah','Nathan','Lina','Bilal','Chloé','Rayan','Maya','Enzo','Jade','Samy','Nour','Hugo','Aya','Ilyes','Manon','Adam','Emma','Sofiane','Camille'];
@@ -386,7 +386,7 @@ function buildCity(S) {
   const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.inst = {}; V.real = null; V.lyon = null; V.traffic = null;
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1] }
-    buildReal(V.realR, W, T, X, V, { sign, label, model, place, cityOf, HOUSES });
+    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES });
     V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_sport'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 10 : 22);
     return W;
   }
@@ -1641,7 +1641,7 @@ function frame(now) {
       if (!stop && n.path && V.real) walkStep(n, g, dt);
       else if (!stop) { if (n.horiz) g.position.x += n.dir * n.sp * dt; else g.position.z += n.dir * n.sp * dt; const lim = HALF - 4; if ((n.horiz ? g.position.x : g.position.z) * n.dir > lim) n.dir *= -1; g.rotation.y = n.horiz ? (n.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (n.dir > 0 ? 0 : Math.PI) }
       else if (talky && d < 2.4) { const a = Math.atan2(me.x - g.position.x, me.z - g.position.z); g.rotation.y = a }
-      if (d < 55) animate(n.P, stop ? 0 : n.sp, dt * (n.mode === 'walk' ? 1 : .7));
+      if (d < 72) animate(n.P, stop ? 0 : n.sp, dt * (n.mode === 'walk' ? 1 : .7));
     }
     if (V.inside && V.room && V.room.id === 'shoes') shopPeopleTick(dt);
     if (V.IMMO && V.inside && V.room && V.room.id === 'visit') V.IMMO.tick(dt);
@@ -1661,7 +1661,8 @@ function frame(now) {
   // caméra 3e personne
   if (V.driving) { const c = V.car; const ty = c.yaw + Math.PI / 2; let d = ty - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 3) }
   if (V.fly) { const F = V.fly; let d = (F.yaw + Math.PI / 2) - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 2.5) }
-  const p = V.me.g.position, dist = V.creating && V.panelEl ? 3.6 : V.fly ? 24 : V.driving ? 10 : V.inside && !V.room.far ? 3.4 : 7.5, h = V.creating && V.panelEl ? 1.7 : V.fly ? 7 : V.driving ? 4.2 : V.inside && !V.room.far ? 2.1 : 3.6; V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dist, p.y + h, p.z - Math.cos(V.yaw) * dist), .15); if (V.creating && V.panelEl) { const rx = Math.cos(V.yaw) * 1.1, rz = -Math.sin(V.yaw) * 1.1; V.cam.lookAt(p.x + rx, p.y + 1.25, p.z + rz) } else V.cam.lookAt(p.x, p.y + 1.4, p.z);
+  const p = V.me.g.position, dist = V.creating && V.panelEl ? 3.6 : V.fly ? 24 : V.driving ? 10 : V.inside && !V.room.far ? 3.4 : 7.5, h = V.creating && V.panelEl ? 1.7 : V.fly ? 7 : V.driving ? 4.2 : V.inside && !V.room.far ? 2.1 : 3.6; { let dd = dist; if (V.real && !V.inside && !V.fly) { for (let k = 1; k <= 10; k++) { const f = dist * k / 10; if (inBuilding(V.real, p.x - Math.sin(V.yaw) * f, p.z - Math.cos(V.yaw) * f)) { dd = Math.max(1.6, f - 1.2); break } } }   // la caméra ne traverse plus les murs
+  V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * dd, p.y + h + (dist - dd) * .25, p.z - Math.cos(V.yaw) * dd), dd < dist ? .35 : .15) } if (V.creating && V.panelEl) { const rx = Math.cos(V.yaw) * 1.1, rz = -Math.sin(V.yaw) * 1.1; V.cam.lookAt(p.x + rx, p.y + 1.25, p.z + rz) } else V.cam.lookAt(p.x, p.y + 1.4, p.z);
   if (V.stLabels && V.inside && V.room && V.room.id === 'stade') { V.cam.updateMatrixWorld(); const q = V.stQ || (V.stQ = new T.Vector3()); for (const l of V.stLabels) { q.copy(l.position).project(V.cam); l.visible = q.z < 1 && q.y < .62 } }   // étiquette du stade projetée tout en haut de l'écran (sur la barre de boutons) → masquée
   if (V.inside && V.room.ell) ellClamp(V.cam.position, V.room.o, V.room.ell[2], V.room.ell[3]);
   if (V.inside) { const R = V.room, O = R.o; V.cam.position.x = Math.max(O.x + R.cam[0], Math.min(O.x + R.cam[1], V.cam.position.x)); V.cam.position.z = Math.max(O.z + R.cam[2], Math.min(O.z + R.cam[3], V.cam.position.z)); V.cam.position.y = Math.min(R.cy, V.cam.position.y); V.cam.lookAt(p.x, 1.3, p.z) }
