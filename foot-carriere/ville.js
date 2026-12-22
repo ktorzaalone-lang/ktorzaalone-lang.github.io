@@ -5,6 +5,7 @@
 import { makeRetargeter } from './3d/retarget.js';
 import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
+import { addLyon, collideLyon } from './quartier_lyon.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
 const NAMES = ['Yanis','Inès','Karim','Léa','Moussa','Sarah','Nathan','Lina','Bilal','Chloé','Rayan','Maya','Enzo','Jade','Samy','Nour','Hugo','Aya','Ilyes','Manon','Adam','Emma','Sofiane','Camille'];
@@ -529,6 +530,7 @@ function buildCity(S) {
   V.spots.push({ x: 0, z: HALF + 14, r: 7, kind: 'match', fmt: 'plage', name: 'Beach soccer' });
   for (let k = -6; k <= 6; k++) if (k) place('arbre2', k * 24, HALF + 4, k, 1.1);
   const bs = sign('BEACH SOCCER', '#ffd23a', '#0b4a7a', 10); bs.position.set(0, 4, HALF + 8); bs.rotation.y = Math.PI; W.add(bs);
+  V.lyon = null; if (cityOf().id === 'lyon') addLyon({ W, T, X, V, HALF, ROAD, BLOCK }).then(() => { if (V.lyon && V.lyon.ready) toastV('🏙️ Lyon réel : le quartier Récamier → Part-Dieu est à l\'est de la ville (© contributeurs OpenStreetMap)') }).catch(e => console.warn('Lyon réel', e));
   return W;
 }
 
@@ -1546,6 +1548,7 @@ function collide(p) {
   if (V.inside && V.room.ell) ellClamp(p, V.room.o, V.room.ell[0], V.room.ell[1]);
   if (V.inside) { const R = V.room, O = R.o; p.x = Math.max(O.x + R.b[0], Math.min(O.x + R.b[1], p.x)); p.z = Math.max(O.z + R.b[2], Math.min(O.z + R.b[3], p.z)); for (const b of R.solids) { const x0 = O.x + b.x0 - .3, x1 = O.x + b.x1 + .3, z0 = O.z + b.z0 - .3, z1 = O.z + b.z1 + .3; if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const dx = Math.min(p.x - x0, x1 - p.x), dz = Math.min(p.z - z0, z1 - p.z); if (dx < dz) p.x = p.x - x0 < x1 - p.x ? x0 : x1; else p.z = p.z - z0 < z1 - p.z ? z0 : z1 } } return }
   for (const b of V.solids) { if (p.x > b.x0 - .4 && p.x < b.x1 + .4 && p.z > b.z0 - .4 && p.z < b.z1 + .4) { const dx = Math.min(p.x - (b.x0 - .4), b.x1 + .4 - p.x), dz = Math.min(p.z - (b.z0 - .4), b.z1 + .4 - p.z); if (dx < dz) p.x = p.x - (b.x0 - .4) < b.x1 + .4 - p.x ? b.x0 - .4 : b.x1 + .4; else p.z = p.z - (b.z0 - .4) < b.z1 + .4 - p.z ? b.z0 - .4 : b.z1 + .4 } }
+  if (!V.inside && collideLyon(V.lyon, p)) { p.x = Math.min(V.lyon.x1, p.x); p.z = Math.max(V.lyon.z0, Math.min(V.lyon.z1, p.z)); return }
   p.x = Math.max(-HALF - 30, Math.min(HALF + 30, p.x)); p.z = Math.max(-HALF - 30, Math.min(HALF + 32, p.z));
 }
 function frame(now) {
@@ -1633,7 +1636,7 @@ function leave() {
   save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { v: () => V, jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load(); V.inside = false; V.room = null; V.inter = null; V.interLights = null; V.shopG = null; V.luxG = null; V.stadeG = null; V.stadeC = null;   // nouvelle scène à chaque ouverture : les pièces en cache (intérieur, boutiques, stade) sont reconstruites dedans ; une pièce (stade, maison…) restée active en quittant ne doit pas suivre à la réouverture
   { const raw = api.career; if (raw && !raw.__club) { api.career = function () { const c = raw.apply(this, arguments); if (c && c.short) { const id = CLUB_CITY[c.short]; if (id) c.city = id; if (CLUB_STADE[c.short]) c.stade = CLUB_STADE[c.short] } return c }; api.career.__club = 1 } }

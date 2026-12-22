@@ -1,4 +1,7 @@
 # Changelog
+## v15.6 — 22/12/2026
+- Lyon réel dans « Ma ville » : quand tu vis à Lyon, le vrai quartier rue Juliette Récamier → Part-Dieu (847 bâtiments et rues OpenStreetMap, fait dans Blender) est à l'est de la ville, relié par une route. Collisions sur les vraies formes des bâtiments. Mention © contributeurs OpenStreetMap.
+- Limites : les vitrines du quartier réel ne sont pas encore des magasins où on entre ; pas d'arbres ; façades encore « peintes » (à améliorer dans Blender).
 ## v15.5 — 22/12/2026
 - Chaque club a SA ville : 110 villes (tous les clubs des 10 championnats), avec le stade du club (Etihad pour City, Old Trafford pour United, Anfield, San Siro, Allianz Arena…).
 - Transfert = déménagement : si tu signes dans un autre club, « Ma ville » t'installe dans la ville du nouveau club.
