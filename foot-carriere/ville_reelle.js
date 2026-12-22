@@ -73,6 +73,36 @@ export const REAL = {
     landmarks: { bourse: [43.2961, 5.37542] },
     mall: ['bourse', 'CENTRE BOURSE'],
     gareName: '🚆 GARE SAINT-CHARLES'
+  },
+  paris: {
+    lat0: 48.8585, lon0: 2.2930,
+    osm: '3d/paris/paris_osm.json',
+    glb: ['3d/paris/paris.glb'],
+    tree: '3d/lyon/arbre_vrai.glb',
+    ground: [-780, 780, -760, 860],
+    fog: [220, 1500],
+    stadium: { glb: '3d/paris/parc_princes.glb', x: 925, z: 40, w: 216, d: 170, name: 'Parc des Princes' },
+    airport: { x: -1150, z: 60 },
+    bounds: [-1400, 1100, -800, 900],
+    extras: [{ glb: '3d/paris/tour_eiffel.glb', at: [48.85826, 2.29448], name: 'Tour Eiffel', solids: [[45, 45, 24], [-45, 45, 24], [45, -45, 24], [-45, -45, 24]] }],
+    spots: [
+      ['h_studio', 'Rue Scheffer', .5, 1],
+      ['h_maison', 'Avenue Rapp', .5, 1],
+      ['h_villa', 'Avenue Paul Doumer', .5, 1],
+      ['h_penthouse', 'Avenue Kléber', .4, 1],
+      ['gare', 'Avenue de New York', .35, 1],
+      ['boulangerie', 'Rue de la Fédération', .5, 1],
+      ['fastfood', 'Boulevard de Grenelle', .5, 1],
+      ['pizzeria', 'Avenue de Suffren', .4, 1],
+      ['supermarche', 'Rue de l\'Université', .5, 1],
+      ['apple', 'Avenue de Suffren', .7, 1],
+      ['maillots', 'Avenue de Suffren', .76, 1],
+      ['chaussures', 'Avenue de Suffren', .82, 1],
+      ['luxe', 'Avenue Montaigne', .5, 1],
+      ['immo', 'Avenue Bosquet', .5, 1],
+    ],
+    landmarks: {},
+    gareName: '🚆 RER · CHAMP DE MARS'
   }
 };
 export const isReal = id => !!REAL[id];
@@ -271,8 +301,9 @@ export function buildReal(R, W, T, X, V, H) {
   }
   // monuments posés à leur vraie place (Notre-Dame de la Garde sur sa colline…)
   for (const E of C.extras || []) { const [ex, ez] = R.P(E.at[0], E.at[1]);
-    load(E.glb).then(gl => { gl.scene.position.set(ex, 0, ez); gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true } }); W.add(gl.scene) }).catch(e => console.warn(E.name, e));
-    if (E.solidR) V.solids.push({ x0: ex - E.solidR * .8, x1: ex + E.solidR * .8, z0: ez - E.solidR * .8, z1: ez + E.solidR * .8 }) }
+    load(E.glb).then(gl => { gl.scene.position.set(ex, 0, ez); gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const m = o.material; if (m && m.map && m.transparent) { m.alphaTest = .3; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true; m.map.generateMipmaps = false; m.map.minFilter = T.LinearFilter; m.map.needsUpdate = true } } }); W.add(gl.scene) }).catch(e => console.warn(E.name, e));
+    if (E.solidR) V.solids.push({ x0: ex - E.solidR * .8, x1: ex + E.solidR * .8, z0: ez - E.solidR * .8, z1: ez + E.solidR * .8 });
+    for (const [dx, dz, w] of E.solids || []) V.solids.push({ x0: ex + dx - w / 2, x1: ex + dx + w / 2, z0: ez + dz - w / 2, z1: ez + dz + w / 2 }) }
   // aéroport
   H.model('aeroport', A.x, A.z, Math.PI / 2, 1, W); H.model('piste', A.x - 120, A.z, Math.PI / 2, 1, W);
   V.solids.push({ x0: A.x - 15, x1: A.x + 15, z0: A.z - 46, z1: A.z + 46 });

@@ -1,4 +1,11 @@
 # Changelog
+## v16.4 — 22/12/2026 — Le VRAI Paris
+- Joueur du PSG (ou du Paris FC) = tu vis dans le vrai Paris : 1 134 immeubles OpenStreetMap autour du Champ-de-Mars et du Trocadéro, façades haussmanniennes (pierre crème, balcons filants) et toits en mansarde en zinc avec lucarnes (Blender).
+- La Tour Eiffel (Blender) à sa vraie place : piliers, arcs, 3 étages, treillis métallique ; on peut passer dessous.
+- La Seine en eau entre ses quais, le Champ-de-Mars et les jardins en gazon, ~2 000 arbres réels.
+- Parc des Princes (Blender) avec ses 50 consoles en béton ; centre d'entraînement, city et five à côté.
+- Lieux sur de vraies rues : Rue Scheffer (studio), Avenue Rapp, Avenue Montaigne (luxe), Avenue de Suffren (magasins), Rue de la Fédération (boulangerie).
+
 ## v16.3 — 22/12/2026 — Le VRAI Marseille
 - Joueur de l'OM = tu vis dans le vrai Marseille : 1 713 bâtiments OpenStreetMap autour du Vieux-Port (façades provençales faites dans Blender : volets verts/bleus/gris, toits en tuiles), le Vieux-Port en eau avec ses quais.
 - Notre-Dame de la Garde (Blender) sur sa colline, à sa vraie place, visible depuis le port. Brouillard repoussé à Marseille pour la voir.
