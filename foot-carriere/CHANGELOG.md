@@ -1,4 +1,7 @@
 # Changelog
+## v16.6 — 22/12/2026 — Conduite plus simple
+- En voiture : vraies pédales à l'écran — GAZ (grosse pédale) et FREIN (reste appuyé à l'arrêt pour reculer) ; le joystick ne sert plus qu'à tourner. Bouton « Sortir ». Le clavier marche toujours.
+
 ## v16.5 — 22/12/2026 — Circulation
 - Des voitures roulent sur les vraies rues (Lyon, Marseille, Paris) : voie de droite, de carrefour en carrefour, elles ralentissent derrière une autre voiture et s'arrêtent si tu es devant. On ne traverse plus les voitures à pied.
 
