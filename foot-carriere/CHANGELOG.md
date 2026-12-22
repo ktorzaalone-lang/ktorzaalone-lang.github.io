@@ -1,4 +1,8 @@
 # Changelog
+## v15.9 — 22/12/2026 — Façades lyonnaises refaites
+- Nouvelles façades du quartier faites dans Blender à partir de vraies textures de pierre (Poly Haven, CC0) : couleurs lyonnaises (ocre, rose, jaune pâle, pierre grise), fenêtres à petits bois, persiennes repliées, chambranles, balcons filants en fer forgé.
+- Rez-de-chaussée variés : vraies vitrines (portants, spots), cafés avec store rayé, portes cochères en bois, rideaux métalliques, bossages — fini les « étagères à livres » partout.
+
 ## v15.8 — 22/12/2026 — On vit dans le VRAI Lyon
 - Plus de ville inventée à Lyon : on apparaît directement dans le vrai quartier Récamier → Part-Dieu, devant chez soi (aucun numéro ni nom affiché).
 - Tous les lieux du jeu sont posés sur de vraies rues (boulangerie, resto, magasins, agence immo, maisons) ; la gare = Gare Part-Dieu ; les magasins au Westfield La Part-Dieu.
