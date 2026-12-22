@@ -13,7 +13,7 @@ export const REAL = {
     lat0: 45.7645, lon0: 4.8555,
     osm: '3d/lyon/lyon_recamier_osm.json',
     glb: ['3d/lyon/lyon_recamier.glb', '3d/lyon/lyon_reperes.glb'],
-    tree: '3d/lyon/arbre_platane.glb',
+    tree: '3d/lyon/arbre_vrai.glb',
     ground: [-500, 500, -560, 740],             // zone du quartier (x0,x1,z0,z1) – repère du jeu : z = -nord
     stadium: { glb: '3d/lyon/groupama.glb', x: 930, z: 60, w: 236, d: 200, name: 'Groupama Stadium' },
     airport: { x: -760, z: 60 },
@@ -192,7 +192,7 @@ export function buildReal(R, W, T, X, V, H) {
   const cur = V.world;
   for (const u of C.glb) load(u).then(gl => { gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !/Routes/i.test(o.name); const m = o.material; if (m) { if (m.map) m.map.anisotropy = 4; if (m.metalness > .3) { m.metalness = .1; m.roughness = .3; m.emissive = new T.Color(0x0b1a26) } } } }); W.add(gl.scene) }).catch(e => console.warn('ville réelle', u, e));
   load(C.tree).then(arb => {
-    arb.scene.updateMatrixWorld(true); const meshes = []; arb.scene.traverse(o => { if (o.isMesh) meshes.push(o) });
+    arb.scene.updateMatrixWorld(true); const meshes = []; arb.scene.traverse(o => { if (o.isMesh) { meshes.push(o); const m = o.material; if (m && m.map && /feuille/i.test(m.name)) { m.alphaTest = .5; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true } } });
     const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p3 = new T.Vector3(), up = new T.Vector3(0, 1, 0); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const ms = R.trees.map(([x, z]) => { const k = .85 + rnd() * .4; q.setFromAxisAngle(up, rnd() * 6.28); s.set(k, k, k); p3.set(x, 0, z); return m4.compose(p3, q, s).clone() });
     for (const me of meshes) { const im = new T.InstancedMesh(me.geometry, me.material, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, me.matrixWorld.clone().premultiply(m))); im.castShadow = im.receiveShadow = true; W.add(im) }

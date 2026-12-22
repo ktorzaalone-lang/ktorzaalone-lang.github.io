@@ -1,4 +1,8 @@
 # Changelog
+## v16.2 — 22/12/2026 — Vrais arbres + nouvelle interface
+- Vrais platanes (Blender) : tronc à écorce en plaques, branches charpentières, feuillage en vraies feuilles de platane découpées (plus de « boules » low-poly), placés aux 638 emplacements réels.
+- Nouvelle interface de la ville : barre d'état en verre dépoli (heure, argent, vitesse), dock d'icônes à droite, minicarte carrée, joystick et bouton d'action épurés. Menus : nouveau thème sombre neutre + accent citron. Le match n'est pas modifié.
+
 ## v16.0 — 22/12/2026 — Nouvelles têtes
 - Fini les crânes chauves : vraies coiffures faites dans Blender sur le squelette du joueur (dégradé, rasé, bouclés, crête, twists) + barbes (bouc, barbe), teintées selon la couleur de cheveux.
 - Choix « Coiffure » (5) et « Barbe » (3) dans la création du joueur ; les passants ont des coiffures et barbes variées.
