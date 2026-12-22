@@ -1,0 +1,263 @@
+// =====================================================================
+//  VILLE RÉELLE — plus de ville inventée : on joue DANS la vraie ville.
+//  Lyon : quartier Récamier → Part-Dieu (bâtiments, rues, arbres OpenStreetMap,
+//  tours de la Part-Dieu faites dans Blender). Le Groupama Stadium et le
+//  centre d'entraînement sont à l'est, l'aéroport à l'ouest.
+//  Rues et bâtiments © contributeurs OpenStreetMap (ODbL).
+//  Règle : aucun numéro de rue ni nom du joueur affiché sur un bâtiment.
+// =====================================================================
+const CELL = 24;
+
+export const REAL = {
+  lyon: {
+    lat0: 45.7645, lon0: 4.8555,
+    osm: '3d/lyon/lyon_recamier_osm.json',
+    glb: ['3d/lyon/lyon_recamier.glb', '3d/lyon/lyon_reperes.glb'],
+    tree: '3d/lyon/arbre_platane.glb',
+    ground: [-500, 500, -560, 740],             // zone du quartier (x0,x1,z0,z1) – repère du jeu : z = -nord
+    stadium: { glb: '3d/lyon/groupama.glb', x: 930, z: 60, w: 236, d: 200, name: 'Groupama Stadium' },
+    airport: { x: -760, z: 60 },
+    bounds: [-1010, 1360, -720, 780],
+    // lieux du jeu posés sur de vraies rues : [type, rue, fraction le long de la rue, côté (+1/-1)]
+    spots: [
+      ['h_studio', 'Rue Juliette Récamier', .55, 1],
+      ['h_maison', 'Rue Masséna', .5, 1],
+      ['h_villa', 'Boulevard des Brotteaux', .5, -1],
+      ['h_penthouse', '@incity'],
+      ['gare', '@gare'],
+      ['boulangerie', 'Rue Bossuet', .45, 1],
+      ['fastfood', 'Cours Lafayette', .4, -1],
+      ['pizzeria', 'Rue de Sèze', .5, 1],
+      ['supermarche', 'Rue Servient', .5, 1],
+      ['apple', '@westfield', 0],
+      ['maillots', '@westfield', 1],
+      ['chaussures', '@westfield', 2],
+      ['luxe', 'Rue Tête d\'Or', .5, 1],
+      ['immo', 'Rue Vauban', .4, -1],
+    ],
+    landmarks: {
+      incity: [45.76314, 4.8508],
+      gare: [45.7605, 4.8593],
+      westfield: [45.7612, 4.8551],
+    }
+  }
+};
+export const isReal = id => !!REAL[id];
+
+const cache = {};
+export async function loadReal(id) {
+  const C = REAL[id]; if (!C) return null;
+  if (cache[id]) return cache[id];
+  const osm = await fetch(C.osm).then(r => r.json());
+  const KX = 111320 * Math.cos(C.lat0 * Math.PI / 180), KY = 110540;
+  const P = (lat, lon) => [(lon - C.lon0) * KX, -(lat - C.lat0) * KY];
+  const R = { id, C, osm, P, polys: [], grid: new Map(), roads: [], nodes: [], adj: [], trees: [] };
+  // bâtiments → polygones de collision
+  for (const e of osm.b) {
+    const geo = e.geometry; if (!geo || geo.length < 4) continue;
+    const t = e.tags || {}; if (t.building === 'roof' || t.building === 'construction') continue;
+    const pts = geo.map(q => P(q.lat, q.lon));
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z) }
+    if ((x1 - x0) * (z1 - z0) < 15) continue;
+    const Q = { pts, x0, x1, z0, z1, name: t.name || '' }; R.polys.push(Q);
+    for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) {
+      const k = cx + ',' + cz; (R.grid.get(k) || R.grid.set(k, []).get(k)).push(Q);
+    }
+  }
+  // rues → polylignes + graphe (GPS, piétons, voitures)
+  const key = (x, z) => Math.round(x * 2) + ',' + Math.round(z * 2), idx = new Map();
+  const node = (x, z) => { const k = key(x, z); let i = idx.get(k); if (i == null) { i = R.nodes.length; idx.set(k, i); R.nodes.push([x, z]); R.adj.push([]) } return i };
+  const WIDE = { primary: 7, secondary: 6, tertiary: 5.5, residential: 4.5, unclassified: 4.5, living_street: 3.5, service: 3, pedestrian: 4, footway: 1.5, cycleway: 1.5 };
+  for (const w of osm.h) {
+    const t = w.tags || {}, g = w.geometry; if (!g || g.length < 2) continue;
+    const hw = t.highway; if (!WIDE[hw]) continue;
+    const pts = g.map(q => P(q.lat, q.lon)), car = !/footway|cycleway|pedestrian/.test(hw);
+    const r = { pts, name: t.name || '', hw, half: WIDE[hw], car, len: 0 }; R.roads.push(r);
+    let prev = node(...pts[0]);
+    for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d]); R.adj[cur].push([prev, d]) } prev = cur }
+  }
+  R.addRoad = (pts, half = 7) => { const r = { pts, name: '', hw: 'primary', half, car: true, len: 0 }; R.roads.push(r); let prev = node(...pts[0]); for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d]); R.adj[cur].push([prev, d]) } prev = cur } R.path2d = null; return r };
+  for (const t of osm.t || []) {
+    if (t.lon != null) R.trees.push(P(t.lat, t.lon));
+    else if (t.geometry) for (let i = 0; i < t.geometry.length; i += 3) R.trees.push(P(t.geometry[i].lat, t.geometry[i].lon));
+  }
+  return cache[id] = R;
+}
+
+function inside(pts, x, z) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c } return c }
+export function inBuilding(R, x, z) { const L = R.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const P of L) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && inside(P.pts, x, z)) return P; return null }
+
+// pousse p hors des vrais bâtiments + garde dans la carte
+export function collideReal(R, p) {
+  const P = inBuilding(R, p.x, p.z);
+  if (P) {
+    let best = 1e9, bx = p.x, bz = p.z; const n = P.pts.length;
+    for (let i = 0; i < n; i++) { const [ax, az] = P.pts[i], [cx, cz] = P.pts[(i + 1) % n], dx = cx - ax, dz = cz - az, L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / L2)), qx = ax + dx * t, qz = az + dz * t, d = (qx - p.x) ** 2 + (qz - p.z) ** 2;
+      if (d < best) { best = d; const l = Math.sqrt(d) || 1; bx = qx + (qx - p.x) / l * .45; bz = qz + (qz - p.z) / l * .45 } }
+    p.x = bx; p.z = bz;
+  }
+  const B = R.C.bounds; p.x = Math.max(B[0], Math.min(B[1], p.x)); p.z = Math.max(B[2], Math.min(B[3], p.z));
+}
+
+// point le plus proche sur une rue (axe) + direction de la rue
+export function roadNear(R, x, z, carOnly = true) {
+  let best = 1e9, out = { x, z, yaw: 0, r: null, i: 0 };
+  for (const r of R.roads) { if (carOnly && !r.car) continue; const p = r.pts;
+    for (let i = 0; i < p.length - 1; i++) { const [ax, az] = p[i], [bx, bz] = p[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), qx = ax + dx * t, qz = az + dz * t, d = (qx - x) ** 2 + (qz - z) ** 2;
+      if (d < best) { best = d; out = { x: qx, z: qz, yaw: Math.atan2(-dz, dx), r, i } } } }
+  return out;
+}
+
+// un point de trottoir au hasard, avec la rue à suivre (pour les passants)
+export function sidewalk(R) {
+  const rs = R.roads.filter(r => r.len > 60 && r.hw !== 'cycleway');
+  for (let k = 0; k < 30; k++) {
+    const r = rs[(Math.random() * rs.length) | 0], i = (Math.random() * (r.pts.length - 1)) | 0, [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], t = Math.random(), L = Math.hypot(bx - ax, bz - az) || 1;
+    const side = Math.random() < .5 ? -1 : 1, off = r.car ? r.half + 1.6 : 0, x = ax + (bx - ax) * t - (bz - az) / L * off * side, z = az + (bz - az) * t + (bx - ax) / L * off * side;
+    if (!inBuilding(R, x, z)) return { x, z, path: { r, i, dir: 1, side, off } };
+  }
+  return { x: 0, z: 0, path: null };
+}
+// fait avancer un passant le long de sa rue (demi-tour en bout de rue)
+export function walkStep(n, g, dt) {
+  const P = n.path, p = P.r.pts, j = P.i + (P.dir > 0 ? 1 : 0), [tx0, tz0] = p[j], a = p[P.dir > 0 ? P.i : P.i + 1], L = Math.hypot(tx0 - a[0], tz0 - a[1]) || 1;
+  const tx = tx0 - (tz0 - a[1]) / L * P.off * P.side * P.dir, tz = tz0 + (tx0 - a[0]) / L * P.off * P.side * P.dir;
+  const dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz);
+  if (d < .6) { P.i += P.dir; if (P.i < 0 || P.i >= p.length - 1) { P.dir *= -1; P.side *= -1; P.i = Math.max(0, Math.min(p.length - 2, P.i)) } return }
+  const s = Math.min(d, n.sp * dt); g.position.x += dx / d * s; g.position.z += dz / d * s; g.rotation.y = Math.atan2(dx, dz);
+}
+
+// GPS : plus court chemin sur les vraies rues
+export function route(R, x0, z0, x1, z1) {
+  const near = (x, z) => { let b = 0, bd = 1e18; R.nodes.forEach(([nx, nz], i) => { const d = (nx - x) ** 2 + (nz - z) ** 2; if (d < bd && R.adj[i].length) { bd = d; b = i } }); return b };
+  const s = near(x0, z0), e = near(x1, z1), n = R.nodes.length, dist = new Float64Array(n).fill(1e18), prev = new Int32Array(n).fill(-1);
+  const H = [[0, s]]; dist[s] = 0;
+  const push = it => { H.push(it); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break;[H[p], H[i]] = [H[i], H[p]]; i = p } };
+  const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break;[H[m], H[i]] = [H[i], H[m]]; i = m } } return top };
+  while (H.length) { const [d, u] = pop(); if (d > dist[u]) continue; if (u === e) break; for (const [v, w] of R.adj[u]) if (d + w < dist[v]) { dist[v] = d + w; prev[v] = u; push([dist[v], v]) } }
+  const pts = []; for (let u = e; u !== -1; u = prev[u]) { pts.push(R.nodes[u]); if (u === s) break }
+  pts.reverse(); return [[x0, z0], ...pts, [x1, z1]];
+}
+
+// minicarte : les vraies rues
+export function drawRoads(R, g, sc) {
+  if (!R.path2d) { R.path2d = new Path2D(); for (const r of R.roads) { if (!r.car) continue; r.pts.forEach(([x, z], i) => i ? R.path2d.lineTo(x, z) : R.path2d.moveTo(x, z)) } }
+  g.save(); g.scale(sc, sc); g.strokeStyle = '#59606e'; g.lineWidth = 9; g.lineCap = g.lineJoin = 'round'; g.stroke(R.path2d); g.restore();
+}
+
+// un lieu du jeu au bord d'une vraie rue
+function streetPoint(R, name, f, side) {
+  // seulement la partie de la rue qui est DANS le quartier modélisé
+  const [gx0, gx1, gz0, gz1] = R.C.ground, m = 50, ok = ([x, z]) => x > gx0 + m && x < gx1 - m && z > gz0 + m && z < gz1 - m;
+  const r = R.roads.filter(r => r.name === name && r.car).sort((a, b) => b.len - a.len)[0]; if (!r) return null;
+  const segs = []; let tot = 0; for (let i = 0; i < r.pts.length - 1; i++) if (ok(r.pts[i]) && ok(r.pts[i + 1])) { const L = Math.hypot(r.pts[i + 1][0] - r.pts[i][0], r.pts[i + 1][1] - r.pts[i][1]); segs.push([i, L]); tot += L }
+  if (!segs.length) return null;
+  let want = tot * f, i = segs[0][0], L = segs[0][1]; for (const [k, l] of segs) { i = k; L = l; if (want <= l) break; want -= l }
+  const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], t = Math.min(1, want / (L || 1)); L = L || 1;
+  const nx = -(bz - az) / L * side, nz = (bx - ax) / L * side;
+  let off = r.half + 2; while (off > 1 && inBuilding(R, ax + (bx - ax) * t + nx * off, az + (bz - az) * t + nz * off)) off -= .5;
+  return { x: ax + (bx - ax) * t + nx * off, z: az + (bz - az) * t + nz * off, face: Math.atan2(nx, nz) };   // face = direction du bâtiment
+}
+function landmarkPoint(R, lat, lon, k = 0) {
+  const [x, z] = R.P(lat, lon), q = roadNear(R, x, z, false);
+  const dx = x - q.x, dz = z - q.z, L = Math.hypot(dx, dz) || 1, along = [Math.cos(q.yaw), -Math.sin(q.yaw)];
+  let px = q.x + dx / L * (q.r ? q.r.half + 2 : 3) + along[0] * k * 14, pz = q.z + dz / L * (q.r ? q.r.half + 2 : 3) + along[1] * k * 14;
+  for (let s = 0; s < 8 && inBuilding(R, px, pz); s++) { px -= dx / L; pz -= dz / L }
+  return { x: px, z: pz, face: Math.atan2(dx, dz) };
+}
+
+// construit la ville réelle dans W (appelé par buildCity). H = fonctions du jeu (sign, label, model, place, …)
+export function buildReal(R, W, T, X, V, H) {
+  const C = R.C; V.real = R; V.solids = []; V.spots = []; V.homes = {};
+  const mat = (c, r = .95) => new T.MeshStandardMaterial({ color: c, roughness: r });
+  // sol : campagne, quartier, voie vers le stade et l'aéroport
+  const terre = new T.Mesh(new T.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat(0x6f8f55, 1)); terre.position.y = -.06; W.add(terre);
+  const [gx0, gx1, gz0, gz1] = C.ground, pave = new T.Mesh(new T.PlaneGeometry(gx1 - gx0, gz1 - gz0).rotateX(-Math.PI / 2), mat(0x9a958d)); pave.position.set((gx0 + gx1) / 2, .01, (gz0 + gz1) / 2); pave.receiveShadow = true; W.add(pave);
+  const asph = mat(0x34363a, .9), road = (x0, z0, x1, z1, w) => { const L = Math.hypot(x1 - x0, z1 - z0), m = new T.Mesh(new T.PlaneGeometry(L, w).rotateX(-Math.PI / 2), asph); m.position.set((x0 + x1) / 2, .02, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); m.receiveShadow = true; W.add(m) };
+  const S = C.stadium, A = C.airport;
+  road(gx1 - 30, S.z, S.x - S.w / 2, S.z, 14); road(A.x + 30, A.z, gx0 + 30, A.z, 14);
+  // ces 2 routes deviennent de vraies rues pour le GPS, les passants et les voitures (une seule fois)
+  if (!R.linked) { R.linked = true;
+    const qe = roadNear(R, gx1 - 40, S.z), qw = roadNear(R, gx0 + 40, A.z);
+    R.addRoad([[qe.x, qe.z], [gx1 - 30, S.z], [S.x - S.w / 2 - 10, S.z]]);
+    R.addRoad([[qw.x, qw.z], [gx0 + 30, A.z], [A.x + 30, A.z]]);
+    R.addRoad([[S.x - S.w / 2 - 10, S.z], [S.x - S.w / 2 - 10, S.z + S.d / 2 + 30], [S.x + 110, S.z + S.d / 2 + 30]]);
+    R.addRoad([[S.x - S.w / 2 - 10, S.z], [S.x - S.w / 2 - 10, S.z - S.d / 2 - 40], [S.x + 30, S.z - S.d / 2 - 40]]);
+  }
+  road(S.x - S.w / 2 - 10, S.z, S.x - S.w / 2 - 10, S.z + S.d / 2 + 30, 10); road(S.x - S.w / 2 - 10, S.z + S.d / 2 + 30, S.x + 110, S.z + S.d / 2 + 30, 10); road(S.x - S.w / 2 - 10, S.z, S.x - S.w / 2 - 10, S.z - S.d / 2 - 40, 10);
+  // le quartier (Blender) + les tours + les platanes
+  const load = u => new Promise((ok, ko) => new X.GLTFLoader().load(u, ok, undefined, ko));
+  const cur = V.world;
+  for (const u of C.glb) load(u).then(gl => { gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !/Routes/i.test(o.name); const m = o.material; if (m) { if (m.map) m.map.anisotropy = 4; if (m.metalness > .3) { m.metalness = .1; m.roughness = .3; m.emissive = new T.Color(0x0b1a26) } } } }); W.add(gl.scene) }).catch(e => console.warn('ville réelle', u, e));
+  load(C.tree).then(arb => {
+    arb.scene.updateMatrixWorld(true); const meshes = []; arb.scene.traverse(o => { if (o.isMesh) meshes.push(o) });
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p3 = new T.Vector3(), up = new T.Vector3(0, 1, 0); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const ms = R.trees.map(([x, z]) => { const k = .85 + rnd() * .4; q.setFromAxisAngle(up, rnd() * 6.28); s.set(k, k, k); p3.set(x, 0, z); return m4.compose(p3, q, s).clone() });
+    for (const me of meshes) { const im = new T.InstancedMesh(me.geometry, me.material, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, me.matrixWorld.clone().premultiply(m))); im.castShadow = im.receiveShadow = true; W.add(im) }
+  }).catch(e => console.warn('arbres', e));
+  // le stade du club (Blender) + centre d'entraînement + terrains
+  load(S.glb).then(gl => { gl.scene.position.set(S.x, 0, S.z); gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true } }); W.add(gl.scene) }).catch(e => console.warn('stade', e));
+  V.solids.push({ x0: S.x - S.w / 2, x1: S.x + S.w / 2, z0: S.z - S.d / 2, z1: S.z + S.d / 2 });
+  const club = H.cityOf().stade || S.name, sg = H.sign(club.toUpperCase(), '#0b1c4a', '#fff', 40); sg.position.set(S.x - S.w / 2 - .3, 30, S.z); sg.rotation.y = -Math.PI / 2; W.add(sg);
+  V.spots.push({ x: S.x - S.w / 2 - 10, z: S.z, r: 10, kind: 'club', name: club });
+  // centre d'entraînement + city + five, au sud du stade
+  { const x = S.x - 40, z = S.z + S.d / 2 + 60;
+    const grass = new T.Mesh(new T.PlaneGeometry(220, 90).rotateX(-Math.PI / 2), mat(0x3d8a3d, 1)); grass.position.set(S.x, .03, z); W.add(grass);
+    const b = new T.Mesh(new T.BoxGeometry(30, 7, 12), mat(0xe9edf2, .6)); b.position.set(x, 3.5, z - 30); b.castShadow = true; W.add(b); V.solids.push({ x0: x - 15, x1: x + 15, z0: z - 36, z1: z - 24 });
+    const s = H.sign('CENTRE D\'ENTRAÎNEMENT', '#24314f', '#7dffb1', 16); s.position.set(x, 6.4, z - 23.9); W.add(s);
+    V.spots.push({ x, z: z - 18, r: 7, kind: 'train', name: 'Centre d\'entraînement' });
+    const court = new T.Mesh(new T.PlaneGeometry(30, 18).rotateX(-Math.PI / 2), mat(0x1f4fae, .8)); court.position.set(S.x + 50, .06, z); W.add(court);
+    const cs = H.sign('CITY STADE', '#ff6a1a', '#fff', 8); cs.position.set(S.x + 50, 3.4, z - 9.2); W.add(cs);
+    V.spots.push({ x: S.x + 50, z: z - 13, r: 5, kind: 'match', fmt: 'city', name: 'City stade' });
+    const five = new T.Mesh(new T.PlaneGeometry(40, 25).rotateX(-Math.PI / 2), mat(0x2f9a3f, 1)); five.position.set(S.x + 100, .06, z); W.add(five);
+    const fs = H.sign('FIVE ALONEK27', '#0b1c4a', '#ffd34d', 10); fs.position.set(S.x + 100, 3.4, z - 12.7); W.add(fs);
+    V.spots.push({ x: S.x + 100, z: z - 16, r: 5, kind: 'match', fmt: '5', name: 'Five Alonek27' });
+    // concession au nord du stade
+    const cz = S.z - S.d / 2 - 50, cb = new T.Mesh(new T.BoxGeometry(34, 8, 16), new T.MeshStandardMaterial({ color: 0x1a1d24, metalness: .5, roughness: .3 })); cb.position.set(S.x, 4, cz - 8); cb.castShadow = true; W.add(cb);
+    V.solids.push({ x0: S.x - 17, x1: S.x + 17, z0: cz - 16, z1: cz });
+    const ks = H.sign('ALONEK MOTORS', '#111', '#ffd34d', 14); ks.position.set(S.x, 6.6, cz + .05); W.add(ks);
+    V.spots.push({ x: S.x, z: cz + 6, r: 6, kind: 'cars', name: 'Alonek Motors' });
+    road(S.x - S.w / 2 - 10, cz + 10, S.x + 30, cz + 10, 10);
+  }
+  // aéroport
+  H.model('aeroport', A.x, A.z, Math.PI / 2, 1, W); H.model('piste', A.x - 120, A.z, Math.PI / 2, 1, W);
+  V.solids.push({ x0: A.x - 15, x1: A.x + 15, z0: A.z - 46, z1: A.z + 46 });
+  H.model('avion_ligne', A.x - 45, A.z - 30, Math.PI, 1, W); H.model('avion_ligne', A.x - 45, A.z + 25, Math.PI, 1, W);
+  V.jet = { x: A.x - 70, z: A.z + 60 }; V.jetObj = H.model('jet_prive', V.jet.x, V.jet.z, Math.PI / 2, 1, W);
+  const as = H.sign('✈ AÉROPORT ' + H.cityOf().n.toUpperCase(), '#0b4a7a', '#fff', 22); as.position.set(A.x + 24.5, 17, A.z); as.rotation.y = Math.PI / 2; W.add(as);
+  V.spots.push({ x: A.x + 30, z: A.z, r: 8, kind: 'travel', mode: 'avion', name: 'Aéroport' });
+  V.spots.push({ x: V.jet.x + 8, z: V.jet.z, r: 7, kind: 'pilot', name: 'Ton jet privé' });
+  // les lieux du jeu posés sur les vraies rues
+  const NAMES = { boulangerie: ['BOULANGERIE', '#12264a', '#f3e3c3'], fastfood: ['BURGER HOUSE', '#c4161c', '#ffd21f'], pizzeria: ['PIZZERIA NAPOLI', '#0d5c2e', '#fff'], supermarche: ['SUPERMARCHÉ', '#0f6b38', '#fff'],
+    apple: ['PHONE STORE', '#f5f5f7', '#111'], maillots: ['FOOT SHOP', '#0b1c4a', '#ffd34d'], chaussures: ['STRIDE LAB · SNEAKERS', '#111', '#b8ff2e'], immo: ['AGENCE IMMO', '#1d8a52', '#fff'], luxe: ['MAISON VÉRANE', '#0d0d0f', '#d4af37'] };
+  const front = (p, txt, bg, fg, w = 9) => { // enseigne + porte sur la façade réelle
+    const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5;
+    if (txt) { const s = H.sign(txt, bg, fg, w); s.position.set(p.x + fx * (d - .35), 4.6, p.z + fz * (d - .35)); s.rotation.y = p.face + Math.PI; W.add(s) }
+    const door = new T.Mesh(new T.PlaneGeometry(1.8, 2.8), new T.MeshStandardMaterial({ color: 0x2b1d14, roughness: .6 })); door.position.set(p.x + fx * (d - .3), 1.4, p.z + fz * (d - .3)); door.rotation.y = p.face + Math.PI; W.add(door);
+  };
+  for (const [kind, where, f, side] of C.spots) {
+    let p = null;
+    if (where[0] === '@') { const L = C.landmarks[where.slice(1)]; if (L) p = landmarkPoint(R, L[0], L[1], f || 0) }
+    else p = streetPoint(R, where, f, side);
+    if (!p) { console.warn('lieu introuvable', kind, where); continue }
+    const fx = Math.sin(p.face), fz = Math.cos(p.face);
+    if (kind === 'gare') { front(p, '🚆 GARE PART-DIEU', '#7a1b1b', '#fff', 14); V.spots.push({ x: p.x, z: p.z, r: 7, kind: 'travel', mode: 'train', name: 'Gare' }); continue }
+    if (kind.startsWith('h_')) {
+      const Hs = H.HOUSES.find(h => 'h_' + h.id === kind); if (!Hs) continue;
+      front(p, '', '#00000000', '#000', .01);
+      const tag = H.label(Hs.n, '#ffd34d'); tag.position.set(p.x + fx * 2, 6, p.z + fz * 2); tag.scale.set(6, 1.5, 1); W.add(tag); Hs.tag = tag;
+      V.spots.push({ x: p.x, z: p.z, r: 4, kind: 'house', house: Hs.id, name: Hs.n });
+      V.homes[Hs.id] = [p.x - fx * 2, p.z - fz * 2 - 2];   // on apparaît sur le trottoir devant chez soi
+      continue;
+    }
+    const L = NAMES[kind]; if (!L) continue;
+    front(p, L[0], L[1], L[2]);
+    if (['boulangerie', 'fastfood', 'pizzeria', 'supermarche'].includes(kind)) V.spots.push({ x: p.x, z: p.z, r: 5, kind: 'food', food: kind, name: L[0] });
+    else V.spots.push({ x: p.x, z: p.z, r: 4.5, kind: 'shop', shop: kind, name: L[0] });
+  }
+  // Westfield La Part-Dieu (vrai centre commercial)
+  { const L = C.landmarks.westfield; if (L) { const p = landmarkPoint(R, L[0], L[1], -1); const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const s = H.sign('WESTFIELD LA PART-DIEU', '#c8102e', '#fff', 22); s.position.set(p.x + fx * (d - .4), 12, p.z + fz * (d - .4)); s.rotation.y = p.face + Math.PI; W.add(s) } }
+  return W;
+}

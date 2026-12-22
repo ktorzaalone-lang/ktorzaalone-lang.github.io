@@ -1,4 +1,12 @@
 # Changelog
+## v15.8 — 22/12/2026 — On vit dans le VRAI Lyon
+- Plus de ville inventée à Lyon : on apparaît directement dans le vrai quartier Récamier → Part-Dieu, devant chez soi (aucun numéro ni nom affiché).
+- Tous les lieux du jeu sont posés sur de vraies rues (boulangerie, resto, magasins, agence immo, maisons) ; la gare = Gare Part-Dieu ; les magasins au Westfield La Part-Dieu.
+- Groupama Stadium + centre d'entraînement + city + five à l'est ; aéroport à l'ouest, reliés par des routes.
+- GPS, minicarte, passants et voitures suivent les vraies rues ; collisions sur les vrais bâtiments.
+- Nouvelle carrière = nouvelle vie : la ville repart de zéro (argent, amis, téléphone, maisons).
+- Nouveau fichier : ville_reelle.js (générique : Marseille et Paris viendront dedans).
+
 ## v15.7 — 22/12/2026 — Lyon : la Part-Dieu
 - Les vraies tours de la Part-Dieu, faites dans Blender à leur emplacement réel (OpenStreetMap) : la Tour Part-Dieu (« le Crayon », 142 m + sa pointe), la Tour Incity (170 m + flèche), la Tour Oxygène (115 m), la Tour Swiss Life (82 m).
 - 638 platanes placés aux vrais emplacements des arbres (OSM), affichés en instances (léger pour le téléphone).

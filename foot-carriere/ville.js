@@ -5,7 +5,7 @@
 import { makeRetargeter } from './3d/retarget.js';
 import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
-import { addLyon, collideLyon } from './quartier_lyon.js';
+import { isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
 const NAMES = ['Yanis','Inès','Karim','Léa','Moussa','Sarah','Nathan','Lina','Bilal','Chloé','Rayan','Maya','Enzo','Jade','Samy','Nour','Hugo','Aya','Ilyes','Manon','Adam','Emma','Sofiane','Camille'];
@@ -365,7 +365,11 @@ function solidRaw(x, z, w, d) { V.solids.push({ x0: x - w / 2, x1: x + w / 2, z0
 const BLOCK = 44, ROAD = 12, N = 5, SPAN = N * BLOCK + (N + 1) * ROAD, HALF = SPAN / 2;
 const lotCenter = (i, j) => [-HALF + ROAD + i * (BLOCK + ROAD) + BLOCK / 2, -HALF + ROAD + j * (BLOCK + ROAD) + BLOCK / 2];
 function buildCity(S) {
-  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.inst = {};
+  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.inst = {}; V.real = null; V.lyon = null;
+  if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
+    if (V.S && V.S.fog) { V.S.fog.near = 140; V.S.fog.far = 650 }
+    return buildReal(V.realR, W, T, X, V, { sign, label, model, place, cityOf, HOUSES });
+  }
   const solid = solidRaw;
   // sol : asphalte, marquages, passages piétons, trottoirs avec bordures
   const asph = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#2e3034'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = 30 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5) }
@@ -530,7 +534,7 @@ function buildCity(S) {
   V.spots.push({ x: 0, z: HALF + 14, r: 7, kind: 'match', fmt: 'plage', name: 'Beach soccer' });
   for (let k = -6; k <= 6; k++) if (k) place('arbre2', k * 24, HALF + 4, k, 1.1);
   const bs = sign('BEACH SOCCER', '#ffd23a', '#0b4a7a', 10); bs.position.set(0, 4, HALF + 8); bs.rotation.y = Math.PI; W.add(bs);
-  V.lyon = null; if (V.S && V.S.fog) { V.S.fog.near = 90; V.S.fog.far = 320 } if (cityOf().id === 'lyon') addLyon({ W, T, X, V, HALF, ROAD, BLOCK }).then(() => { if (V.lyon && V.lyon.ready) toastV('🏙️ Lyon réel : le quartier Récamier → Part-Dieu est à l\'est de la ville (© contributeurs OpenStreetMap)') }).catch(e => console.warn('Lyon réel', e));
+  if (V.S && V.S.fog) { V.S.fog.near = 90; V.S.fog.far = 320 }
   return W;
 }
 
@@ -711,7 +715,7 @@ function talk(npc) {
 
 // ---------------------------------------------------------------- PNJ
 function randLook(kits) { return { skin: (Math.random() * 6) | 0, hair: Math.random() < .22 ? 1 : 0, hairC: (Math.random() * 6) | 0, col: `hsl(${(Math.random() * 360) | 0},${35 + Math.random() * 35 | 0}%,${28 + Math.random() * 30 | 0}%)`, kit: Math.random() < .18 ? kits[(Math.random() * kits.length) | 0] : null, shoesCol: SHOES[(Math.random() * SHOES.length) | 0][1], shorts: ['#2a3550', '#1c1c1f', '#3b3f46', '#6b5b45', '#1e3a8a'][(Math.random() * 5) | 0], h: .9 + Math.random() * .16 } }
-function sidewalkPoint() { const road = (Math.random() * (N + 1)) | 0, horiz = Math.random() < .5, c = -HALF + ROAD / 2 + road * (BLOCK + ROAD) + (Math.random() < .5 ? -1 : 1) * (ROAD / 2 + 1.1), p = (Math.random() - .5) * SPAN * .9; return { horiz, x: horiz ? p : c, z: horiz ? c : p } }
+function sidewalkPoint() { if (V.real) { const r = realSidewalk(V.real); return { horiz: true, x: r.x, z: r.z, path: r.path } } const road = (Math.random() * (N + 1)) | 0, horiz = Math.random() < .5, c = -HALF + ROAD / 2 + road * (BLOCK + ROAD) + (Math.random() < .5 ? -1 : 1) * (ROAD / 2 + 1.1), p = (Math.random() - .5) * SPAN * .9; return { horiz, x: horiz ? p : c, z: horiz ? c : p } }
 function spawnNPCs() {
   for (const n of V.npcs || []) V.S.remove(n.P.g);
   V.npcs = []; const kits = Object.values(V.api.KIT_IMG);
@@ -721,13 +725,13 @@ function spawnNPCs() {
     const look = randLook(kits), name = role === 'rencontre' ? ['Inès', 'Sarah', 'Lina', 'Maya', 'Jade', 'Nour'][(k + cityOf().n.length) % 6] : NAMES[(k * 2 + cityOf().n.length) % NAMES.length]; if (role === 'rencontre') { look.hair = 0; look.h = .93 }
     const P = makePerson(look), tag = label((role === 'rencontre' ? '💗 ' : role === 'agent' ? '💼 ' : role === 'coach' ? '🧢 ' : role === 'journaliste' ? '🎤 ' : '') + name, role === 'pote' ? '#7dffb1' : role === 'rencontre' ? '#ff9ad0' : '#9cc3ff'); tag.position.y = 2.3; P.g.add(tag);
     const sp = sidewalkPoint(); P.g.position.set(sp.x, .2, sp.z); V.S.add(P.g);
-    V.npcs.push({ P, name, role, mode: 'walk', horiz: sp.horiz, dir: Math.random() < .5 ? -1 : 1, sp: 1.1 + Math.random() * .6, cool: 0 });
+    V.npcs.push({ P, name, role, mode: 'walk', path: sp.path, horiz: sp.horiz, dir: Math.random() < .5 ? -1 : 1, sp: 1.1 + Math.random() * .6, cool: 0 });
   });
   // passants : ils marchent, discutent entre eux, attendent au téléphone… on ne peut pas tous leur parler
   for (let k = 0; k < 18; k++) {
     const P = makePerson(randLook(kits)), sp = sidewalkPoint(), mode = k < 11 ? 'walk' : k < 15 ? 'chat' : 'phone';
     P.g.position.set(sp.x, .2, sp.z); V.S.add(P.g);
-    const n = { P, name: NAMES[(k * 5 + 3) % NAMES.length], role: 'passant', mode, horiz: sp.horiz, dir: Math.random() < .5 ? -1 : 1, sp: .9 + Math.random() * .9, cool: 0, pause: 0 };
+    const n = { P, name: NAMES[(k * 5 + 3) % NAMES.length], role: 'passant', mode, path: sp.path, horiz: sp.horiz, dir: Math.random() < .5 ? -1 : 1, sp: .9 + Math.random() * .9, cool: 0, pause: 0 };
     V.npcs.push(n);
     if (mode === 'chat' && k % 2 === 1) { const a = V.npcs[V.npcs.length - 2]; P.g.position.set(a.P.g.position.x + (a.horiz ? 1.1 : 0), .2, a.P.g.position.z + (a.horiz ? 0 : 1.1)); a.P.g.lookAt(P.g.position.x, .2, P.g.position.z); P.g.lookAt(a.P.g.position.x, .2, a.P.g.position.z) }
   }
@@ -856,8 +860,8 @@ function travel(C, mode) {
     ${mode === 'avion' ? '<div style="position:absolute;bottom:0;left:0;right:0;font-size:34px;opacity:.7">☁️ &nbsp; ☁️ &nbsp;&nbsp; ☁️ &nbsp; ☁️</div>' : '<div style="position:absolute;bottom:22px;left:0;right:0;height:4px;background:repeating-linear-gradient(90deg,#999 0 18px,transparent 18px 30px)"></div>'}</div>
     <h2 style="margin:0">${mode === 'avion' ? 'Atterrissage' : 'Arrivée'} à ${C.n}…</h2><p style="color:#e8eefb">🏟️ ${C.stade} t'attend</p></div></div>`);
   V.root.appendChild(ov); requestAnimationFrame(() => { const v = ov.querySelector('.veh'); v.style.left = '105%'; if (mode === 'avion') v.style.top = '-10px' });
-  setTimeout(() => {
-    V.save.city = C.id; save(); nextSlot(mode === 'avion' ? 2 : 1);
+  setTimeout(async () => {
+    V.save.city = C.id; V.realR = isReal(C.id) ? await loadReal(C.id).catch(e => (console.warn(e), null)) : null; save(); nextSlot(mode === 'avion' ? 2 : 1);
     for (const n of V.npcs || []) V.S.remove(n.P.g); for (const g of V.guests || []) V.S.remove(g.P.g); if (V.SO) V.SO.clear();
     gpsStop(); if (V.driving) exitCar(); V.fly = null; V.inside = false; V.me.g.visible = true; if (V.car) { V.S.remove(V.car.g); V.car = null }
     if (V.world) V.S.remove(V.world); V.world = buildCity(V.S); setDay(); spawnNPCs(); spawnGuests();
@@ -1421,6 +1425,7 @@ function spawnCar(near) {
   V.car = { g, id: o.id, spec: CARS_SHOP.find(x => x.id === o.id), x: st.x, z: st.z, yaw: st.yaw, v: 0, steer: 0 }; V.S.add(g); syncCar();
 }
 function roadNear(x, z) { // point de chaussée le plus proche, voiture dans le sens de la route
+  if (V.real) { const q = realRoadNear(V.real, x, z); const s = q.r ? q.r.half * .45 : 2; return { x: q.x + Math.sin(q.yaw) * s, z: q.z + Math.cos(q.yaw) * s, yaw: q.yaw } }
   const k = Math.round((x + HALF - ROAD / 2) / (BLOCK + ROAD)), l = Math.round((z + HALF - ROAD / 2) / (BLOCK + ROAD));
   const cx = -HALF + ROAD / 2 + Math.max(0, Math.min(N, k)) * (BLOCK + ROAD), cz = -HALF + ROAD / 2 + Math.max(0, Math.min(N, l)) * (BLOCK + ROAD);
   return Math.abs(x - cx) < Math.abs(z - cz) ? { x: cx + 2.4, z, yaw: Math.PI / 2 } : { x, z: cz + 2.4, yaw: 0 };
@@ -1465,13 +1470,16 @@ function onRoad(x, z) {
   cands.forEach(c => { c.d = Math.hypot(c.p[0] - x, c.p[1] - z) + (blocked(c) ? 1e4 : 0) }); cands.sort((a, b) => a.d - b.d); return cands[0];
 }
 function gpsRoute() {
+  if (V.real) { const G = V.gps, p = V.me.g.position; G.pts = realRoute(V.real, p.x, p.z, G.sp.x, G.sp.z); return gpsDraw(G) }
   const G = V.gps, p = V.me.g.position, A = onRoad(p.x, p.z), B = onRoad(G.sp.x, G.sp.z), a = A.node, b = B.node;
   const pts = [[p.x, p.z], A.p]; let [k, l] = a; pts.push(nodeXY(k, l));
   const dx = Math.sign(b[0] - k), dz = Math.sign(b[1] - l), xFirst = Math.abs(b[0] - k) >= Math.abs(b[1] - l);
   const stepX = () => { while (k !== b[0]) { k += dx; pts.push(nodeXY(k, l)) } }, stepZ = () => { while (l !== b[1]) { l += dz; pts.push(nodeXY(k, l)) } };
   if (xFirst) { stepX(); stepZ() } else { stepZ(); stepX() }
   pts.push(B.p);
-  pts.push([G.sp.x, G.sp.z]); G.pts = pts;
+  pts.push([G.sp.x, G.sp.z]); G.pts = pts; gpsDraw(G);
+}
+function gpsDraw(G) { const pts = G.pts;
   if (G.line) V.S.remove(G.line);
   const grp = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0x22d3ff, transparent: true, opacity: .85, depthWrite: false });
   for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if (L < .1) continue; const m = new T.Mesh(new T.PlaneGeometry(L + 1, 1.1).rotateX(-Math.PI / 2), mat); m.position.set((x0 + x1) / 2, .07, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); grp.add(m);
@@ -1495,7 +1503,7 @@ function segDist(x, z, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx
 function minimap() {
   const c = V.mini, g = c.getContext('2d'), W = c.width, p = V.me.g.position, sc = W / 160;
   g.fillStyle = '#1d2330'; g.fillRect(0, 0, W, W); g.save(); g.translate(W / 2, W / 2); g.rotate(-V.yaw + Math.PI); g.translate(-p.x * sc, -p.z * sc);
-  g.strokeStyle = '#59606e'; g.lineWidth = ROAD * sc; for (let k = 0; k <= N; k++) { const c0 = nodeXY(k, 0)[0]; g.beginPath(); g.moveTo(c0 * sc, -HALF * sc); g.lineTo(c0 * sc, HALF * sc); g.moveTo(-HALF * sc, c0 * sc); g.lineTo(HALF * sc, c0 * sc); g.stroke() }
+  if (V.real) drawRoads(V.real, g, sc); else { g.strokeStyle = '#59606e'; g.lineWidth = ROAD * sc; for (let k = 0; k <= N; k++) { const c0 = nodeXY(k, 0)[0]; g.beginPath(); g.moveTo(c0 * sc, -HALF * sc); g.lineTo(c0 * sc, HALF * sc); g.moveTo(-HALF * sc, c0 * sc); g.lineTo(HALF * sc, c0 * sc); g.stroke() } }
   if (V.gps && V.gps.pts) { g.strokeStyle = '#22d3ff'; g.lineWidth = 4; g.beginPath(); V.gps.pts.forEach(([x, z], i) => i ? g.lineTo(x * sc, z * sc) : g.moveTo(x * sc, z * sc)); g.stroke(); g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(V.gps.sp.x * sc, V.gps.sp.z * sc, 6, 0, 7); g.fill() }
   g.restore(); g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(W / 2, W / 2 - 8); g.lineTo(W / 2 - 6, W / 2 + 6); g.lineTo(W / 2 + 6, W / 2 + 6); g.fill();
 }
@@ -1548,7 +1556,7 @@ function collide(p) {
   if (V.inside && V.room.ell) ellClamp(p, V.room.o, V.room.ell[0], V.room.ell[1]);
   if (V.inside) { const R = V.room, O = R.o; p.x = Math.max(O.x + R.b[0], Math.min(O.x + R.b[1], p.x)); p.z = Math.max(O.z + R.b[2], Math.min(O.z + R.b[3], p.z)); for (const b of R.solids) { const x0 = O.x + b.x0 - .3, x1 = O.x + b.x1 + .3, z0 = O.z + b.z0 - .3, z1 = O.z + b.z1 + .3; if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const dx = Math.min(p.x - x0, x1 - p.x), dz = Math.min(p.z - z0, z1 - p.z); if (dx < dz) p.x = p.x - x0 < x1 - p.x ? x0 : x1; else p.z = p.z - z0 < z1 - p.z ? z0 : z1 } } return }
   for (const b of V.solids) { if (p.x > b.x0 - .4 && p.x < b.x1 + .4 && p.z > b.z0 - .4 && p.z < b.z1 + .4) { const dx = Math.min(p.x - (b.x0 - .4), b.x1 + .4 - p.x), dz = Math.min(p.z - (b.z0 - .4), b.z1 + .4 - p.z); if (dx < dz) p.x = p.x - (b.x0 - .4) < b.x1 + .4 - p.x ? b.x0 - .4 : b.x1 + .4; else p.z = p.z - (b.z0 - .4) < b.z1 + .4 - p.z ? b.z0 - .4 : b.z1 + .4 } }
-  if (!V.inside && collideLyon(V.lyon, p)) { p.x = Math.min(V.lyon.x1, p.x); p.z = Math.max(V.lyon.z0, Math.min(V.lyon.z1, p.z)); return }
+  if (!V.inside && V.real) { collideReal(V.real, p); return }
   p.x = Math.max(-HALF - 30, Math.min(HALF + 30, p.x)); p.z = Math.max(-HALF - 30, Math.min(HALF + 32, p.z));
 }
 function frame(now) {
@@ -1578,7 +1586,8 @@ function frame(now) {
       const stop = (talky && d < 2.4) || n.mode !== 'walk' || n.pause > 0;
       if (n.pause > 0) n.pause -= dt; else if (n.mode === 'walk' && Math.random() < dt * .02) n.pause = 2 + Math.random() * 4;   // s'arrête regarder une vitrine
       if (n.fan && d > 1.8) { const a = Math.atan2(me.x - g.position.x, me.z - g.position.z); g.position.x += Math.sin(a) * 2.2 * dt; g.position.z += Math.cos(a) * 2.2 * dt; g.rotation.y = a; if (d < 60) animate(n.P, 2.2, dt); continue }
-      if (!stop) { if (n.horiz) g.position.x += n.dir * n.sp * dt; else g.position.z += n.dir * n.sp * dt; const lim = HALF - 4; if ((n.horiz ? g.position.x : g.position.z) * n.dir > lim) n.dir *= -1; g.rotation.y = n.horiz ? (n.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (n.dir > 0 ? 0 : Math.PI) }
+      if (!stop && n.path && V.real) walkStep(n, g, dt);
+      else if (!stop) { if (n.horiz) g.position.x += n.dir * n.sp * dt; else g.position.z += n.dir * n.sp * dt; const lim = HALF - 4; if ((n.horiz ? g.position.x : g.position.z) * n.dir > lim) n.dir *= -1; g.rotation.y = n.horiz ? (n.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (n.dir > 0 ? 0 : Math.PI) }
       else if (talky && d < 2.4) { const a = Math.atan2(me.x - g.position.x, me.z - g.position.z); g.rotation.y = a }
       if (d < 55) animate(n.P, stop ? 0 : n.sp, dt * (n.mode === 'walk' ? 1 : .7));
     }
@@ -1640,6 +1649,10 @@ export const _dbg = { v: () => V, jd: () => V.JD, tel: () => V.TEL, so: () => V.
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load(); V.inside = false; V.room = null; V.inter = null; V.interLights = null; V.shopG = null; V.luxG = null; V.stadeG = null; V.stadeC = null;   // nouvelle scène à chaque ouverture : les pièces en cache (intérieur, boutiques, stade) sont reconstruites dedans ; une pièce (stade, maison…) restée active en quittant ne doit pas suivre à la réouverture
   { const raw = api.career; if (raw && !raw.__club) { api.career = function () { const c = raw.apply(this, arguments); if (c && c.short) { const id = CLUB_CITY[c.short]; if (id) c.city = id; if (CLUB_STADE[c.short]) c.stade = CLUB_STADE[c.short] } return c }; api.career.__club = 1 } }
+  { // nouvelle carrière = nouvelle vie : on repart de zéro (argent, amis, maisons, téléphone…), pas les infos de l'ancienne partie
+    const c0 = api.career && api.career();
+    if (c0 && c0.seed != null && V.save.seed !== c0.seed) { try { localStorage.removeItem(SAVE_KEY) } catch (e) {} V.save = load(); V.save.seed = c0.seed }
+  }
   if (!localStorage.getItem(SAVE_KEY)) { const c = api.career && api.career(); if (c && c.city) { V.save.city = c.city; V.save.homeCity = c.city } save() }
   { // chaque club a SA ville : si tu as signé ailleurs, tu déménages dans la ville du nouveau club
     V.moved = null; const c = api.career && api.career(); V.clubStade = c && c.stade || null;
@@ -1677,7 +1690,7 @@ export async function open(api) {
   try { const M = await import('./telephone.js' + new URL(import.meta.url).search); V.TEL = M.makePhone({ V, panel, closePanel, toastV, hm, DOW, save, hud, dayEvents, gpsStart, leave, phone, coachName: () => V.JD ? V.JD.coachName() : 'du club' }) } catch (e) { console.error('téléphone indisponible', e); V.TEL = null }
   V.SO = null; if (V.TEL) try { const M = await import('./sorties.js' + new URL(import.meta.url).search); V.SO = M.makeOutings({ V, TEL: () => V.TEL, makePerson, label, animate, panel, closePanel, toastV, hm, save, advance, pay, food, friendly: (f, n) => startFriendly(f, n), spotAct, IN, stade: { o: ST, loge: ST_LOGE }, enterStade: () => enterStade(V.spots.find(s => s.kind === 'club')) }) } catch (e) { console.error('sorties indisponibles', e); V.SO = null }
   V.IMMO = null; try { const M = await import('./immo.js' + new URL(import.meta.url).search); V.IMMO = M.makeImmo({ V, HOUSES, IN, buildInterior, makePerson, label, animate, panel, closePanel, toastV, pay, save, hud, advance, gpsStart, cityOf, exitCar }) } catch (e) { console.error('immobilier indisponible', e); V.IMMO = null }
-  syncWeek(); V.world = buildCity(V.S); setDay();
+  syncWeek(); V.realR = isReal(cityOf().id) ? await loadReal(cityOf().id).catch(e => (console.warn(e), null)) : null; V.world = buildCity(V.S); setDay();
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);
   spawnNPCs(); spawnGuests(); bindControls(); V.yaw = Math.PI;
   V.root.querySelector('.vload').remove(); V.on = true; V.last = 0; requestAnimationFrame(frame);
