@@ -1,4 +1,9 @@
 # Changelog
+## v16.0 — 22/12/2026 — Nouvelles têtes
+- Fini les crânes chauves : vraies coiffures faites dans Blender sur le squelette du joueur (dégradé, rasé, bouclés, crête, twists) + barbes (bouc, barbe), teintées selon la couleur de cheveux.
+- Choix « Coiffure » (5) et « Barbe » (3) dans la création du joueur ; les passants ont des coiffures et barbes variées.
+- Fichier : 3d/coiffures.glb (950 Ko), lié au squelette existant (aucune animation cassée).
+
 ## v15.9 — 22/12/2026 — Façades lyonnaises refaites
 - Nouvelles façades du quartier faites dans Blender à partir de vraies textures de pierre (Poly Haven, CC0) : couleurs lyonnaises (ocre, rose, jaune pâle, pierre grise), fenêtres à petits bois, persiennes repliées, chambranles, balcons filants en fer forgé.
 - Rez-de-chaussée variés : vraies vitrines (portants, spots), cafés avec store rayé, portes cochères en bois, rideaux métalliques, bossages — fini les « étagères à livres » partout.

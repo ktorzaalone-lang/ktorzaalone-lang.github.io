@@ -224,6 +224,21 @@ async function loadModel() {
   const hx = hb ? hb.position.x : 0, hy = hb ? hb.position.y : 0;
   g.animations.forEach(c => { c.tracks.forEach(t => { if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = hx; v[i + 1] = hy } } }); CLIPS[c.name] = c });
   const bb = new T.Box3().setFromObject(SRC, true); SCALE = 1.8 / Math.max(.1, bb.max.y - bb.min.y);
+  // coiffures et barbes faites dans Blender (même squelette que le joueur)
+  HAIRS = {}; try { const h = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/coiffures.glb', ok, undefined, ko)); h.scene.updateMatrixWorld(true); h.scene.traverse(o => { const k = o.isSkinnedMesh && (o.name.match(/^(Hair|Beard)_\d/) || [])[0]; if (k) HAIRS[k] = o }) } catch (e) { console.warn('coiffures', e) }
+}
+let HAIRS = {};
+const HAIR_STYLES = ['Hair_0', null, 'Hair_2', 'Hair_3', 'Hair_4'], BEARDS = [null, 'Beard_1', 'Beard_2'];
+function addHair(root, look, hc) {
+  let body = null; root.traverse(o => { if (o.isSkinnedMesh && /^Body/.test(o.name) && !body) body = o }); if (!body) return;
+  const bones = {}; body.skeleton.bones.forEach(b => bones[b.name] = b);
+  for (const key of [HAIR_STYLES[(look.hair || 0) % HAIR_STYLES.length], BEARDS[look.beard || 0]]) {
+    const src = key && HAIRS[key]; if (!src) continue;
+    const mat = src.material.clone(); mat.color = hc.clone().multiplyScalar(2.2); mat.roughness = .85; mat.metalness = 0;
+    const m = new T.SkinnedMesh(src.geometry, mat); m.name = key; m.castShadow = true; m.frustumCulled = false;
+    body.parent.add(m); m.position.copy(body.position); m.quaternion.copy(body.quaternion); m.scale.copy(body.scale);
+    m.bind(new T.Skeleton(src.skeleton.bones.map(b => bones[b.name] || body.skeleton.bones[0]), src.skeleton.boneInverses), body.bindMatrix);
+  }
 }
 // ---------------------------------------------------------------- façade de STRIDE LAB (boutique de sneakers) : vitrines remplies, auvent, enseigne lumineuse, porte vitrée
 function storeFront(W, x, z) {
@@ -316,6 +331,7 @@ function makePerson(look) {
     else if (/^Hair/.test(n)) { if (look.hair === 1) o.visible = false; else { o.material = new T.MeshStandardMaterial({ color: hc, roughness: .85 }) } }
     else if (/^Eyelash/.test(n)) o.visible = false;
   });
+  addHair(root, look, hc);
   const mixer = new T.AnimationMixer(root), A = {};
   for (const k of ['idle', 'course', 'tete', 'frappe', 'controle']) if (CLIPS[k]) A[k] = mixer.clipAction(CLIPS[k]);
   A.idle.play(); A.course.play(); A.course.setEffectiveWeight(0);
@@ -593,7 +609,7 @@ function panel(html, onclick) {
 function closePanel() { if (V.panelEl) { V.panelEl.remove(); V.panelEl = null } V.paused = false; if (V.look) endLook() }
 
 // ---------------------------------------------------------------- avatar
-function myLook() { const a = V.save.av; return { skin: a.skin, hair: a.hair, hairC: a.hairC, kit: a.kit, col: a.col, shoesCol: V.trying ? V.trying.c : shoeColOf(a), shorts: a.shorts || '#1c1f27', h: a.h || 1 } }
+function myLook() { const a = V.save.av; return { skin: a.skin, hair: a.hair, beard: a.beard || 0, hairC: a.hairC, kit: a.kit, col: a.col, shoesCol: V.trying ? V.trying.c : shoeColOf(a), shorts: a.shorts || '#1c1f27', h: a.h || 1 } }
 function rebuildMe() { const old = V.me; const P = makePerson(myLook()); if (V.save.name) { const t = label('⭐ ' + V.save.name, '#ffd34d'); t.position.y = 2.35; P.g.add(t); P.tag = t } if (old) { P.g.position.copy(old.g.position); P.g.rotation.y = old.g.rotation.y; V.S.remove(old.g) } V.S.add(P.g); V.me = P }
 const TENUES = ['#1d4ed8', '#e11d48', '#111827', '#f5f5f5', '#16a34a', '#f59e0b', '#7c3aed', '#0ea5e9'], SHORTS = ['#1c1f27', '#f5f5f5', '#1e3a8a', '#7f1d1d', '#3f3f46'];
 function creator(first) {
@@ -604,7 +620,8 @@ function creator(first) {
   panel(`<h2>${first ? '⭐ Crée ton joueur' : '🪞 Ton look'}</h2><p>${first ? 'Choisis la tête, le style et les habits de ton bonhomme. Tu pourras tout changer plus tard (bouton 🪞 ou le dressing chez toi).' : 'Change ton style quand tu veux.'}</p>
     <b>Ton nom</b><div class="row"><input class="vname" value="${(V.save.name || '').replace(/"/g, '')}" maxlength="20" placeholder="Ton nom de joueur" style="flex:1;padding:10px;border-radius:12px;border:1px solid #fff3;background:#16213a;color:#fff;font:inherit"></div>
     <b>Visage · couleur de peau</b><div class="row">${sw('skin', SKINS.map(c => `rgb(${c.map(v => v * 255 | 0)})`), a.skin)}</div>
-    <b>Coiffure</b><div class="row">${['💇 Cheveux courts', '🧑‍🦲 Crâne rasé'].map((n, i) => `<button class="btn ${a.hair === i ? 'on' : ''}" data-v="hair:${i}">${n}</button>`).join('')}</div>
+    <b>Coiffure</b><div class="row">${['💇 Dégradé', '🧑‍🦲 Rasé', '🌀 Bouclés', '🔥 Crête', '〰️ Twists'].map((n, i) => `<button class="btn ${a.hair === i ? 'on' : ''}" data-v="hair:${i}">${n}</button>`).join('')}</div>
+    <b>Barbe</b><div class="row">${['Sans', '🧔 Bouc', '🧔‍♂️ Barbe'].map((n, i) => `<button class="btn ${(a.beard || 0) === i ? 'on' : ''}" data-v="beard:${i}">${n}</button>`).join('')}</div>
     <b>Couleur des cheveux</b><div class="row">${sw('hairC', HAIRC.map(c => `rgb(${c.map(v => v * 255 | 0)})`), a.hairC)}</div>
     <b>Taille</b><div class="row">${[['Petit', .94], ['Moyen', 1], ['Grand', 1.06]].map(([n, h]) => `<button class="btn ${(a.h || 1) === h ? 'on' : ''}" data-v="h:${h}">${n}</button>`).join('')}</div>
     <b>Haut</b><div class="row">${sw('col', TENUES, TENUES.indexOf(a.col))}${(V.save.items.filter(x => x.startsWith('kit:')).map(x => x.slice(4))).map(f => `<button class="btn ${a.kit === f ? 'on' : ''}" data-v="kit:${f}" style="padding:2px"><img src="3d/kits/${f}" style="width:38px;height:38px;border-radius:8px;display:block"></button>`).join('')}</div>
@@ -627,7 +644,8 @@ function relookingOld() {
   const a = V.save.av, kits = Object.entries(V.api.KIT_IMG);
   const html = `<h2>🪞 Relooking</h2><p>Change ton joueur : peau, cheveux, maillot, crampons. Tout est gratuit (budget illimité).</p>
   <b>Couleur de peau</b><div class="row">${SKINS.map((c, i) => `<button class="sw" data-v="skin:${i}" style="background:rgb(${c.map(v => v * 255 | 0)});${a.skin === i ? 'outline:3px solid #ffd34d' : ''}"></button>`).join('')}</div>
-  <b>Coiffure</b><div class="row">${['Cheveux courts', 'Crâne rasé'].map((n, i) => `<button class="btn ${a.hair === i ? 'on' : ''}" data-v="hair:${i}">${n}</button>`).join('')}</div>
+  <b>Coiffure</b><div class="row">${['Dégradé', 'Rasé', 'Bouclés', 'Crête', 'Twists'].map((n, i) => `<button class="btn ${a.hair === i ? 'on' : ''}" data-v="hair:${i}">${n}</button>`).join('')}</div>
+  <b>Barbe</b><div class="row">${['Sans', 'Bouc', 'Barbe'].map((n, i) => `<button class="btn ${(a.beard || 0) === i ? 'on' : ''}" data-v="beard:${i}">${n}</button>`).join('')}</div>
   <b>Couleur des cheveux</b><div class="row">${HAIRC.map((c, i) => `<button class="sw" data-v="hairC:${i}" style="background:rgb(${c.map(v => v * 255 | 0)});${a.hairC === i ? 'outline:3px solid #ffd34d' : ''}"></button>`).join('')}</div>
   <b>Maillot</b><div class="grid">${(V.save.items.filter(x => x.startsWith('kit:')).length ? V.save.items.filter(x => x.startsWith('kit:')).map(x => x.slice(4)) : []).map(f => `<button class="it ${a.kit === f ? 'on' : ''}" data-v="kit:${f}"><img src="3d/kits/${f}">${(kits.find(k => k[1] === f) || [f])[0]}</button>`).join('') || '<p>Achète des maillots au <b>Foot Shop</b> pour les porter.</p>'}
   <button class="it" data-v="kit:">Tee-shirt uni</button></div>
@@ -714,7 +732,7 @@ function talk(npc) {
 }
 
 // ---------------------------------------------------------------- PNJ
-function randLook(kits) { return { skin: (Math.random() * 6) | 0, hair: Math.random() < .22 ? 1 : 0, hairC: (Math.random() * 6) | 0, col: `hsl(${(Math.random() * 360) | 0},${35 + Math.random() * 35 | 0}%,${28 + Math.random() * 30 | 0}%)`, kit: Math.random() < .18 ? kits[(Math.random() * kits.length) | 0] : null, shoesCol: SHOES[(Math.random() * SHOES.length) | 0][1], shorts: ['#2a3550', '#1c1c1f', '#3b3f46', '#6b5b45', '#1e3a8a'][(Math.random() * 5) | 0], h: .9 + Math.random() * .16 } }
+function randLook(kits) { return { skin: (Math.random() * 6) | 0, hair: [0, 0, 1, 2, 3, 4][(Math.random() * 6) | 0], beard: Math.random() < .35 ? 1 + (Math.random() * 2 | 0) : 0, hairC: (Math.random() * 6) | 0, col: `hsl(${(Math.random() * 360) | 0},${35 + Math.random() * 35 | 0}%,${28 + Math.random() * 30 | 0}%)`, kit: Math.random() < .18 ? kits[(Math.random() * kits.length) | 0] : null, shoesCol: SHOES[(Math.random() * SHOES.length) | 0][1], shorts: ['#2a3550', '#1c1c1f', '#3b3f46', '#6b5b45', '#1e3a8a'][(Math.random() * 5) | 0], h: .9 + Math.random() * .16 } }
 function sidewalkPoint() { if (V.real) { const r = realSidewalk(V.real); return { horiz: true, x: r.x, z: r.z, path: r.path } } const road = (Math.random() * (N + 1)) | 0, horiz = Math.random() < .5, c = -HALF + ROAD / 2 + road * (BLOCK + ROAD) + (Math.random() < .5 ? -1 : 1) * (ROAD / 2 + 1.1), p = (Math.random() - .5) * SPAN * .9; return { horiz, x: horiz ? p : c, z: horiz ? c : p } }
 function spawnNPCs() {
   for (const n of V.npcs || []) V.S.remove(n.P.g);
@@ -722,7 +740,7 @@ function spawnNPCs() {
   // personnages avec qui on peut vraiment parler (étiquette au-dessus de la tête)
   const roles = ['rencontre', 'pote', 'pote', 'agent', 'coach', 'journaliste', 'pote', 'rencontre'];
   roles.forEach((role, k) => {
-    const look = randLook(kits), name = role === 'rencontre' ? ['Inès', 'Sarah', 'Lina', 'Maya', 'Jade', 'Nour'][(k + cityOf().n.length) % 6] : NAMES[(k * 2 + cityOf().n.length) % NAMES.length]; if (role === 'rencontre') { look.hair = 0; look.h = .93 }
+    const look = randLook(kits), name = role === 'rencontre' ? ['Inès', 'Sarah', 'Lina', 'Maya', 'Jade', 'Nour'][(k + cityOf().n.length) % 6] : NAMES[(k * 2 + cityOf().n.length) % NAMES.length]; if (role === 'rencontre') { look.hair = 0; look.beard = 0; look.h = .93 }
     const P = makePerson(look), tag = label((role === 'rencontre' ? '💗 ' : role === 'agent' ? '💼 ' : role === 'coach' ? '🧢 ' : role === 'journaliste' ? '🎤 ' : '') + name, role === 'pote' ? '#7dffb1' : role === 'rencontre' ? '#ff9ad0' : '#9cc3ff'); tag.position.y = 2.3; P.g.add(tag);
     const sp = sidewalkPoint(); P.g.position.set(sp.x, .2, sp.z); V.S.add(P.g);
     V.npcs.push({ P, name, role, mode: 'walk', path: sp.path, horiz: sp.horiz, dir: Math.random() < .5 ? -1 : 1, sp: 1.1 + Math.random() * .6, cool: 0 });
@@ -773,7 +791,7 @@ const net = {
   },
   rebuild(id) {
     const p = this.peers[id]; if (!SRC || !V.S) return; if (p.P) V.S.remove(p.P.g); const a = p.av || {};
-    p.P = makePerson({ skin: a.skin || 0, hair: a.hair || 0, hairC: a.hairC || 0, kit: a.kit, col: a.col || '#888', shoesCol: shoeColOf(a) });
+    p.P = makePerson({ skin: a.skin || 0, hair: a.hair || 0, beard: a.beard || 0, hairC: a.hairC || 0, kit: a.kit, col: a.col || '#888', shoesCol: shoeColOf(a) });
     const tag = label('🌐 ' + (p.name || 'Joueur'), '#7fd6ff'); tag.position.y = 2.35; p.P.g.add(tag); if (p.x != null) p.P.g.position.set(p.x, 0, p.z); V.S.add(p.P.g);
   },
   drop(id) { const p = this.peers[id]; if (p && p.P && V.S) V.S.remove(p.P.g); delete this.peers[id] },
