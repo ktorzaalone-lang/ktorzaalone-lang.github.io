@@ -1,4 +1,11 @@
 # Changelog
+## v16.3 — 22/12/2026 — Le VRAI Marseille
+- Joueur de l'OM = tu vis dans le vrai Marseille : 1 713 bâtiments OpenStreetMap autour du Vieux-Port (façades provençales faites dans Blender : volets verts/bleus/gris, toits en tuiles), le Vieux-Port en eau avec ses quais.
+- Notre-Dame de la Garde (Blender) sur sa colline, à sa vraie place, visible depuis le port. Brouillard repoussé à Marseille pour la voir.
+- Orange Vélodrome (Blender) : toit en vague blanc, tribunes bleu ciel, pelouse rayée ; centre d'entraînement, city et five à côté.
+- Lieux du jeu sur de vraies rues : Rue Sainte (studio), Rue Paradis, Rue Grignan (luxe), Rue Saint-Ferréol, la Canebière, Centre Bourse (magasins).
+- On ne marche pas sur l'eau ; GPS relié au stade et à l'aéroport.
+
 ## v16.2 — 22/12/2026 — Vrais arbres + nouvelle interface
 - Vrais platanes (Blender) : tronc à écorce en plaques, branches charpentières, feuillage en vraies feuilles de platane découpées (plus de « boules » low-poly), placés aux 638 emplacements réels.
 - Nouvelle interface de la ville : barre d'état en verre dépoli (heure, argent, vitesse), dock d'icônes à droite, minicarte carrée, joystick et bouton d'action épurés. Menus : nouveau thème sombre neutre + accent citron. Le match n'est pas modifié.

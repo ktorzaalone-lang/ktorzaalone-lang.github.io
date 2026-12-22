@@ -383,7 +383,7 @@ const lotCenter = (i, j) => [-HALF + ROAD + i * (BLOCK + ROAD) + BLOCK / 2, -HAL
 function buildCity(S) {
   const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.inst = {}; V.real = null; V.lyon = null;
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
-    if (V.S && V.S.fog) { V.S.fog.near = 140; V.S.fog.far = 650 }
+    if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1] }
     return buildReal(V.realR, W, T, X, V, { sign, label, model, place, cityOf, HOUSES });
   }
   const solid = solidRaw;
