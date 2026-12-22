@@ -1,4 +1,8 @@
 # Changelog
+## v16.7 — 22/12/2026 — Vraies voitures
+- Les 4 voitures (citadine, berline, SUV, coupé sport) refaites dans Blender : vraies proportions, carrosserie arrondie, vitres, toit, jantes alu, phares et feux qui s'allument. Utilisées pour ta voiture, la concession, la circulation et les voitures garées.
+- docs/AVANCEMENT_67_ETAPES.md : où on en est sur chaque phase du master prompt.
+
 ## v16.6 — 22/12/2026 — Conduite plus simple
 - En voiture : vraies pédales à l'écran — GAZ (grosse pédale) et FREIN (reste appuyé à l'arrêt pour reculer) ; le joystick ne sert plus qu'à tourner. Bouton « Sortir ». Le clavier marche toujours.
 

@@ -352,6 +352,8 @@ async function loadAssets() {
   const g2 = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/lieux.glb', ok, undefined, ko));
   g2.scene.children.forEach(o => { ASSETS[o.name] = o; o.traverse(m => { if (m.isMesh) { m.castShadow = !/piste|tarmac|parvis|pelouse|sol/.test(m.material.name); m.receiveShadow = true; if (/lampe|lumiere|led|ecran|fenetre_jour/.test(m.material.name)) m.material.toneMapped = false } }) });
   g.scene.children.forEach(o => { ASSETS[o.name] = o; o.updateMatrixWorld(true); o.traverse(m => { if (m.isMesh && /lampe|feu_|phare/.test(m.material.name)) m.material.toneMapped = false }) });
+  // voitures refaites dans Blender (vraies proportions, vitres, jantes, phares) : remplacent les anciennes
+  try { const g3 = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/voitures.glb', ok, undefined, ko)); g3.scene.children.forEach(o => { if (/^voiture_/.test(o.name)) { o.position.set(0, 0, 0); o.updateMatrixWorld(true); o.traverse(m => { if (m.isMesh && /phare|feu_/.test(m.material.name)) m.material.toneMapped = false }); ASSETS[o.name] = o } }) } catch (e) { console.warn('voitures', e) }
 }
 function place(name, x, z, ry, s, col) { (V.inst[name] = V.inst[name] || []).push([x, z, ry || 0, s || 1, col]) }
 const SHADOW = { imm_haussmann: 1, imm_moderne: 1, maison: 1, arbre: 1, arbre2: 1 };
