@@ -42,16 +42,16 @@ const CARS_SHOP = [   // vraies marques (noms seulement, aucun logo)
   { id: 'golf', n: 'Volkswagen Golf GTI', m: 'voiture_citadine', p: 45900, vmax: 48, acc: 8, col: 0x1c1d22 },
   { id: 'berline', n: 'Mercedes Classe E', m: 'voiture_berline', p: 64000, vmax: 52, acc: 8, col: 0x1c1d22 },
   { id: 'bmw5', n: 'BMW Série 5', m: 'voiture_berline', p: 66000, vmax: 53, acc: 8.2, col: 0x1f4f9c },
-  { id: 'rs6', n: 'Audi RS6 Avant', m: 'voiture_berline', p: 135000, vmax: 62, acc: 11, col: 0x6f747c },
+  { id: 'rs6', n: 'Audi RS6 Avant', m: 'voiture_break', p: 135000, vmax: 62, acc: 11, col: 0x6f747c },
   { id: 'suv', n: 'Range Rover', m: 'voiture_suv', p: 128000, vmax: 50, acc: 7.5, col: 0xeeeeee },
-  { id: 'gclass', n: 'Mercedes-AMG Classe G', m: 'voiture_suv', p: 195000, vmax: 55, acc: 8.5, col: 0x1c1d22 },
+  { id: 'gclass', n: 'Mercedes-AMG Classe G', m: 'voiture_gclass', p: 195000, vmax: 55, acc: 8.5, col: 0x1c1d22 },
   { id: 'urus', n: 'Lamborghini Urus', m: 'voiture_suv', p: 255000, vmax: 66, acc: 12, col: 0xffb000 },
-  { id: 'sport', n: 'Porsche 911 Carrera', m: 'voiture_sport', p: 135000, vmax: 68, acc: 11, col: 0x1f4f9c },
+  { id: 'sport', n: 'Porsche 911 Carrera', m: 'voiture_911', p: 135000, vmax: 68, acc: 11, col: 0x1f4f9c },
   { id: 'm4', n: 'BMW M4 Competition', m: 'voiture_sport', p: 105000, vmax: 66, acc: 10.5, col: 0x2f7a4a },
   { id: 'amggt', n: 'Mercedes-AMG GT', m: 'voiture_sport', p: 170000, vmax: 70, acc: 11.5, col: 0x6f747c },
-  { id: 'supercar', n: 'Ferrari SF90', m: 'voiture_sport', p: 450000, vmax: 82, acc: 14, col: 0xd7263d },
-  { id: 'revuelto', n: 'Lamborghini Revuelto', m: 'voiture_sport', p: 520000, vmax: 84, acc: 14.5, col: 0x2f7a4a },
-  { id: 'chiron', n: 'Bugatti Chiron', m: 'voiture_sport', p: 3000000, vmax: 92, acc: 16, col: 0x1f4f9c }];
+  { id: 'supercar', n: 'Ferrari SF90', m: 'voiture_lambo', p: 450000, vmax: 82, acc: 14, col: 0xd7263d },
+  { id: 'revuelto', n: 'Lamborghini Revuelto', m: 'voiture_lambo', p: 520000, vmax: 84, acc: 14.5, col: 0x2f7a4a },
+  { id: 'chiron', n: 'Bugatti Chiron', m: 'voiture_chiron', p: 3000000, vmax: 92, acc: 16, col: 0x1f4f9c }];
 const CAR_COLS = [['Rouge', 0xd7263d], ['Noir', 0x1c1d22], ['Blanc', 0xeeeeee], ['Bleu', 0x1f4f9c], ['Jaune', 0xffb000], ['Gris', 0x6f747c], ['Vert', 0x2f7a4a], ['Rose', 0xff4fa3]];
 addCities(CITIES);   // une ville pour chaque club (villes_clubs.js)
 const BIG = new Set(['lyon', 'marseille', 'paris', 'monaco', 'madrid', 'barcelone', 'londres', 'manchester', 'liverpool', 'milan', 'turin', 'rome', 'naples', 'munich', 'dortmund', 'lisbonne', 'porto', 'amsterdam', 'istanbul', 'riyad', 'miami', 'newyork', 'losangeles']);
@@ -363,7 +363,7 @@ async function loadAssets() {
   g2.scene.children.forEach(o => { ASSETS[o.name] = o; o.traverse(m => { if (m.isMesh) { m.castShadow = !/piste|tarmac|parvis|pelouse|sol/.test(m.material.name); m.receiveShadow = true; if (/lampe|lumiere|led|ecran|fenetre_jour/.test(m.material.name)) m.material.toneMapped = false } }) });
   g.scene.children.forEach(o => { ASSETS[o.name] = o; o.updateMatrixWorld(true); o.traverse(m => { if (m.isMesh && /lampe|feu_|phare/.test(m.material.name)) m.material.toneMapped = false }) });
   // voitures refaites dans Blender (vraies proportions, vitres, jantes, phares) : remplacent les anciennes
-  try { const g3 = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/voitures.glb', ok, undefined, ko)); g3.scene.children.forEach(o => { if (/^voiture_/.test(o.name)) { o.position.set(0, 0, 0); o.updateMatrixWorld(true); o.traverse(m => { if (m.isMesh && /phare|feu_/.test(m.material.name)) m.material.toneMapped = false }); ASSETS[o.name] = o } }) } catch (e) { console.warn('voitures', e) }
+  for (const f of ['3d/voitures.glb', '3d/voitures2.glb']) try { const g3 = await new Promise((ok, ko) => new X.GLTFLoader().load(f, ok, undefined, ko)); g3.scene.children.forEach(o => { if (/^voiture_/.test(o.name)) { o.position.set(0, 0, 0); o.updateMatrixWorld(true); o.traverse(m => { if (m.isMesh && /phare|feu_/.test(m.material.name)) m.material.toneMapped = false }); ASSETS[o.name] = o } }) } catch (e) { console.warn('voitures', e) }
 }
 function place(name, x, z, ry, s, col) { (V.inst[name] = V.inst[name] || []).push([x, z, ry || 0, s || 1, col]) }
 const SHADOW = { imm_haussmann: 1, imm_moderne: 1, maison: 1, arbre: 1, arbre2: 1 };
@@ -403,7 +403,7 @@ function buildCity(S) {
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1] }
     V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES });
-    V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_sport'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 10 : 22);
+    V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_citadine', 'voiture_break', 'voiture_berline', 'voiture_gclass', 'voiture_911'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 10 : 22);
     return W;
   }
   const solid = solidRaw;

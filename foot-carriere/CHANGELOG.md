@@ -1,4 +1,7 @@
 # Changelog
+## v17.7 — 22/12/2026 — Silhouettes de vraies voitures
+- 5 nouvelles carrosseries Blender : Mercedes Classe G (cube), Porsche 911 (arrière plongeant), Lamborghini (coin anguleux + aileron, aussi pour la Ferrari), Bugatti Chiron (lignes rondes), Audi RS6 (break). La circulation mélange tous les modèles.
+
 ## v17.6 — 22/12/2026 — Téléportation, vraies marques, plus jamais la fausse ville
 - ⚡ Téléportation : le bouton 🧭 propose « où veux-tu aller ? » → tu apparais directement devant le lieu (stade, maison, centre commercial, gare, aéroport, restos, magasins…) ; le guidage GPS reste dispo en dessous.
 - Vraies marques de voitures (noms seulement) : Renault Clio, Peugeot 208, VW Golf GTI, Mercedes Classe E, BMW Série 5, Audi RS6, Range Rover, Mercedes-AMG Classe G, Lamborghini Urus, Porsche 911, BMW M4, Mercedes-AMG GT, Ferrari SF90, Lamborghini Revuelto, Bugatti Chiron. Concession « Mercedes · BMW · Porsche · Ferrari ».
