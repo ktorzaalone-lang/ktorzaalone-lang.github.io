@@ -5,7 +5,7 @@ Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 ## Phase A — Audit et stabilité
 - ✅ Publication, cache (service worker network-first pour JS/GLB), réparation auto iPhone (v14.6)
 - ✅ Sauvegardes : nouvelle carrière = nouvelle vie (fc_vie liée à la graine de la carrière, v15.8)
-- 🟡 Performance : instances pour arbres et voitures, brouillard par ville ; GLB de ville encore lourds (Paris 13,7 Mo) → compresser (Draco/meshopt) à faire
+- ✅ Performance : instances (arbres, voitures), brouillard par ville, compression meshopt + WebP des villes (v17.0)
 
 ## Phase B — Fondations du monde
 - ✅ Ville de référence = vraie ville (Lyon, Marseille, Paris) : OSM + Blender, plus de ville inventée (v15.8 → v16.4)

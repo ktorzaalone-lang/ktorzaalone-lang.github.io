@@ -1,4 +1,7 @@
 # Changelog
+## v17.0 — 22/12/2026 — Villes 3x plus légères
+- Compression meshopt + textures WebP : Paris 13,7 → 4,4 Mo, Marseille 8,6 → 2,9 Mo, Lyon 6,9 → 2,4 Mo, Groupama 3,7 → 1,0 Mo. Chargement beaucoup plus rapide en 4G. Décodeur meshopt ajouté au chargeur 3D.
+
 ## v16.9 — 22/12/2026 — Tour Eiffel refaite + boutons de conduite
 - Tour Eiffel refaite en vraies poutres 3D (≈ 750 poutres) : la vraie courbe des 4 piliers, qui se rejoignent après le 2e étage, croisillons, grands arcs sous le 1er étage, salles vitrées des 3 étages, campanile, phare et antenne (330 m).
 - Conduite : boutons ◀ ▶ à gauche pour tourner (le joystick disparaît en voiture), GAZ et FREIN à droite, et 🅿️ « Se garer » : la voiture se range toute seule le long du trottoir, dans le sens de la rue, puis tu descends.
