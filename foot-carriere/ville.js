@@ -5,7 +5,7 @@
 import { makeRetargeter } from './3d/retarget.js';
 import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
-import { isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
+import { makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
 const NAMES = ['Yanis','Inès','Karim','Léa','Moussa','Sarah','Nathan','Lina','Bilal','Chloé','Rayan','Maya','Enzo','Jade','Samy','Nour','Hugo','Aya','Ilyes','Manon','Adam','Emma','Sofiane','Camille'];
@@ -381,10 +381,12 @@ function solidRaw(x, z, w, d) { V.solids.push({ x0: x - w / 2, x1: x + w / 2, z0
 const BLOCK = 44, ROAD = 12, N = 5, SPAN = N * BLOCK + (N + 1) * ROAD, HALF = SPAN / 2;
 const lotCenter = (i, j) => [-HALF + ROAD + i * (BLOCK + ROAD) + BLOCK / 2, -HALF + ROAD + j * (BLOCK + ROAD) + BLOCK / 2];
 function buildCity(S) {
-  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.inst = {}; V.real = null; V.lyon = null;
+  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.inst = {}; V.real = null; V.lyon = null; V.traffic = null;
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1] }
-    return buildReal(V.realR, W, T, X, V, { sign, label, model, place, cityOf, HOUSES });
+    buildReal(V.realR, W, T, X, V, { sign, label, model, place, cityOf, HOUSES });
+    V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_sport'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 10 : 22);
+    return W;
   }
   const solid = solidRaw;
   // sol : asphalte, marquages, passages piétons, trottoirs avec bordures
@@ -1626,6 +1628,7 @@ function frame(now) {
     if (V.IMMO && V.inside && V.room && V.room.id === 'visit') V.IMMO.tick(dt);
     if (V.inside && V.room && V.room.id === 'lux') for (const n of V.luxNpcs || []) { const g = n.P.g, me = V.me.g.position, a = Math.atan2(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z); if (Math.hypot(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z) < 5) g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 3); animate(n.P, 0, dt) }
     for (const g of V.guests || []) { const a = Math.atan2(V.me.g.position.x - g.P.g.position.x, V.me.g.position.z - g.P.g.position.z); g.P.g.rotation.y = a; animate(g.P, 0, dt) }
+    if (V.traffic && !V.inside) { V.traffic.tick(dt, V.driving ? null : V.me.g.position); if (!V.driving && !V.fly) V.traffic.push(V.me.g.position) }
     if (V.SO) try { V.SO.frame(dt) } catch (e) { console.error(e); V.SO = null }
     net.tick(dt);
   }

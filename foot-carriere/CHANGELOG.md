@@ -1,4 +1,7 @@
 # Changelog
+## v16.5 — 22/12/2026 — Circulation
+- Des voitures roulent sur les vraies rues (Lyon, Marseille, Paris) : voie de droite, de carrefour en carrefour, elles ralentissent derrière une autre voiture et s'arrêtent si tu es devant. On ne traverse plus les voitures à pied.
+
 ## v16.4 — 22/12/2026 — Le VRAI Paris
 - Joueur du PSG (ou du Paris FC) = tu vis dans le vrai Paris : 1 134 immeubles OpenStreetMap autour du Champ-de-Mars et du Trocadéro, façades haussmanniennes (pierre crème, balcons filants) et toits en mansarde en zinc avec lucarnes (Blender).
 - La Tour Eiffel (Blender) à sa vraie place : piliers, arcs, 3 étages, treillis métallique ; on peut passer dessous.

@@ -344,3 +344,47 @@ export function buildReal(R, W, T, X, V, H) {
   if (C.mall) { const L = C.landmarks[C.mall[0]]; if (L) { const p = landmarkPoint(R, L[0], L[1], -1); const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const s = H.sign(C.mall[1], '#c8102e', '#fff', 22); s.position.set(p.x + fx * (d - .4), 12, p.z + fz * (d - .4)); s.rotation.y = p.face + Math.PI; W.add(s) } }
   return W;
 }
+
+// ---------------------------------------------------------------- circulation : des voitures roulent sur les vraies rues
+// Elles vont de carrefour en carrefour sur le graphe des rues (voie de droite), ralentissent derrière une autre voiture
+// et s'arrêtent si tu es devant elles.
+export function makeTraffic(R, T, W, models, n = 22) {
+  const carNodes = []; R.nodes.forEach((p, i) => { if (R.adj[i].length) carNodes.push(i) });
+  const carOK = new Set(); for (const r of R.roads) if (r.car && r.half >= 3.5) for (const p of r.pts) carOK.add(Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2));
+  const ok = i => carOK.has(Math.round(R.nodes[i][0] * 2) + ',' + Math.round(R.nodes[i][1] * 2));
+  const pool = carNodes.filter(ok); if (!pool.length) return null;
+  const COLS = [0xd8d8dc, 0x1c1d22, 0x8b1a1a, 0x1f4f9c, 0x6f747c, 0xeeeeee, 0x2f5d3a, 0xc4a35a];
+  const cars = [];
+  for (let k = 0; k < n; k++) {
+    const src = models[k % models.length]; if (!src) continue;
+    const g = src.clone(true); g.traverse(o => { if (o.isMesh && o.material && o.material.name === 'carrosserie') { o.material = o.material.clone(); o.material.color.set(COLS[k % COLS.length]) } if (o.isMesh) o.castShadow = true });
+    const a = pool[(Math.random() * pool.length) | 0], nb = R.adj[a].filter(([j]) => ok(j)); if (!nb.length) continue;
+    const c = { g, a, b: nb[(Math.random() * nb.length) | 0][0], t: Math.random(), v: 8 + Math.random() * 5, vmax: 9 + Math.random() * 5 };
+    W.add(g); cars.push(c);
+  }
+  const pos = c => { const A = R.nodes[c.a], B = R.nodes[c.b], dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz) || 1;
+    return { x: A[0] + dx * c.t + (-dz / L) * -2.2, z: A[1] + dz * c.t + (dx / L) * -2.2, L, dx: dx / L, dz: dz / L } };
+  return {
+    cars,
+    tick(dt, me) {
+      for (const c of cars) {
+        let p = pos(c);
+        // freine si le joueur ou une autre voiture est juste devant
+        let block = false; const fx = p.x + p.dx * 7, fz = p.z + p.dz * 7;
+        if (me && Math.hypot(me.x - fx, me.z - fz) < 4.5) block = true;
+        else for (const o of cars) if (o !== c && Math.hypot(o.g.position.x - fx, o.g.position.z - fz) < 4) { block = true; break }
+        c.v += ((block ? 0 : c.vmax) - c.v) * Math.min(1, dt * (block ? 4 : 1.2));
+        c.t += c.v * dt / p.L;
+        while (c.t >= 1) { // carrefour : on choisit une nouvelle rue (pas demi-tour si possible)
+          c.t -= 1; const nb = R.adj[c.b].map(([j]) => j).filter(j => ok(j) && j !== c.a);
+          const nx = nb.length ? nb[(Math.random() * nb.length) | 0] : c.a; c.a = c.b; c.b = nx; p = pos(c); c.t *= 1;
+        }
+        p = pos(c); c.g.position.set(p.x, 0, p.z);
+        const yaw = Math.atan2(-p.dz, p.dx); let d = yaw - c.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.g.rotation.y += d * Math.min(1, dt * 6);
+      }
+    },
+    // le joueur à pied se fait repousser par les voitures (pas de passage à travers)
+    push(p) { for (const c of cars) { const dx = p.x - c.g.position.x, dz = p.z - c.g.position.z, d = Math.hypot(dx, dz); if (d < 2.3 && d > .01) { p.x = c.g.position.x + dx / d * 2.3; p.z = c.g.position.z + dz / d * 2.3 } } },
+    clear() { for (const c of cars) W.remove(c.g) }
+  };
+}
