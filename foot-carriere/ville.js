@@ -530,7 +530,7 @@ function buildCity(S) {
   V.spots.push({ x: 0, z: HALF + 14, r: 7, kind: 'match', fmt: 'plage', name: 'Beach soccer' });
   for (let k = -6; k <= 6; k++) if (k) place('arbre2', k * 24, HALF + 4, k, 1.1);
   const bs = sign('BEACH SOCCER', '#ffd23a', '#0b4a7a', 10); bs.position.set(0, 4, HALF + 8); bs.rotation.y = Math.PI; W.add(bs);
-  V.lyon = null; if (cityOf().id === 'lyon') addLyon({ W, T, X, V, HALF, ROAD, BLOCK }).then(() => { if (V.lyon && V.lyon.ready) toastV('🏙️ Lyon réel : le quartier Récamier → Part-Dieu est à l\'est de la ville (© contributeurs OpenStreetMap)') }).catch(e => console.warn('Lyon réel', e));
+  V.lyon = null; if (V.S && V.S.fog) { V.S.fog.near = 90; V.S.fog.far = 320 } if (cityOf().id === 'lyon') addLyon({ W, T, X, V, HALF, ROAD, BLOCK }).then(() => { if (V.lyon && V.lyon.ready) toastV('🏙️ Lyon réel : le quartier Récamier → Part-Dieu est à l\'est de la ville (© contributeurs OpenStreetMap)') }).catch(e => console.warn('Lyon réel', e));
   return W;
 }
 

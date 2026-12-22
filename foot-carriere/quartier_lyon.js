@@ -26,6 +26,34 @@ export async function addLyon({ W, T, X, V, HALF, ROAD, BLOCK }) {
   const g = gl.scene; g.position.set(OX, 0, OZ);
   g.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !/Routes/i.test(o.name); if (o.material && o.material.map) o.material.map.anisotropy = 4 } });
   W.add(g);
+  // tours de la Part-Dieu (Crayon, Incity, Oxygène, Swiss Life) + platanes réels (arbres OSM)
+  const load = u => new Promise((ok, ko) => new X.GLTFLoader().load(u, ok, undefined, ko));
+  Promise.all([load('3d/lyon/lyon_reperes.glb'), load('3d/lyon/arbre_platane.glb')]).then(([rep, arb]) => {
+    if (V.lyon !== Q) return;
+    rep.scene.position.set(OX, 0, OZ);
+    rep.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (o.material.metalness > .3) { o.material.metalness = .1; o.material.roughness = .3; o.material.emissive = new T.Color(0x0b1a26) } } });
+    W.add(rep.scene);
+    // brouillard plus loin à Lyon : on voit les tours de la Part-Dieu de loin, comme en vrai
+    if (V.S && V.S.fog) { V.S.fog.near = 140; V.S.fog.far = 650 }
+    const pts = [];
+    for (const t of osm.t || []) {
+      if (t.lon != null) pts.push([t.lon, t.lat]);
+      else if (t.geometry) for (let i = 0; i < t.geometry.length; i += 3) pts.push([t.geometry[i].lon, t.geometry[i].lat]);
+    }
+    arb.scene.updateMatrixWorld(true);
+    const meshes = []; arb.scene.traverse(o => { if (o.isMesh) meshes.push(o) });
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p3 = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const mats = pts.map(([lon, lat]) => {
+      const k = .85 + rnd() * .4; q.setFromAxisAngle(up, rnd() * 6.28); s.set(k, k, k);
+      p3.set(OX + (lon - LON0) * KX, 0, OZ - (lat - LAT0) * KY); return m4.compose(p3, q, s).clone();
+    });
+    for (const me of meshes) {
+      const im = new T.InstancedMesh(me.geometry, me.material, mats.length);
+      mats.forEach((m, i) => im.setMatrixAt(i, me.matrixWorld.clone().premultiply(m)));
+      im.castShadow = true; im.receiveShadow = true; W.add(im);
+    }
+  }).catch(e => console.warn('Lyon repères', e));
   // emprises des bâtiments → polygones de collision (repère du jeu : x = est, z = -nord)
   for (const e of osm.b) {
     const geo = e.geometry; if (!geo || geo.length < 4) continue;

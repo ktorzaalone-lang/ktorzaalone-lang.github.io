@@ -1,4 +1,10 @@
 # Changelog
+## v15.7 — 22/12/2026 — Lyon : la Part-Dieu
+- Les vraies tours de la Part-Dieu, faites dans Blender à leur emplacement réel (OpenStreetMap) : la Tour Part-Dieu (« le Crayon », 142 m + sa pointe), la Tour Incity (170 m + flèche), la Tour Oxygène (115 m), la Tour Swiss Life (82 m).
+- 638 platanes placés aux vrais emplacements des arbres (OSM), affichés en instances (léger pour le téléphone).
+- À Lyon, le brouillard est repoussé (140 → 650 m) pour voir la skyline de loin ; il revient normal dans les autres villes.
+- Fichiers : 3d/lyon/lyon_reperes.glb, 3d/lyon/arbre_platane.glb ; lyon_recamier.glb réexporté sans les anciens blocs des tours.
+
 ## v15.6 — 22/12/2026
 - Lyon réel dans « Ma ville » : quand tu vis à Lyon, le vrai quartier rue Juliette Récamier → Part-Dieu (847 bâtiments et rues OpenStreetMap, fait dans Blender) est à l'est de la ville, relié par une route. Collisions sur les vraies formes des bâtiments. Mention © contributeurs OpenStreetMap.
 - Limites : les vitrines du quartier réel ne sont pas encore des magasins où on entre ; pas d'arbres ; façades encore « peintes » (à améliorer dans Blender).
