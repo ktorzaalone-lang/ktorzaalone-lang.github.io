@@ -166,9 +166,9 @@ function nextSlot(n) { advance((n || 1) * 120, true) }
 function nextMatch() { const k = V.save.cal; for (let d = k.d; d < k.d + 10; d++) for (const e of dayEvents(d)) if (e.k === 'match' && (d > k.d || (V.save.cal.done || {})[evKey(d, e)] !== 'ok')) return { d, e }; return null }
 function hud() {
   if (!V.root) return; const k = V.save.cal; if (V.hudK === Math.floor(k.t) + k.d * 1440 && V.hudMo === V.save.money) return; V.hudK = Math.floor(k.t) + k.d * 1440; V.hudMo = V.save.money; const ev = dayEvents(k.d).filter(e => e.t + (e.dur || 0) >= k.t && e.k !== 'repos')[0] || dayEvents(k.d)[0];
-  const tm = '💶 ' + eur(V.save.money), tc = `📅 ${DOW[k.d % 7]} ${hm(k.t)}${ev ? ' · ' + ev.ic + (ev.t ? ' ' + hm(ev.t) : '') : ''}`;
+  const tm = eur(V.save.money), tc = `${DOW[k.d % 7].slice(0, 3)} ${hm(k.t)}${ev ? ' · ' + ev.ic + (ev.t ? ' ' + hm(ev.t) : '') : ''}`;
   if (V.hudM !== tm) { V.hudM = tm; V.root.querySelector('.vmoney').textContent = tm } if (V.hudC !== tc) { V.hudC = tc; V.root.querySelector('.vcal').textContent = tc }
-  const sb = V.root.querySelector('.vspd'); if (sb) sb.textContent = (k.speed || 1) === 1 ? '⏱️×1' : '⏩×' + k.speed;
+  const sb = V.root.querySelector('.vspd'); if (sb) sb.textContent = (k.speed || 1) === 1 ? '×1' : '⏩ ×' + k.speed;
 }
 function agendaTab() {
   const k = V.save.cal, c = CN(), nm = nextMatch();
@@ -576,29 +576,42 @@ function bigStadium(W, x, z, C) {
   V.spots.push({ x, z: z + R + 3.5, r: 6, kind: 'club', name: C.stade });
 }
 // ---------------------------------------------------------------- interface
-const css = `#ville{position:fixed;inset:0;z-index:9000;background:#000;font-family:Barlow,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none}
+const css = `#ville{position:fixed;inset:0;z-index:9000;background:#000;font-family:Barlow,system-ui,-apple-system,sans-serif;color:#fff;touch-action:none;user-select:none;--acc:#d9ff3f;--glass:rgba(12,14,20,.58);--line:rgba(255,255,255,.14)}
 #ville canvas{position:absolute;inset:0;width:100%;height:100%}
-#ville .vtop{position:absolute;left:10px;right:10px;top:max(8px,env(safe-area-inset-top));display:flex;gap:8px;align-items:center;pointer-events:none}
-#ville .chip{pointer-events:auto;background:rgba(8,12,24,.72);border:1px solid #ffffff22;border-radius:14px;padding:7px 12px;font-weight:700;font-size:14px;backdrop-filter:blur(6px)}
-#ville button{font:inherit;color:#fff;cursor:pointer;width:auto;flex:none;white-space:nowrap}
-#ville .chip{white-space:nowrap;flex:none}
-#ville .btn{pointer-events:auto;background:rgba(8,12,24,.72);border:1px solid #ffffff2a;border-radius:14px;padding:8px 12px;font-weight:700}
-#ville .act{position:absolute;right:calc(18px + env(safe-area-inset-right));bottom:calc(26px + env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#ffd34d,#ff8a1f);color:#1b0b04;font-weight:900;font-size:15px;box-shadow:0 8px 24px #0008;display:none;text-align:center;line-height:1.05;padding:8px}
-#ville .run{position:absolute;right:calc(134px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:70px;height:70px;border-radius:50%;border:0;background:#2fd17a;color:#04210f;font-weight:900}
-#ville .joy{position:absolute;left:calc(26px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff30}
-#ville .joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#ffffffb0}
-#ville .panel{position:absolute;inset:0;background:rgba(3,6,14,.72);display:flex;align-items:center;justify-content:center;padding:14px}
-#ville .card{background:#0e1628;border:1px solid #ffffff22;border-radius:20px;max-width:560px;width:100%;max-height:92%;overflow:auto;padding:16px;box-shadow:0 20px 60px #000a}
-#ville .card h2{margin:0 0 4px;font-size:22px}#ville .card p{margin:6px 0 12px;color:#c9d3e6}
+#ville button{font:inherit;color:#fff;cursor:pointer;width:auto;flex:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+#ville .vtop{position:absolute;left:calc(12px + env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:flex-start;pointer-events:none}
+#ville .vstat{pointer-events:auto;display:flex;align-items:center;gap:10px;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 14px;backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+#ville .vstat .chip{background:none;border:0;padding:0;font-weight:700;font-size:13px;letter-spacing:.2px;white-space:nowrap}
+#ville .vstat .vcal{font-size:15px;font-weight:800;cursor:pointer}
+#ville .vstat .vmoney{color:var(--acc);font-weight:800}
+#ville .vstat .sep{width:1px;height:20px;background:var(--line)}
+#ville .vstat .vspd{background:rgba(255,255,255,.1);border:0;border-radius:12px;padding:6px 10px;font-weight:800;font-size:12px}
+#ville .vplace{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 202px);width:112px;text-align:center;pointer-events:none;font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;opacity:.9;text-shadow:0 1px 4px #000;overflow:hidden;text-overflow:ellipsis}
+#ville .vnet{display:none}
+#ville .vdock{position:absolute;right:calc(12px + env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto}
+#ville .vdock .btn{width:44px;height:44px;padding:0;display:grid;place-items:center;background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#ville .vdock .btn svg{width:21px;height:21px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#ville .vdock .vquit{background:rgba(255,255,255,.08)}
+#ville .vdock .btn:active,#ville .act:active,#ville .run:active{transform:scale(.94)}
+#ville .btn{pointer-events:auto;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700}
+#ville .act{position:absolute;right:calc(22px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:0;background:#fff;color:#0b0d12;font-weight:900;font-size:14px;line-height:1.1;box-shadow:0 0 0 5px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.35);white-space:normal;padding:8px}
+#ville .run{position:absolute;right:calc(128px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--acc);font-weight:900;font-size:11px;letter-spacing:.8px}
+#ville .joy{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#ville .joy i{position:absolute;left:39px;top:39px;width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#ville .panel{position:absolute;inset:0;background:rgba(5,7,12,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:14px}
+#ville .card{background:rgba(16,19,27,.94);border:1px solid var(--line);border-radius:24px;max-width:560px;width:100%;max-height:92%;overflow:auto;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+#ville .card h2{margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-.2px}#ville .card h3{font-weight:800}#ville .card p{margin:6px 0 12px;color:#b7bfcd;font-size:15px;line-height:1.4}
 #ville .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
-#ville .it{background:#16213a;border:1px solid #ffffff1c;border-radius:14px;padding:10px;text-align:center;font-weight:700;font-size:13px}
-#ville .it.on{outline:2px solid #ffd34d}#ville .it img{width:100%;border-radius:10px;display:block;margin-bottom:6px}
-#ville .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#ville .big{width:100%;padding:12px;border-radius:14px;border:0;background:#ffd34d;color:#1b1400;font-weight:900;font-size:16px;margin-top:8px}
-#ville .sec{background:#22304f;color:#fff}#ville .sw{width:34px;height:34px;border-radius:50%;border:2px solid #fff3}
-#ville .toastv{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#0e1628ee;border:1px solid #ffd34d66;padding:9px 16px;border-radius:14px;font-weight:700;z-index:5}
-#ville .mini{position:absolute;right:10px;top:58px;width:120px;height:120px;border-radius:50%;background:#0008;border:2px solid #ffffff44}
-@media (min-width:601px) and (max-width:1100px){#ville .vnet{display:none}#ville .vtop{gap:6px}#ville .vtop .chip,#ville .vtop .btn{padding:6px 9px;font-size:13px}}
-@media (max-width:600px){#ville .vtop{flex-wrap:wrap;row-gap:6px;gap:6px;justify-content:flex-end}#ville .vtop>span:not(.chip){flex:1 0 100%!important;height:0}#ville .toastv{top:252px}#ville .vplace,#ville .vnet{display:none}#ville .vtop .chip,#ville .vtop .btn{padding:6px 9px;font-size:13px}#ville .mini{top:132px;width:100px;height:100px}#ville .vgps{top:132px!important}}`;
+#ville .it{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:16px;padding:12px 10px;text-align:center;font-weight:700;font-size:13px}
+#ville .it.on{outline:2px solid var(--acc)}#ville .it img{width:100%;border-radius:12px;display:block;margin-bottom:6px}
+#ville .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#ville .card .btn{background:rgba(255,255,255,.06);border-radius:999px;padding:8px 14px}#ville .card .btn.on{background:#fff;color:#0b0d12}
+#ville .big{width:100%;padding:14px;border-radius:999px;border:0;background:#fff;color:#0b0d12;font-weight:900;font-size:16px;margin-top:10px}
+#ville .sec{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line)}#ville .sw{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.2)}
+#ville .toastv{position:absolute;left:50%;top:max(66px,calc(env(safe-area-inset-top) + 60px));transform:translateX(-50%);background:rgba(16,19,27,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:5;max-width:80vw;text-align:center}
+#ville .mini{position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 84px);width:112px;height:112px;border-radius:22px;background:rgba(12,14,20,.6);border:1px solid var(--line)}
+#ville .vgps{background:rgba(16,19,27,.92)!important;border:1px solid var(--line)!important;border-radius:18px!important;top:max(10px,env(safe-area-inset-top))!important;backdrop-filter:blur(12px)}
+@media (max-width:600px){#ville .vdock{flex-direction:column;top:calc(max(10px,env(safe-area-inset-top)) + 56px)}#ville .vdock .vquit{position:absolute;top:-56px;right:0}#ville .mini{width:96px;height:96px}#ville .vplace{top:calc(max(10px,env(safe-area-inset-top)) + 186px);width:96px}#ville .toastv{top:auto;bottom:170px}}`;
 
 function el(html) { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild }
 function toastV(m) { if (!V.root) return; const t = el(`<div class="toastv">${m}</div>`); V.root.appendChild(t); setTimeout(() => t.remove(), 2200) }
@@ -1681,8 +1694,8 @@ export async function open(api) {
   }
   if (!document.getElementById('ville-css')) { const s = document.createElement('style'); s.id = 'ville-css'; s.textContent = css; document.head.appendChild(s) }
   V.root = el(`<div id="ville"><canvas></canvas>
-    <div class="vtop"><span class="chip vmoney">💶 ∞</span><span class="chip vcal" style="cursor:pointer">📅</span><button class="btn vspd" style="min-width:64px">⏱️×1</button><span class="chip vplace">Ville</span><span class="chip vnet">🌐…</span><span style="flex:1"></span>
-    <button class="btn vgpsb">🧭</button><button class="btn vcarb">🚗</button><button class="btn vphone">📱</button><button class="btn vlook">🪞</button><button class="btn vhome">🏠</button><button class="btn vquit">✕</button></div>
+    <div class="vtop"><div class="vstat"><span class="chip vcal">--:--</span><span class="sep"></span><span class="chip vmoney">€</span><button class="btn vspd">×1</button></div><span class="chip vplace">Ville</span><span class="chip vnet"></span></div>
+    <div class="vdock"><button class="btn vgpsb" aria-label="GPS"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button><button class="btn vcarb" aria-label="Voiture"><svg viewBox="0 0 24 24"><path d="M5 16V12l2-5h10l2 5v4"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16.5" r=".6"/><circle cx="16.5" cy="16.5" r=".6"/></svg></button><button class="btn vphone" aria-label="Téléphone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button class="btn vlook" aria-label="Style"><svg viewBox="0 0 24 24"><path d="M8 3l-4 3 2 4 2-1v12h8V9l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg></button><button class="btn vhome" aria-label="Maison"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button><button class="btn vquit" aria-label="Quitter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="vgps" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:58px;background:#0b2a3acc;border:1px solid #22d3ff88;border-radius:14px;padding:8px 14px;text-align:center;font-weight:700;min-width:220px"></div><canvas class="mini" width="240" height="240"></canvas><div class="vspeed" style="position:absolute;right:140px;bottom:112px;font:900 22px Barlow,Arial;text-shadow:0 2px 6px #000"></div><div class="joy"><i></i></div><button class="run">SPRINT</button><button class="act">Parler</button>
     <div class="panel vload"><div class="card"><h2>🏙️ Alonek City</h2><p>Chargement de la ville…</p></div></div></div>`);
   document.body.appendChild(V.root);
