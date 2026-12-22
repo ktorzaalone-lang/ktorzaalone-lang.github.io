@@ -4,6 +4,7 @@
 // =====================================================================
 import { makeRetargeter } from './3d/retarget.js';
 import { shoeMesh, shoeInstances } from './3d/sneakers.js';
+import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
 const NAMES = ['Yanis','Inès','Karim','Léa','Moussa','Sarah','Nathan','Lina','Bilal','Chloé','Rayan','Maya','Enzo','Jade','Samy','Nour','Hugo','Aya','Ilyes','Manon','Adam','Emma','Sofiane','Camille'];
@@ -41,7 +42,12 @@ const CARS_SHOP = [
   { id: 'sport', n: 'Coupé sport', m: 'voiture_sport', p: 165000, vmax: 68, acc: 11, col: 0x1f4f9c },
   { id: 'supercar', n: 'Supercar', m: 'voiture_supercar', p: 420000, vmax: 82, acc: 14, col: 0xffb000 }];
 const CAR_COLS = [['Rouge', 0xd7263d], ['Noir', 0x1c1d22], ['Blanc', 0xeeeeee], ['Bleu', 0x1f4f9c], ['Jaune', 0xffb000], ['Gris', 0x6f747c], ['Vert', 0x2f7a4a], ['Rose', 0xff4fa3]];
-function cityOf() { return CITIES.find(c => c.id === V.save.city) || CITIES[0] }
+addCities(CITIES);   // une ville pour chaque club (villes_clubs.js)
+const BIG = new Set(['lyon', 'marseille', 'paris', 'monaco', 'madrid', 'barcelone', 'londres', 'manchester', 'liverpool', 'milan', 'turin', 'rome', 'naples', 'munich', 'dortmund', 'lisbonne', 'porto', 'amsterdam', 'istanbul', 'riyad', 'miami', 'newyork', 'losangeles']);
+function cityOf() {
+  const C = CITIES.find(c => c.id === V.save.city) || CITIES[0], cs = V.clubStade;
+  return cs && V.save.homeCity === C.id ? Object.assign({}, C, { stade: cs }) : C;   // le stade de TON club dans ta ville (ex. Etihad pour City, Old Trafford pour United)
+}
 const eur = n => V.save.unlimited ? '∞' : n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 1 : 3).replace('.', ',') + ' Md €' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M €' : Math.round(n).toLocaleString('fr-FR') + ' €';
 function pay(n, what) { if (!V.save.unlimited) { if (V.save.money < n) { toastV('Pas assez d\'argent 💸'); return false } V.save.money -= n } V.save.spent = (V.save.spent || 0) + n; save(); hud(); return true }
 function salaryDay() { const c = V.api.career && V.api.career(); return c ? Math.round(c.str * c.str * 9) : 4200 }
@@ -836,9 +842,9 @@ function trainSpot() {
 }
 // ---------------------------------------------------------------- voyages : train & avion
 function travelSpot(sp) {
-  const cur = cityOf(), list = CITIES.filter(c => c.id !== cur.id && c.tr === sp.mode);
-  panel(`<h2>${sp.mode === 'avion' ? '✈️ Aéroport' : '🚆 Gare'} de ${cur.n}</h2><p>Où veux-tu aller ?</p><div class="grid">${list.map(c => `<button class="it" data-v="${c.id}">${sp.mode === 'avion' ? '✈️' : '🚆'} ${c.n}<br><small>${c.h} · ${V.save.unlimited ? 'offert' : c.cost + ' €'}</small><br><small>🏟️ ${c.stade}</small></button>`).join('')}</div>
-    ${sp.mode === 'train' ? '<p>Pour l\'étranger (Madrid, Barcelone, Londres), va à l\'aéroport ✈️</p>' : '<p>Pour la France (Lyon, Paris, Marseille, Monaco), prends le train 🚆</p>'}<button class="big sec" data-v="x">Rester ici</button>`,
+  const cur = cityOf(), list = CITIES.filter(c => c.id !== cur.id && c.tr === sp.mode && (sp.mode === 'train' || !c.gen || BIG.has(c.id) || c.id === V.save.homeCity)).sort((a, b) => (b.id === V.save.homeCity) - (a.id === V.save.homeCity));
+  panel(`<h2>${sp.mode === 'avion' ? '✈️ Aéroport' : '🚆 Gare'} de ${cur.n}</h2><p>Où veux-tu aller ?</p><div class="grid">${list.map(c => `<button class="it" data-v="${c.id}">${c.id === V.save.homeCity ? '🏠' : sp.mode === 'avion' ? '✈️' : '🚆'} ${c.n}${c.id === V.save.homeCity ? ' (chez toi)' : ''}<br><small>${c.h} · ${V.save.unlimited ? 'offert' : c.cost + ' €'}</small><br><small>🏟️ ${c.stade}</small></button>`).join('')}</div>
+    ${sp.mode === 'train' ? '<p>Pour l\'étranger, va à l\'aéroport ✈️</p>' : '<p>Pour les villes de France, prends le train 🚆</p>'}<button class="big sec" data-v="x">Rester ici</button>`,
     v => { if (v === 'x') return closePanel(); const C = CITIES.find(c => c.id === v); if (!pay(C.cost, 'voyage')) return; closePanel(); travel(C, sp.mode) });
 }
 function travel(C, mode) {
@@ -1630,7 +1636,15 @@ function leave() {
 export const _dbg = { jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load(); V.inside = false; V.room = null; V.inter = null; V.interLights = null; V.shopG = null; V.luxG = null; V.stadeG = null; V.stadeC = null;   // nouvelle scène à chaque ouverture : les pièces en cache (intérieur, boutiques, stade) sont reconstruites dedans ; une pièce (stade, maison…) restée active en quittant ne doit pas suivre à la réouverture
-  if (!localStorage.getItem(SAVE_KEY)) { const c = api.career && api.career(); if (c && c.city) V.save.city = c.city; save() }
+  { const raw = api.career; if (raw && !raw.__club) { api.career = function () { const c = raw.apply(this, arguments); if (c && c.short) { const id = CLUB_CITY[c.short]; if (id) c.city = id; if (CLUB_STADE[c.short]) c.stade = CLUB_STADE[c.short] } return c }; api.career.__club = 1 } }
+  if (!localStorage.getItem(SAVE_KEY)) { const c = api.career && api.career(); if (c && c.city) { V.save.city = c.city; V.save.homeCity = c.city } save() }
+  { // chaque club a SA ville : si tu as signé ailleurs, tu déménages dans la ville du nouveau club
+    V.moved = null; const c = api.career && api.career(); V.clubStade = c && c.stade || null;
+    if (c && c.city) {
+      if (!V.save.homeCity) V.save.homeCity = V.save.city === c.city ? c.city : V.save.city;   // anciennes sauvegardes
+      if (V.save.homeCity !== c.city) { const C = CITIES.find(x => x.id === c.city); V.moved = C ? C.n : null; V.save.city = c.city; V.save.homeCity = c.city; save() }
+    }
+  }
   if (!document.getElementById('ville-css')) { const s = document.createElement('style'); s.id = 'ville-css'; s.textContent = css; document.head.appendChild(s) }
   V.root = el(`<div id="ville"><canvas></canvas>
     <div class="vtop"><span class="chip vmoney">💶 ∞</span><span class="chip vcal" style="cursor:pointer">📅</span><button class="btn vspd" style="min-width:64px">⏱️×1</button><span class="chip vplace">Ville</span><span class="chip vnet">🌐…</span><span style="flex:1"></span>
@@ -1667,6 +1681,6 @@ export async function open(api) {
   if (api.create || !V.save.created) setTimeout(() => creator(true), 400);
   else if (V.save.back && V.save.back.k === 'train') { const b = V.save.back; V.save.back = null; V.me.g.position.set(b.x, 0, b.z); V.cam.position.set(b.x, 6, b.z + 10); save(); setTimeout(() => { if (b.m) advance(b.m, true); hud(); toastV('💪 Séance terminée : te revoilà en ville') }, 600) }
   else if (api.result) setTimeout(() => { if (/carrière/.test(api.result)) { const h = V.homes[V.save.home]; if (h) V.me.g.position.set(h[0], 0, h[1]); syncWeek(); if (V.save.cal.t < 1320) V.save.cal.t = 1350; setDay(); save(); hud(); toastV('De retour à la maison après le match 🏠') } else press(api.result) }, 600);
-  hud(); if (V.TEL) V.TEL.badge(); toastV('Bienvenue à ' + cityOf().n + ' 🏙️ Bouge avec le joystick, parle aux gens, entre partout !');
+  hud(); if (V.TEL) V.TEL.badge(); if (V.moved) toastV('📦 Nouveau club : tu as emménagé à ' + V.moved + ' !'); else toastV('Bienvenue à ' + cityOf().n + ' 🏙️ Bouge avec le joystick, parle aux gens, entre partout !');
   net.start();
 }

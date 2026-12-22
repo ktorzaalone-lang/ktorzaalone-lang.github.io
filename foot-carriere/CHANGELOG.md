@@ -1,4 +1,9 @@
 # Changelog
+## v15.5 — 22/12/2026
+- Chaque club a SA ville : 110 villes (tous les clubs des 10 championnats), avec le stade du club (Etihad pour City, Old Trafford pour United, Anfield, San Siro, Allianz Arena…).
+- Transfert = déménagement : si tu signes dans un autre club, « Ma ville » t'installe dans la ville du nouveau club.
+- Voyages : gare = toutes les villes de France ; aéroport = grandes villes + ta ville (🏠 chez toi). On peut toujours aller dans une autre ville et revenir.
+- Les nouvelles villes utilisent encore la ville générique du jeu (couleurs de façades par pays) ; les villes réalistes (Lyon, Marseille, Paris…) viendront une par une.
 ## v15.4 — 19/12/2026 (agent de Chabbat : visite de villa avant achat)
 - **Agence immobilière** (nouveau module `immo.js`, aucune nouvelle 3D) : 4 biens avec surface, pièces, atouts et **prix selon la ville** (Lyon ×1, Marseille ×0,9, Madrid ×1,3, Barcelone ×1,4, Paris ×1,8, Londres ×1,9, Monaco ×2,4). Ouverte de 9h à 19h. « 🔑 Visiter » = GPS vers le bien ; « Acheter sans visiter » possible.
 - **Visite avec Julien, ton agent immobilier** (personnage existant) dans l'intérieur existant : salon, cuisine, chambre, dressing, chacun commenté selon le bien ; 30 min de jeu. À la porte : le prix, **négociation** une fois par jour (−4 à −9 % ou refus, selon ta popularité), acheter (devient ta maison principale) ou réfléchir.
