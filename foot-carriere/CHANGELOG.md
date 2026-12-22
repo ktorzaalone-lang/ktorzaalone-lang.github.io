@@ -1,4 +1,9 @@
 # Changelog
+## v17.4 — 22/12/2026 — Le centre commercial
+- Vrai centre commercial où l'on marche (Westfield La Part-Dieu à Lyon, Centre Bourse à Marseille, Beaugrenelle à Paris) : 3 niveaux autour d'un atrium avec verrière, fontaine et palmiers, escalators sur lesquels on monte/descend vraiment.
+- 36 magasins avec de vraies portes vitrées qui s'ouvrent quand tu approches et un intérieur où l'on entre (rayons, produits, caisse, vendeur) : RDC sport & mode (Nike, Adidas, Jordan, New Balance, Puma, Zara, H&M, Foot Shop, Phone Store, Tech Zone, Sephora), 1er luxe & montres (Dior, Louis Vuitton, Gucci, Prada, Balenciaga, Rolex, Cartier, Omega, Tiffany & Co., Hugo Boss, Lacoste), 2e restos, cinéma, arcade, salle de sport, coiffeur. Noms seulement, aucun logo.
+- Les achats vont dans l'inventaire ; cinéma, salle de sport et coiffeur font passer le temps. Passants qui font les boutiques. GPS → « Centre commercial ».
+
 ## v17.3 — 22/12/2026 — Caméra, lampadaires, passants
 - La caméra ne traverse plus les murs des vrais bâtiments (elle se rapproche et monte un peu).
 - Lampadaires le long des vraies rues dans les 3 villes (allumés la nuit).

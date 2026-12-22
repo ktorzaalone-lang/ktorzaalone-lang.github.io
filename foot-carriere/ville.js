@@ -1506,7 +1506,7 @@ function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms) } catch (e)
 const nodeXY = (k, l) => [-HALF + ROAD / 2 + k * (BLOCK + ROAD), -HALF + ROAD / 2 + l * (BLOCK + ROAD)];
 function gpsMenu() {
   const D = [['🏟️ Stade', s => s.kind === 'club'], ['🏠 Ma maison', s => s.kind === 'house' && s.house === V.save.home], ['🏃 Entraînement', s => s.kind === 'train'], ['🚆 Gare', s => s.kind === 'travel' && s.mode === 'train'], ['✈️ Aéroport', s => s.kind === 'travel' && s.mode === 'avion'],
-    ['🚗 Concession', s => s.kind === 'cars'], ['🍽️ Restos', s => s.kind === 'food'], ['✈️ Jet privé', s => s.kind === 'pilot'], ['📱 Phone Store', s => s.shop === 'apple'], ['👕 Foot Shop', s => s.shop === 'maillots'], ['👟 Chaussures', s => s.shop === 'chaussures'], ['💎 Maison Vérane', s => s.shop === 'luxe'], ['🏀 City stade', s => s.fmt === 'city'], ['🏖️ Plage', s => s.fmt === 'plage']];
+    ['🛍️ Centre commercial', s => s.kind === 'mallEnter'], ['🚗 Concession', s => s.kind === 'cars'], ['🍽️ Restos', s => s.kind === 'food'], ['✈️ Jet privé', s => s.kind === 'pilot'], ['📱 Phone Store', s => s.shop === 'apple'], ['👕 Foot Shop', s => s.shop === 'maillots'], ['👟 Chaussures', s => s.shop === 'chaussures'], ['💎 Maison Vérane', s => s.shop === 'luxe'], ['🏀 City stade', s => s.fmt === 'city'], ['🏖️ Plage', s => s.fmt === 'plage']];
   panel(`<h2>🧭 GPS</h2><p>Choisis ta destination, le tracé s'affiche sur la route.</p><div class="grid">${D.map(([n], i) => `<button class="it" data-v="${i}">${n}</button>`).join('')}</div>${V.gps ? '<button class="big sec" data-v="stop">Arrêter le guidage</button>' : ''}<button class="big sec" data-v="x">Fermer</button>`,
     v => { closePanel(); if (v === 'x') return; if (v === 'stop') return gpsStop(); const sp = V.spots.find(D[+v][1]); if (sp) gpsStart(sp, D[+v][0]) });
 }
@@ -1591,6 +1591,8 @@ function onAction() {
   const s = n.s;
   if (s.kind === 'in') return inAction(s.a);
   if (s.kind === 'st') return stAction(s.a);
+  if (s.kind === 'mall' && V.MALL) return V.MALL.act(s);
+  if (s.kind === 'mallEnter' && V.MALL) return V.MALL.enter(s);
   if (s.kind === 'vis' && V.IMMO) return V.IMMO.act(s.a);
   if (s.kind === 'sh') return s.a === 'sortir' ? exitShoeShop() : checkout();
   if (s.kind === 'food') return food(s.food);
@@ -1605,6 +1607,7 @@ function onAction() {
   if (s.kind === 'match') return panel(`<h2>⚽ ${s.name}</h2><p>Lancer un match ici${V.save.friends.some(f => f.inv) ? ' avec tes potes invités' : ''} ?</p><button class="big" data-v="go">Jouer</button><button class="big sec" data-v="x">Plus tard</button>`, v => { if (v === 'go') startFriendly(s.fmt); else closePanel() });
 }
 function collide(p) {
+  if (V.inside && V.room && V.room.custom) return V.room.custom(p);
   if (V.inside && V.room.ell) ellClamp(p, V.room.o, V.room.ell[0], V.room.ell[1]);
   if (V.inside) { const R = V.room, O = R.o; p.x = Math.max(O.x + R.b[0], Math.min(O.x + R.b[1], p.x)); p.z = Math.max(O.z + R.b[2], Math.min(O.z + R.b[3], p.z)); for (const b of R.solids) { const x0 = O.x + b.x0 - .3, x1 = O.x + b.x1 + .3, z0 = O.z + b.z0 - .3, z1 = O.z + b.z1 + .3; if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const dx = Math.min(p.x - x0, x1 - p.x), dz = Math.min(p.z - z0, z1 - p.z); if (dx < dz) p.x = p.x - x0 < x1 - p.x ? x0 : x1; else p.z = p.z - z0 < z1 - p.z ? z0 : z1 } } return }
   for (const b of V.solids) { if (p.x > b.x0 - .4 && p.x < b.x1 + .4 && p.z > b.z0 - .4 && p.z < b.z1 + .4) { const dx = Math.min(p.x - (b.x0 - .4), b.x1 + .4 - p.x), dz = Math.min(p.z - (b.z0 - .4), b.z1 + .4 - p.z); if (dx < dz) p.x = p.x - (b.x0 - .4) < b.x1 + .4 - p.x ? b.x0 - .4 : b.x1 + .4; else p.z = p.z - (b.z0 - .4) < b.z1 + .4 - p.z ? b.z0 - .4 : b.z1 + .4 } }
@@ -1617,7 +1620,7 @@ function frame(now) {
   if (V.paused && V.me) animate(V.me, 0, dt);
   if (!V.paused && V.fly) flight(dt);
   if (!V.paused && V.driving) { if (V.parking) parkTick(dt); else drive(dt); animate(V.me, 0, dt) }
-  if (!V.paused && !V.driving && !V.fly) {
+  if (!V.paused && !V.driving && !V.fly && !V.riding) {
     const J = V.joy, kx = (V.keys.ArrowLeft || V.keys.KeyA || V.keys.KeyQ ? 1 : 0) - (V.keys.ArrowRight || V.keys.KeyD ? 1 : 0), kz = (V.keys.ArrowUp || V.keys.KeyW || V.keys.KeyZ ? 1 : 0) - (V.keys.ArrowDown || V.keys.KeyS ? 1 : 0);
     let jx = J.x + kx, jz = J.z + kz; const m = Math.min(1, Math.hypot(jx, jz));
     const run = V.running || V.keys.ShiftLeft, sp = m * (run ? 7.5 : 4.2); V.speed = sp;
@@ -1647,6 +1650,7 @@ function frame(now) {
     if (V.IMMO && V.inside && V.room && V.room.id === 'visit') V.IMMO.tick(dt);
     if (V.inside && V.room && V.room.id === 'lux') for (const n of V.luxNpcs || []) { const g = n.P.g, me = V.me.g.position, a = Math.atan2(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z); if (Math.hypot(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z) < 5) g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 3); animate(n.P, 0, dt) }
     for (const g of V.guests || []) { const a = Math.atan2(V.me.g.position.x - g.P.g.position.x, V.me.g.position.z - g.P.g.position.z); g.P.g.rotation.y = a; animate(g.P, 0, dt) }
+    if (V.MALL) V.MALL.tick(dt);
     if (V.traffic && !V.inside) { V.traffic.tick(dt, V.driving ? null : V.me.g.position); if (!V.driving && !V.fly) V.traffic.push(V.me.g.position) }
     if (V.SO) try { V.SO.frame(dt) } catch (e) { console.error(e); V.SO = null }
     net.tick(dt);
@@ -1655,7 +1659,7 @@ function frame(now) {
   if (!V.paused) tickClock(dt);
   if (!V.paused) { gpsTick(dt); V.mmT = (V.mmT || 0) + dt; if (V.mmT > .1) { V.mmT = 0; minimap() }
     V.near = V.fly ? { t: 'fly' } : V.driving ? { t: 'exit' } : nearest(); if (!V.driving && !V.near && V.car && Math.hypot(V.car.x - V.me.g.position.x, V.car.z - V.me.g.position.z) < 3.2) V.near = { t: 'car' }; const b = V.actBtn;
-    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' || V.near.t === 'snpc' ? '💬 Parler' : V.near.t === 'lnpc' ? '💬 Parler' : V.near.t === 'bay' || V.near.t === 'lbay' ? '👀 Regarder' : V.near.t === 'peer' ? '🌐 ' + V.near.name : V.near.t === 'out' ? '🎉 Mes amis' : ({ in: V.near.s && V.near.s.ic, vis: V.near.s && V.near.s.ic, st: V.near.s && V.near.s.ic, sh: V.near.s && V.near.s.ic, lx: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
+    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' || V.near.t === 'snpc' ? '💬 Parler' : V.near.t === 'lnpc' ? '💬 Parler' : V.near.t === 'bay' || V.near.t === 'lbay' ? '👀 Regarder' : V.near.t === 'peer' ? '🌐 ' + V.near.name : V.near.t === 'out' ? '🎉 Mes amis' : ({ in: V.near.s && V.near.s.ic, vis: V.near.s && V.near.s.ic, st: V.near.s && V.near.s.ic, mall: V.near.s && V.near.s.ic, mallEnter: '🛍️ Entrer', sh: V.near.s && V.near.s.ic, lx: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
     V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : V.near && V.near.t === 'out' ? '🎉 ' + V.near.name : V.near && (V.near.t === 'bay' || V.near.t === 'lbay') ? (V.near.t === 'lbay' ? '💎 ' : '👟 ') + V.near.b.name : V.inside ? V.room.name : V.fly ? '✈️ En vol' : '📍 ' + cityOf().n;
   }
   // caméra 3e personne
@@ -1746,6 +1750,7 @@ export async function open(api) {
   try { const M = await import('./telephone.js' + new URL(import.meta.url).search); V.TEL = M.makePhone({ V, panel, closePanel, toastV, hm, DOW, save, hud, dayEvents, gpsStart, leave, phone, coachName: () => V.JD ? V.JD.coachName() : 'du club' }) } catch (e) { console.error('téléphone indisponible', e); V.TEL = null }
   V.SO = null; if (V.TEL) try { const M = await import('./sorties.js' + new URL(import.meta.url).search); V.SO = M.makeOutings({ V, TEL: () => V.TEL, makePerson, label, animate, panel, closePanel, toastV, hm, save, advance, pay, food, friendly: (f, n) => startFriendly(f, n), spotAct, IN, stade: { o: ST, loge: ST_LOGE }, enterStade: () => enterStade(V.spots.find(s => s.kind === 'club')) }) } catch (e) { console.error('sorties indisponibles', e); V.SO = null }
   V.IMMO = null; try { const M = await import('./immo.js' + new URL(import.meta.url).search); V.IMMO = M.makeImmo({ V, HOUSES, IN, buildInterior, makePerson, label, animate, panel, closePanel, toastV, pay, save, hud, advance, gpsStart, cityOf, exitCar }) } catch (e) { console.error('immobilier indisponible', e); V.IMMO = null }
+  V.MALL = null; try { const M = await import('./mall.js' + new URL(import.meta.url).search); V.MALL = M.makeMall({ V, T, label, makePerson, randLook: () => randLook(Object.values(V.api.KIT_IMG)), animate, panel, closePanel, toastV, save, pay, advance, food, shop, hud, relook: () => relooking() }) } catch (e) { console.error('centre commercial', e) }
   syncWeek(); V.realR = isReal(cityOf().id) ? await loadReal(cityOf().id).catch(e => (console.warn(e), null)) : null; V.world = buildCity(V.S); setDay();
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);
   spawnNPCs(); spawnGuests(); bindControls(); V.yaw = Math.PI;

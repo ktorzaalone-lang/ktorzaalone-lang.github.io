@@ -17,7 +17,7 @@ Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 
 ## Phase C — Interactions et commerces
 - 🟡 Magasins sur vraies rues, centre commercial réel (Westfield, Centre Bourse) ; intérieurs existants (sneakers, luxe)
-- ⬜ Intérieur du centre commercial à étages (escalators, marques)
+- ✅ Centre commercial à 3 étages, escalators, 36 magasins avec portes automatiques et intérieurs (v17.4)
 
 ## Phase D — Automobile et immobilier
 - ✅ Conduite : pédales GAZ / FREIN (v16.6), voitures refaites dans Blender (v16.7)

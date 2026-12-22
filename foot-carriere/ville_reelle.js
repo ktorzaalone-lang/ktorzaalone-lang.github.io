@@ -103,6 +103,7 @@ export const REAL = {
       ['immo', 'Avenue Bosquet', .5, 1],
     ],
     landmarks: {},
+    mallStreet: ['Rue de la Fédération', .25, -1], mallName: 'CENTRE COMMERCIAL BEAUGRENELLE',
     gareName: '🚆 RER · CHAMP DE MARS'
   }
 };
@@ -363,7 +364,8 @@ export function buildReal(R, W, T, X, V, H) {
         acc -= L } } }
   if (H.finalize) H.finalize(W);
   // vrai centre commercial de la ville (Westfield La Part-Dieu, Centre Bourse…)
-  if (C.mall) { const L = C.landmarks[C.mall[0]]; if (L) { const p = landmarkPoint(R, L[0], L[1], -1); const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const s = H.sign(C.mall[1], '#c8102e', '#fff', 22); s.position.set(p.x + fx * (d - .4), 12, p.z + fz * (d - .4)); s.rotation.y = p.face + Math.PI; W.add(s) } }
+  if (C.mallStreet) { const p = streetPoint(R, ...C.mallStreet); if (p) { const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const s = H.sign(C.mallName, '#111827', '#fff', 20); s.position.set(p.x + fx * (d - .4), 9, p.z + fz * (d - .4)); s.rotation.y = p.face + Math.PI; W.add(s); V.mallName = C.mallName; V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'mallEnter', name: C.mallName }) } }
+  if (C.mall) { const L = C.landmarks[C.mall[0]]; if (L) { const p = landmarkPoint(R, L[0], L[1], -1); const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const s = H.sign(C.mall[1], '#c8102e', '#fff', 22); s.position.set(p.x + fx * (d - .4), 12, p.z + fz * (d - .4)); s.rotation.y = p.face + Math.PI; W.add(s); V.mallName = C.mall[1]; V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'mallEnter', name: C.mall[1] }) } }
   return W;
 }
 
