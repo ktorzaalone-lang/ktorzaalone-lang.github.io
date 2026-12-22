@@ -1,4 +1,8 @@
 # Changelog
+## v16.9 — 22/12/2026 — Tour Eiffel refaite + boutons de conduite
+- Tour Eiffel refaite en vraies poutres 3D (≈ 750 poutres) : la vraie courbe des 4 piliers, qui se rejoignent après le 2e étage, croisillons, grands arcs sous le 1er étage, salles vitrées des 3 étages, campanile, phare et antenne (330 m).
+- Conduite : boutons ◀ ▶ à gauche pour tourner (le joystick disparaît en voiture), GAZ et FREIN à droite, et 🅿️ « Se garer » : la voiture se range toute seule le long du trottoir, dans le sens de la rue, puis tu descends.
+
 ## v16.8 — 22/12/2026 — Entrer dans le vrai stade
 - Dans les vraies villes, en entrant au stade tu es dans LE vrai stade du club (Groupama Stadium, Orange Vélodrome, Parc des Princes) : pelouse, tribunes, ton siège à ton nom, loge VIP, entraînement libre.
 

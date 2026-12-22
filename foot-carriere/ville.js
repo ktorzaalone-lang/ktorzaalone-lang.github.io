@@ -600,6 +600,7 @@ const css = `#ville{position:fixed;inset:0;z-index:9000;background:#000;font-fam
 #ville .btn{pointer-events:auto;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:700}
 #ville .act{position:absolute;right:calc(22px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:0;background:#fff;color:#0b0d12;font-weight:900;font-size:14px;line-height:1.1;box-shadow:0 0 0 5px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.35);white-space:normal;padding:8px}
 #ville .run{position:absolute;right:calc(128px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--acc);font-weight:900;font-size:11px;letter-spacing:.8px}
+#ville .vsteer{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));display:flex;gap:12px}#ville .vsteer button{width:84px;height:84px;border-radius:50%;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:30px;color:#fff}#ville .vsteer button.on{background:rgba(255,255,255,.3)}#ville .vped .park{width:64px;height:64px;background:var(--glass);color:#fff;font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:16px}#ville .vped .park small{font-size:9px;font-weight:800}
 #ville .vped{position:absolute;right:calc(128px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-end}#ville .vped button{border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-weight:900;letter-spacing:.6px;border-radius:18px}#ville .vped .gas{width:78px;height:112px;background:rgba(217,255,63,.9);color:#0b0d12;font-size:15px}#ville .vped .brk{width:74px;height:78px;background:var(--glass);color:#fff;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center}#ville .vped .brk small{font-size:10px;opacity:.7;font-weight:700}#ville .vped button.on{transform:scale(.94);filter:brightness(1.2)}
 #ville .joy{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #ville .joy i{position:absolute;left:39px;top:39px;width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35)}
@@ -1470,11 +1471,11 @@ function roadNear(x, z) { // point de chaussée le plus proche, voiture dans le 
 }
 function callCar(enter) { spawnCar(true); toastV('🚗 Ta voiture est garée à côté de toi'); if (enter) setTimeout(() => enterCar(), 300) }
 function syncCar() { const c = V.car; c.g.position.set(c.x, 0, c.z); c.g.rotation.y = c.yaw }
-function enterCar() { if (!V.car) return; V.driving = true; V.me.g.visible = false; V.root.querySelector('.run').style.display = 'none'; V.root.querySelector('.vped').style.display = 'flex'; toastV('🚗 GAZ pour avancer · FREIN pour freiner (reste appuyé pour reculer) · joystick ← → pour tourner') }
-function exitCar() { const c = V.car; V.driving = false; c.v = 0; V.me.g.visible = true; V.me.g.position.set(c.x + Math.cos(c.yaw) * 0 - Math.sin(c.yaw) * -1.8, 0, c.z + Math.sin(c.yaw) * 1.8); collide(V.me.g.position); V.root.querySelector('.run').style.display = ''; V.root.querySelector('.vped').style.display = 'none'; V.gas = V.brk = false }
+function enterCar() { if (!V.car) return; V.driving = true; V.me.g.visible = false; V.root.querySelector('.run').style.display = 'none'; V.root.querySelector('.vped').style.display = 'flex'; V.root.querySelector('.vsteer').style.display = 'flex'; V.root.querySelector('.joy').style.display = 'none'; toastV('🚗 ◀ ▶ pour tourner · GAZ pour avancer · FREIN (reste appuyé pour reculer) · 🅿️ pour se garer tout seul') }
+function exitCar() { const c = V.car; V.driving = false; c.v = 0; V.me.g.visible = true; V.me.g.position.set(c.x + Math.cos(c.yaw) * 0 - Math.sin(c.yaw) * -1.8, 0, c.z + Math.sin(c.yaw) * 1.8); collide(V.me.g.position); V.root.querySelector('.run').style.display = ''; V.root.querySelector('.vped').style.display = 'none'; V.root.querySelector('.vsteer').style.display = 'none'; V.root.querySelector('.joy').style.display = ''; V.gas = V.brk = V.stL = V.stR = false; V.parking = null }
 function drive(dt) {
   const c = V.car, sp = c.spec, J = V.joy, ky = (V.keys.ArrowUp || V.keys.KeyW || V.keys.KeyZ ? 1 : 0) - (V.keys.ArrowDown || V.keys.KeyS ? 1 : 0), kx = (V.keys.ArrowRight || V.keys.KeyD ? 1 : 0) - (V.keys.ArrowLeft || V.keys.KeyA || V.keys.KeyQ ? 1 : 0);
-  const ped = V.gas || V.brk, thr = ped ? (V.gas ? 1 : (c.v < .6 ? -1 : 0)) : Math.max(-1, Math.min(1, J.z + ky)), st = Math.max(-1, Math.min(1, -J.x + kx)), brake = V.running || (V.brk && c.v > .6);
+  const ped = V.gas || V.brk, thr = ped ? (V.gas ? 1 : (c.v < .6 ? -1 : 0)) : Math.max(-1, Math.min(1, J.z + ky)), st = Math.max(-1, Math.min(1, -J.x + kx + (V.stL ? -1 : 0) + (V.stR ? 1 : 0))), brake = V.running || (V.brk && c.v > .6);
   if (brake) c.v *= Math.pow(.05, dt);
   else if (thr > 0) c.v += thr * sp.acc * dt * (c.v < 0 ? 2.2 : 1);
   else if (thr < 0) c.v += thr * (c.v > 0 ? 14 : 4) * dt;
@@ -1487,6 +1488,19 @@ function drive(dt) {
   syncCar(); V.me.g.position.set(c.x, 0, c.z); V.speed = 0;
   V.root.querySelector('.vspeed').textContent = Math.round(Math.abs(c.v) * 3.6) + ' km/h';
 }
+// 🅿️ se garer tout seul : la voiture se range le long du trottoir le plus proche, dans le sens de la rue, puis tu descends
+function autoPark() {
+  const c = V.car; if (!c || !V.driving) return;
+  let tx, tz, ty;
+  if (V.real) { const q = realRoadNear(V.real, c.x, c.z); const off = q.r ? q.r.half - 1.1 : 2.5, nx = Math.sin(q.yaw), nz = Math.cos(q.yaw); tx = q.x + nx * off; tz = q.z + nz * off; ty = q.yaw }
+  else { const q = roadNear(c.x, c.z); tx = q.x; tz = q.z; ty = q.yaw }
+  const fwd = Math.cos(ty - c.yaw) < 0 ? Math.PI : 0; ty += fwd;   // garde le sens où tu roulais
+  V.parking = { x0: c.x, z0: c.z, y0: c.yaw, x1: tx, z1: tz, y1: c.yaw + Math.atan2(Math.sin(ty - c.yaw), Math.cos(ty - c.yaw)), t: 0 };
+  c.v = 0; toastV('🅿️ Je me gare…');
+}
+function parkTick(dt) { const P = V.parking, c = V.car; if (!P || !c) return; P.t = Math.min(1, P.t + dt / 1.6); const e = P.t * P.t * (3 - 2 * P.t);
+  c.x = P.x0 + (P.x1 - P.x0) * e; c.z = P.z0 + (P.z1 - P.z0) * e; c.yaw = P.y0 + (P.y1 - P.y0) * e; c.v = 0; syncCar(); V.me.g.position.set(c.x, 0, c.z);
+  if (P.t >= 1) { V.parking = null; V.save.carPos = { x: c.x, z: c.z, yaw: c.yaw }; save(); exitCar(); toastV('🅿️ Garée ! Elle t\'attend ici') } }
 function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms) } catch (e) {} }
 // ---------------------------------------------------------------- GPS
 const nodeXY = (k, l) => [-HALF + ROAD / 2 + k * (BLOCK + ROAD), -HALF + ROAD / 2 + l * (BLOCK + ROAD)];
@@ -1602,7 +1616,7 @@ function frame(now) {
   const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now;
   if (V.paused && V.me) animate(V.me, 0, dt);
   if (!V.paused && V.fly) flight(dt);
-  if (!V.paused && V.driving) { drive(dt); animate(V.me, 0, dt) }
+  if (!V.paused && V.driving) { if (V.parking) parkTick(dt); else drive(dt); animate(V.me, 0, dt) }
   if (!V.paused && !V.driving && !V.fly) {
     const J = V.joy, kx = (V.keys.ArrowLeft || V.keys.KeyA || V.keys.KeyQ ? 1 : 0) - (V.keys.ArrowRight || V.keys.KeyD ? 1 : 0), kz = (V.keys.ArrowUp || V.keys.KeyW || V.keys.KeyZ ? 1 : 0) - (V.keys.ArrowDown || V.keys.KeyS ? 1 : 0);
     let jx = J.x + kx, jz = J.z + kz; const m = Math.min(1, Math.hypot(jx, jz));
@@ -1704,7 +1718,7 @@ export async function open(api) {
   V.root = el(`<div id="ville"><canvas></canvas>
     <div class="vtop"><div class="vstat"><span class="chip vcal">--:--</span><span class="sep"></span><span class="chip vmoney">€</span><button class="btn vspd">×1</button></div><span class="chip vplace">Ville</span><span class="chip vnet"></span></div>
     <div class="vdock"><button class="btn vgpsb" aria-label="GPS"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button><button class="btn vcarb" aria-label="Voiture"><svg viewBox="0 0 24 24"><path d="M5 16V12l2-5h10l2 5v4"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16.5" r=".6"/><circle cx="16.5" cy="16.5" r=".6"/></svg></button><button class="btn vphone" aria-label="Téléphone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button class="btn vlook" aria-label="Style"><svg viewBox="0 0 24 24"><path d="M8 3l-4 3 2 4 2-1v12h8V9l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg></button><button class="btn vhome" aria-label="Maison"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button><button class="btn vquit" aria-label="Quitter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="vgps" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:58px;background:#0b2a3acc;border:1px solid #22d3ff88;border-radius:14px;padding:8px 14px;text-align:center;font-weight:700;min-width:220px"></div><canvas class="mini" width="240" height="240"></canvas><div class="vspeed" style="position:absolute;right:150px;bottom:150px;font:900 22px Barlow,Arial;text-shadow:0 2px 6px #000"></div><div class="joy"><i></i></div><button class="run">SPRINT</button><div class="vped" style="display:none"><button class="brk">FREIN<small>recul</small></button><button class="gas">GAZ</button></div><button class="act">Parler</button>
+    <div class="vgps" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:58px;background:#0b2a3acc;border:1px solid #22d3ff88;border-radius:14px;padding:8px 14px;text-align:center;font-weight:700;min-width:220px"></div><canvas class="mini" width="240" height="240"></canvas><div class="vspeed" style="position:absolute;right:150px;bottom:150px;font:900 22px Barlow,Arial;text-shadow:0 2px 6px #000"></div><div class="joy"><i></i></div><button class="run">SPRINT</button><div class="vsteer" style="display:none"><button class="stl" aria-label="Gauche">◀</button><button class="str" aria-label="Droite">▶</button></div><div class="vped" style="display:none"><button class="park">🅿️<small>Se garer</small></button><button class="brk">FREIN<small>recul</small></button><button class="gas">GAZ</button></div><button class="act">Parler</button>
     <div class="panel vload"><div class="card"><h2>🏙️ Alonek City</h2><p>Chargement de la ville…</p></div></div></div>`);
   document.body.appendChild(V.root);
   V.actBtn = V.root.querySelector('.act'); V.hudPlace = V.root.querySelector('.vplace'); V.hudNet = V.root.querySelector('.vnet');
@@ -1716,7 +1730,8 @@ export async function open(api) {
   V.root.querySelector('.vgpsb').onclick = () => gpsMenu();
   V.root.querySelector('.vcarb').onclick = () => { if (!V.save.car) { toastV('Pas encore de voiture : va chez Alonek Motors (🧭 GPS → Concession)'); gpsStart(V.spots.find(s => s.kind === 'cars'), 'Concession') } else if (V.driving) exitCar(); else callCar(false) };
   V.mini = V.root.querySelector('.mini');
-  for (const [cls, key] of [['.gas', 'gas'], ['.brk', 'brk']]) { const b = V.root.querySelector(cls); const on = v => e => { e.preventDefault(); V[key] = v; b.classList.toggle('on', v) }; b.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, on(false)) }
+  V.root.querySelector('.park').onclick = () => autoPark();
+  for (const [cls, key] of [['.gas', 'gas'], ['.brk', 'brk'], ['.stl', 'stL'], ['.str', 'stR']]) { const b = V.root.querySelector(cls); const on = v => e => { e.preventDefault(); V[key] = v; b.classList.toggle('on', v) }; b.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, on(false)) }
   V.root.querySelector('.vhome').onclick = () => { if (V.fly || V.driving) return toastV('Arrête-toi d\'abord'); if (V.inside) return; const h = V.homes[V.save.home]; if (h) { V.me.g.position.set(h[0], 0, h[1]); enterHome() } };
   const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4; V.lo = (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2;
   V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: true, powerPreference: 'high-performance' }); V.r.setPixelRatio(Math.min(devicePixelRatio || 1, lo ? 1.6 : 2)); V.r.setSize(innerWidth, innerHeight, false);
