@@ -1,4 +1,7 @@
 # Changelog
+## v16.8 — 22/12/2026 — Entrer dans le vrai stade
+- Dans les vraies villes, en entrant au stade tu es dans LE vrai stade du club (Groupama Stadium, Orange Vélodrome, Parc des Princes) : pelouse, tribunes, ton siège à ton nom, loge VIP, entraînement libre.
+
 ## v16.7 — 22/12/2026 — Vraies voitures
 - Les 4 voitures (citadine, berline, SUV, coupé sport) refaites dans Blender : vraies proportions, carrosserie arrondie, vitres, toit, jantes alu, phares et feux qui s'allument. Utilisées pour ta voiture, la concession, la circulation et les voitures garées.
 - docs/AVANCEMENT_67_ETAPES.md : où on en est sur chaque phase du master prompt.

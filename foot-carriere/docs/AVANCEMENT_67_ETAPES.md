@@ -33,7 +33,7 @@ Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 
 ## Phase G — Carrière sportive
 - 🟡 Stades réels : Groupama (Lyon), Orange Vélodrome (Marseille), Parc des Princes (Paris)
-- ⬜ Entrer dans le stade à pied jusqu'aux tribunes / siège à ton nom / loges
+- 🟡 Entrer dans le vrai stade du club (v16.8) : siège à ton nom, loge, pelouse ; à faire : couloirs, vestiaires, tunnel
 
 ## Phase H — Finition
 - ✅ Nouvelle interface ville + menus (v16.1–16.2), le match n'est pas modifié
