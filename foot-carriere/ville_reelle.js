@@ -310,8 +310,8 @@ export function buildReal(R, W, T, X, V, H) {
     // concession au nord du stade
     const cz = S.z - S.d / 2 - 50, cb = new T.Mesh(new T.BoxGeometry(34, 8, 16), new T.MeshStandardMaterial({ color: 0x1a1d24, metalness: .5, roughness: .3 })); cb.position.set(S.x, 4, cz - 8); cb.castShadow = true; W.add(cb);
     V.solids.push({ x0: S.x - 17, x1: S.x + 17, z0: cz - 16, z1: cz });
-    const ks = H.sign('ALONEK MOTORS', '#111', '#ffd34d', 14); ks.position.set(S.x, 6.6, cz + .05); W.add(ks);
-    V.spots.push({ x: S.x, z: cz + 6, r: 6, kind: 'cars', name: 'Alonek Motors' });
+    const ks = H.sign('MERCEDES · BMW · PORSCHE · FERRARI', '#111', '#ffffff', 14); ks.position.set(S.x, 6.6, cz + .05); W.add(ks);
+    V.spots.push({ x: S.x, z: cz + 6, r: 6, kind: 'cars', name: 'Concession auto' });
     road(S.x - S.w / 2 - 10, cz + 10, S.x + 30, cz + 10, 10);
   }
   // monuments posés à leur vraie place (Notre-Dame de la Garde sur sa colline…)
@@ -328,8 +328,8 @@ export function buildReal(R, W, T, X, V, H) {
   V.spots.push({ x: A.x + 30, z: A.z, r: 8, kind: 'travel', mode: 'avion', name: 'Aéroport' });
   V.spots.push({ x: V.jet.x + 8, z: V.jet.z, r: 7, kind: 'pilot', name: 'Ton jet privé' });
   // les lieux du jeu posés sur les vraies rues
-  const NAMES = { boulangerie: ['BOULANGERIE', '#12264a', '#f3e3c3'], fastfood: ['BURGER HOUSE', '#c4161c', '#ffd21f'], pizzeria: ['PIZZERIA NAPOLI', '#0d5c2e', '#fff'], supermarche: ['SUPERMARCHÉ', '#0f6b38', '#fff'],
-    apple: ['PHONE STORE', '#f5f5f7', '#111'], maillots: ['FOOT SHOP', '#0b1c4a', '#ffd34d'], chaussures: ['STRIDE LAB · SNEAKERS', '#111', '#b8ff2e'], immo: ['AGENCE IMMO', '#1d8a52', '#fff'], luxe: ['MAISON VÉRANE', '#0d0d0f', '#d4af37'] };
+  const NAMES = { boulangerie: ['PAUL', '#1c1a17', '#f3e3c3'], fastfood: ['McDONALD\'S', '#c4161c', '#ffd21f'], pizzeria: ['DOMINO\'S PIZZA', '#0a5aa6', '#fff'], supermarche: ['CARREFOUR CITY', '#0f4c9c', '#fff'],
+    apple: ['APPLE STORE', '#f5f5f7', '#111'], maillots: ['INTERSPORT', '#0b2a6e', '#ffffff'], chaussures: ['FOOT LOCKER', '#111', '#ffffff'], immo: ['AGENCE IMMO', '#1d8a52', '#fff'], luxe: ['LOUIS VUITTON', '#3b2a1a', '#e9dccb'] };
   const front = (p, txt, bg, fg, w = 9) => { // enseigne + porte sur la façade réelle
     const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5;
     if (txt) { const s = H.sign(txt, bg, fg, w); s.position.set(p.x + fx * (d - .35), 4.6, p.z + fz * (d - .35)); s.rotation.y = p.face + Math.PI; W.add(s) }

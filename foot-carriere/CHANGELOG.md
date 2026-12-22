@@ -1,4 +1,11 @@
 # Changelog
+## v17.6 — 22/12/2026 — Téléportation, vraies marques, plus jamais la fausse ville
+- ⚡ Téléportation : le bouton 🧭 propose « où veux-tu aller ? » → tu apparais directement devant le lieu (stade, maison, centre commercial, gare, aéroport, restos, magasins…) ; le guidage GPS reste dispo en dessous.
+- Vraies marques de voitures (noms seulement) : Renault Clio, Peugeot 208, VW Golf GTI, Mercedes Classe E, BMW Série 5, Audi RS6, Range Rover, Mercedes-AMG Classe G, Lamborghini Urus, Porsche 911, BMW M4, Mercedes-AMG GT, Ferrari SF90, Lamborghini Revuelto, Bugatti Chiron. Concession « Mercedes · BMW · Porsche · Ferrari ».
+- Vraies enseignes : Apple Store, Intersport, Foot Locker, Louis Vuitton, Paul, McDonald's, Domino's, Carrefour City ; au centre commercial Pathé, Basic-Fit, Moncler… Plus de noms inventés (Alonek Motors, Phone Store, Stride Lab, Maison Vérane).
+- Centre commercial : ce que tu achètes se porte (haut, bas, sneakers) ; mannequins habillés dans les boutiques ; plan de l'étage sur la minicarte.
+- Lyon / Marseille / Paris : si la vraie ville n'arrive pas à se charger (connexion), le jeu réessaie 3 fois puis affiche l'erreur avec « Réessayer » — plus jamais l'ancienne ville inventée à la place.
+
 ## v17.4 — 22/12/2026 — Le centre commercial
 - Vrai centre commercial où l'on marche (Westfield La Part-Dieu à Lyon, Centre Bourse à Marseille, Beaugrenelle à Paris) : 3 niveaux autour d'un atrium avec verrière, fontaine et palmiers, escalators sur lesquels on monte/descend vraiment.
 - 36 magasins avec de vraies portes vitrées qui s'ouvrent quand tu approches et un intérieur où l'on entre (rayons, produits, caisse, vendeur) : RDC sport & mode (Nike, Adidas, Jordan, New Balance, Puma, Zara, H&M, Foot Shop, Phone Store, Tech Zone, Sephora), 1er luxe & montres (Dior, Louis Vuitton, Gucci, Prada, Balenciaga, Rolex, Cartier, Omega, Tiffany & Co., Hugo Boss, Lacoste), 2e restos, cinéma, arcade, salle de sport, coiffeur. Noms seulement, aucun logo.

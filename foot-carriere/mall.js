@@ -11,6 +11,10 @@ const SW = 11, SD = 8, CZ = 11;                      // largeur / profondeur d'u
 const XS = [-30, -18, -6, 6, 18, 30];               // centres des magasins le long du couloir
 
 // catalogue par type de magasin (prix réalistes)
+// comment un article se porte sur le joueur : partie du corps + couleur
+const WEAR = { 'Survêtement': ['haut', '#1c1f27'], 'Hoodie': ['haut', '#2a2d33'], 'Veste': ['haut', '#1a1a1c'], 'Veste en jean': ['haut', '#3b5b8a'], 'T-shirt': ['haut', '#f2f2f2'], 'Chemise': ['haut', '#dfe7f2'], 'Pull': ['haut', '#6f4e37'], 'Doudoune': ['haut', '#111111'],
+  'Jean': ['bas', '#2a3550'], 'Short de foot': ['bas', '#111111'], 'Short de basket': ['bas', '#b0001e'],
+  'Sneakers running': ['pieds', '#f2f2f2'], 'Sneakers lifestyle': ['pieds', '#e9e2d6'], 'Air Jordan 1 High': ['pieds', '#b0001e'], 'Air Jordan 4': ['pieds', '#f5f5f5'], 'Sneakers de luxe': ['pieds', '#111111'] };
 const CAT = {
   sport: [['Sneakers running', 140], ['Sneakers lifestyle', 120], ['Survêtement', 110], ['Short de foot', 35], ['Chaussettes x3', 18], ['Sac de sport', 45]],
   jordan: [['Air Jordan 1 High', 190], ['Air Jordan 4', 225], ['Hoodie', 95], ['Short de basket', 60], ['Casquette', 35]],
@@ -23,12 +27,12 @@ const CAT = {
 };
 // [nom affiché, type, couleur enseigne, couleur intérieure] — trois niveaux
 const SHOPS = [
-  [['NIKE', 'sport', '#111111', '#f2f2f2'], ['ADIDAS', 'sport', '#0d0d0d', '#e9eef2'], ['JORDAN', 'jordan', '#b0001e', '#f3f3f3'], ['NEW BALANCE', 'sport', '#c8102e', '#eeeeee'], ['PUMA', 'sport', '#1a1a1a', '#efefef'], ['FOOT SHOP', '@maillots', '#0b1c4a', '#e8eef8'],
-   ['ZARA', 'mode', '#000000', '#f4f1ec'], ['H&M', 'mode', '#e50010', '#f6f6f6'], ['STRIDE LAB', '@chaussures', '#111111', '#202224'], ['PHONE STORE', '@apple', '#f5f5f7', '#ffffff'], ['TECH ZONE', 'tech', '#1b2a4a', '#eef2f8'], ['SEPHORA', 'parfum', '#000000', '#faf6f6']],
-  [['DIOR', 'luxe', '#111111', '#f7f2ea'], ['LOUIS VUITTON', 'luxe', '#3b2a1a', '#efe6d6'], ['GUCCI', 'luxe', '#0b3b24', '#f2efe6'], ['PRADA', 'luxe', '#111111', '#f1f1ef'], ['BALENCIAGA', 'luxe', '#000000', '#eaeaea'], ['MAISON VÉRANE', '@luxe', '#0d0d0f', '#1a1a1c'],
+  [['NIKE', 'sport', '#111111', '#f2f2f2'], ['ADIDAS', 'sport', '#0d0d0d', '#e9eef2'], ['JORDAN', 'jordan', '#b0001e', '#f3f3f3'], ['NEW BALANCE', 'sport', '#c8102e', '#eeeeee'], ['PUMA', 'sport', '#1a1a1a', '#efefef'], ['INTERSPORT', '@maillots', '#0b2a6e', '#e8eef8'],
+   ['ZARA', 'mode', '#000000', '#f4f1ec'], ['H&M', 'mode', '#e50010', '#f6f6f6'], ['FOOT LOCKER', '@chaussures', '#111111', '#202224'], ['APPLE STORE', '@apple', '#f5f5f7', '#ffffff'], ['TECH ZONE', 'tech', '#1b2a4a', '#eef2f8'], ['SEPHORA', 'parfum', '#000000', '#faf6f6']],
+  [['DIOR', 'luxe', '#111111', '#f7f2ea'], ['LOUIS VUITTON', 'luxe', '#3b2a1a', '#efe6d6'], ['GUCCI', 'luxe', '#0b3b24', '#f2efe6'], ['PRADA', 'luxe', '#111111', '#f1f1ef'], ['BALENCIAGA', 'luxe', '#000000', '#eaeaea'], ['MONCLER', 'luxe', '#111111', '#f1f1f1'],
    ['ROLEX', 'montre', '#0b4a2c', '#f2efe4'], ['CARTIER', 'bijou', '#8a0c16', '#f6efe9'], ['OMEGA', 'montre', '#1a1a1a', '#f1f1f1'], ['TIFFANY & CO.', 'bijou', '#7ecfc3', '#f4fbfa'], ['HUGO BOSS', 'mode', '#111111', '#f0f0f0'], ['LACOSTE', 'mode', '#0b5a33', '#f3f6f3']],
-  [['BURGER HOUSE', '#fastfood', '#c4161c', '#fff4e0'], ['PIZZERIA NAPOLI', '#pizzeria', '#0d5c2e', '#fff6ea'], ['BOULANGERIE', '#boulangerie', '#12264a', '#fbf3e3'], ['SUSHI BAR', '#pizzeria', '#1a1a1a', '#f6f1ea'], ['CAFÉ', '#boulangerie', '#3b2416', '#f4ebe0'], ['GLACIER', '#boulangerie', '#e07aa0', '#fff4f8'],
-   ['CINÉMA', 'cine', '#111111', '#1a1020'], ['ARCADE', 'tech', '#3a0f6b', '#1b1030'], ['SALLE DE SPORT', 'gym', '#111111', '#2a2d33'], ['COIFFEUR', 'coiffeur', '#222222', '#f4f4f4'], ['OPTICIEN', 'bijou', '#0b2a5b', '#f2f5fa'], ['LIBRAIRIE', 'mode', '#5a3a1a', '#f6efe4']]
+  [['McDONALD\'S', '#fastfood', '#c4161c', '#fff4e0'], ['PIZZERIA NAPOLI', '#pizzeria', '#0d5c2e', '#fff6ea'], ['BOULANGERIE', '#boulangerie', '#12264a', '#fbf3e3'], ['SUSHI BAR', '#pizzeria', '#1a1a1a', '#f6f1ea'], ['CAFÉ', '#boulangerie', '#3b2416', '#f4ebe0'], ['GLACIER', '#boulangerie', '#e07aa0', '#fff4f8'],
+   ['PATHÉ CINÉMA', 'cine', '#111111', '#1a1020'], ['ARCADE', 'tech', '#3a0f6b', '#1b1030'], ['BASIC-FIT', 'gym', '#111111', '#2a2d33'], ['COIFFEUR', 'coiffeur', '#222222', '#f4f4f4'], ['OPTICIEN', 'bijou', '#0b2a5b', '#f2f5fa'], ['LIBRAIRIE', 'mode', '#5a3a1a', '#f6efe4']]
 ];
 
 export function makeMall(X) {
@@ -95,6 +99,9 @@ export function makeMall(X) {
     for (let r = 0; r < 3; r++) { const shelf = box(SW - 2, .08, .5, M({ color: 0xffffff, roughness: .4 }), sx, y + 1 + r * 1.1, zb - side * .5);
       for (let k = 0; k < 7; k++) box(.6, .5, .35, M({ color: palette[(k + r) % palette.length], roughness: .5 }), sx - 4 + k * 1.33, y + 1.3 + r * 1.1, zb - side * .5) }
     box(3.2, 1, .8, M({ color: bg, roughness: .4 }), sx + 3, y + .5, zb - side * 2.4);   // caisse
+    if (/sport|jordan|luxe|mode/.test(type)) for (const dx of [-3.2, -1.2]) { const mq = X.makePerson({ skin: 0, hair: 1, hairC: 0, col: '#' + palette[(dx < -2 ? 0 : 1) % palette.length].toString(16).padStart(6, '0'), shorts: '#' + palette[(dx < -2 ? 1 : 2) % palette.length].toString(16).padStart(6, '0'), shoesCol: '#eeeeee' });
+      mq.root.traverse(o => { if (o.isMesh && /^Body/.test(o.name)) { o.material = o.material.clone(); o.material.color.set(0xd9d9d9); o.material.map = null } }); mq.g.position.set(MO.x + sx + dx, y + .3, MO.z + side * (CZ + 2.2)); mq.g.rotation.y = side < 0 ? 0 : Math.PI;
+      const socle = box(.9, .3, .9, M({ color: 0xffffff }), sx + dx, y + .15, side * (CZ + 2.2)); V.S.add(mq.g); npcs.push({ P: mq, f, still: true, frozen: true }) }
     // devanture : 2 vitrines + porte au milieu (2 panneaux coulissants), enseigne lumineuse
     for (const dx of [-1, 1]) box(SW / 2 - 1.6, 3.6, .06, glass, sx + dx * (SW / 4 + .8), y + 1.8, zf);
     box(SW, .35, .3, frame, sx, y + 3.75, zf); for (const dx of [-1, 1]) box(.3, 3.6, .3, frame, sx + dx * SW / 2, y + 1.8, zf);
@@ -150,15 +157,20 @@ export function makeMall(X) {
   }
   function shopMenu(S) {
     const [name, type] = S;
-    if (type[0] === '@') { const k = type.slice(1); return k === 'chaussures' ? X.toastV('👟 Le grand magasin STRIDE LAB est dans la rue (🧭 GPS → Chaussures)') : k === 'luxe' ? X.toastV('💎 La boutique Maison Vérane est dans la rue (🧭 GPS → Maison Vérane)') : X.shop(k) }
+    if (type[0] === '@') { const k = type.slice(1); return k === 'chaussures' ? X.toastV('👟 Le grand Foot Locker est dans la rue (🧭 GPS → Foot Locker)') : k === 'luxe' ? X.toastV('💎 La boutique Louis Vuitton est dans la rue (🧭 GPS)') : X.shop(k) }
     if (type[0] === '#') return X.food(type.slice(1));
     if (type === 'cine') return X.panel(`<h2>🎬 ${name}</h2><p>Séance de 2 h, place 13 €.</p><button class="big" data-v="ok">🍿 Voir un film</button><button class="big sec" data-v="x">Plus tard</button>`, v => { X.closePanel(); if (v === 'ok' && X.pay(13, 'cinéma')) { X.advance(120, true); X.toastV('🎬 Super film ! Moral au top') } });
     if (type === 'gym') return X.panel(`<h2>🏋️ ${name}</h2><p>Une séance de muscu ou de cardio (1 h). Fatigue un peu, mais bon pour le physique.</p><button class="big" data-v="ok">💪 S'entraîner 1 h (15 €)</button><button class="big sec" data-v="x">Plus tard</button>`, v => { X.closePanel(); if (v === 'ok' && X.pay(15, 'salle')) { X.advance(60, true); V.save.forme = Math.max(20, V.save.forme - 5); V.save.phys = (V.save.phys || 0) + 1; X.save(); X.toastV('💪 Séance faite') } });
     if (type === 'coiffeur') return X.panel(`<h2>💈 ${name}</h2><p>Une nouvelle coupe ? (30 min, 25 €)</p><button class="big" data-v="ok">✂️ Changer de coiffure</button><button class="big sec" data-v="x">Plus tard</button>`, v => { X.closePanel(); if (v === 'ok' && X.pay(25, 'coiffeur')) { X.advance(30, true); X.relook && X.relook() } });
     const it = CAT[type] || CAT.mode, own = V.save.items;
     X.panel(`<h2>🛍️ ${name}</h2><p>Choisis un article : il va dans ton inventaire${/sport|jordan|luxe|mode|montre|bijou/.test(type) ? ' et dans ton dressing' : ''}.</p><div class="grid">${it.map(([n, p], i) => { const k = 'mall:' + name + ':' + n, has = own.includes(k); return `<button class="it ${has ? 'on' : ''}" data-v="${i}"><b>${n}</b><br><small>${has ? '✓ à toi' : eur(p)}</small></button>` }).join('')}</div><button class="big sec" data-v="x">Sortir du magasin</button>`,
-      v => { if (v === 'x') return X.closePanel(); const [n, p] = it[+v], k = 'mall:' + name + ':' + n; if (own.includes(k)) return X.toastV('Tu l\'as déjà ✓'); if (!X.pay(p, name)) return; own.push(k); X.save(); X.hud(); X.toastV(`🛍️ ${n} (${name}) acheté !`); shopMenu(S) });
+      v => { if (v === 'x') return X.closePanel(); const [n, p] = it[+v], k = 'mall:' + name + ':' + n, w = WEAR[n];
+        if (own.includes(k)) { if (w) { wear(w); X.toastV(`👕 Tu portes ${n} (${name})`) } else X.toastV('Tu l\'as déjà ✓'); return }
+        if (!X.pay(p, name)) return; own.push(k); X.save(); X.hud();
+        if (w) X.panel(`<h2>✅ ${n}</h2><p>${name} · ${eur(p)}. Tu le mets tout de suite ?</p><button class="big" data-v="w">👕 Le porter maintenant</button><button class="big sec" data-v="k">Garder dans le dressing</button>`, v2 => { if (v2 === 'w') { wear(w); X.toastV(`👕 Tu portes ${n} !`) } shopMenu(S) });
+        else { X.toastV(`🛍️ ${n} (${name}) acheté !`); shopMenu(S) } });
   }
+  function wear([part, col]) { const a = V.save.av; if (part === 'haut') { a.col = col; a.kit = null } else if (part === 'bas') a.shorts = col; else { a.shoeCol = col; delete a.shoeId } X.save(); X.rebuildMe && X.rebuildMe() }
   function tick(dt) {
     if (!G) return; const inMall = V.inside && V.room && V.room.id === 'mall'; G.visible = inMall; for (const n of npcs) n.P.g.visible = inMall;
     if (!inMall) return;
@@ -172,8 +184,15 @@ export function makeMall(X) {
     // passants
     for (const n of npcs) { const g = n.P.g;
       if (!n.still) { if (n.pause > 0) n.pause -= dt; else { g.position.x += n.dir * n.sp * dt; g.rotation.y = n.dir > 0 ? Math.PI / 2 : -Math.PI / 2; if (Math.abs(g.position.x - MO.x) > 35) n.dir *= -1; if (Math.random() < dt * .05) n.pause = 2 + Math.random() * 3 } }
-      X.animate(n.P, n.still || n.pause > 0 ? 0 : n.sp, dt) }
+      if (!n.frozen) X.animate(n.P, n.still || n.pause > 0 ? 0 : n.sp, dt) }
   }
   V.mallSpots = [];
-  return { enter, exit, act, tick, collide, get G() { return G } };
+  function minimap(g, sc, W) { // plan de l'étage : couloir, magasins, atrium
+    const p = V.me.g.position, f = V.mallF || 0; g.save(); g.translate(W / 2, W / 2); g.rotate(-V.yaw + Math.PI); g.scale(sc, sc); g.translate(-(p.x - MO.x), -(p.z - MO.z));
+    g.fillStyle = '#3a3f4b'; g.fillRect(-39, -CZ, 78, 2 * CZ); if (f > 0) { g.fillStyle = '#1d2330'; g.fillRect(-24, -5.5, 48, 11) }
+    for (const sx of XS) for (const sd of [-1, 1]) { g.fillStyle = '#59606e'; g.fillRect(sx - SW / 2 + .3, sd < 0 ? -CZ - SD : CZ, SW - .6, SD) }
+    g.fillStyle = '#d9ff3f'; for (const E of escal) if (E.f === f || E.f + 1 === f) g.fillRect(Math.min(E.x0, E.x1), E.z - .8, Math.abs(E.x1 - E.x0), 1.6);
+    g.restore(); g.fillStyle = '#fff'; g.font = '700 18px Barlow, Arial'; g.fillText(['RDC', '1er', '2e'][f], 8, 22);
+  }
+  return { enter, exit, act, tick, collide, minimap, get G() { return G } };
 }

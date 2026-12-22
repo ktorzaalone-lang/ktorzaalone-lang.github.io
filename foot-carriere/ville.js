@@ -36,12 +36,22 @@ const CITIES = [
   { id: 'madrid', n: 'Madrid', tr: 'avion', h: '1 h 55', cost: 240, stade: 'Santiago Bernabéu', style: 'geant', wall: ['#e4d2b6', '#d8c19c', '#efe3cf', '#c9ae86', '#e6d6bd'], club: 'RMA' },
   { id: 'barcelone', n: 'Barcelone', tr: 'avion', h: '1 h 35', cost: 220, stade: 'Spotify Camp Nou', style: 'geant', wall: ['#ead8c0', '#e0c6a3', '#f3e7d6', '#d4b791', '#ecdcc7'], club: 'BAR' },
   { id: 'londres', n: 'Londres', tr: 'avion', h: '1 h 20', cost: 260, stade: 'Emirates Stadium', style: 'moderne', wall: ['#b56b4f', '#a65d43', '#c27a5c', '#9a5440', '#b8735a'], club: 'ARS' }];
-const CARS_SHOP = [
-  { id: 'citadine', n: 'Citadine 5 portes', m: 'voiture_citadine', p: 18900, vmax: 40, acc: 6, col: 0xd7263d },
-  { id: 'berline', n: 'Berline premium', m: 'voiture_berline', p: 54000, vmax: 52, acc: 8, col: 0x1c1d22 },
-  { id: 'suv', n: 'SUV familial', m: 'voiture_suv', p: 78000, vmax: 48, acc: 7.5, col: 0xeeeeee },
-  { id: 'sport', n: 'Coupé sport', m: 'voiture_sport', p: 165000, vmax: 68, acc: 11, col: 0x1f4f9c },
-  { id: 'supercar', n: 'Supercar', m: 'voiture_supercar', p: 420000, vmax: 82, acc: 14, col: 0xffb000 }];
+const CARS_SHOP = [   // vraies marques (noms seulement, aucun logo)
+  { id: 'citadine', n: 'Renault Clio', m: 'voiture_citadine', p: 21900, vmax: 40, acc: 6, col: 0xd7263d },
+  { id: 'p208', n: 'Peugeot 208', m: 'voiture_citadine', p: 23500, vmax: 41, acc: 6.2, col: 0xeeeeee },
+  { id: 'golf', n: 'Volkswagen Golf GTI', m: 'voiture_citadine', p: 45900, vmax: 48, acc: 8, col: 0x1c1d22 },
+  { id: 'berline', n: 'Mercedes Classe E', m: 'voiture_berline', p: 64000, vmax: 52, acc: 8, col: 0x1c1d22 },
+  { id: 'bmw5', n: 'BMW Série 5', m: 'voiture_berline', p: 66000, vmax: 53, acc: 8.2, col: 0x1f4f9c },
+  { id: 'rs6', n: 'Audi RS6 Avant', m: 'voiture_berline', p: 135000, vmax: 62, acc: 11, col: 0x6f747c },
+  { id: 'suv', n: 'Range Rover', m: 'voiture_suv', p: 128000, vmax: 50, acc: 7.5, col: 0xeeeeee },
+  { id: 'gclass', n: 'Mercedes-AMG Classe G', m: 'voiture_suv', p: 195000, vmax: 55, acc: 8.5, col: 0x1c1d22 },
+  { id: 'urus', n: 'Lamborghini Urus', m: 'voiture_suv', p: 255000, vmax: 66, acc: 12, col: 0xffb000 },
+  { id: 'sport', n: 'Porsche 911 Carrera', m: 'voiture_sport', p: 135000, vmax: 68, acc: 11, col: 0x1f4f9c },
+  { id: 'm4', n: 'BMW M4 Competition', m: 'voiture_sport', p: 105000, vmax: 66, acc: 10.5, col: 0x2f7a4a },
+  { id: 'amggt', n: 'Mercedes-AMG GT', m: 'voiture_sport', p: 170000, vmax: 70, acc: 11.5, col: 0x6f747c },
+  { id: 'supercar', n: 'Ferrari SF90', m: 'voiture_sport', p: 450000, vmax: 82, acc: 14, col: 0xd7263d },
+  { id: 'revuelto', n: 'Lamborghini Revuelto', m: 'voiture_sport', p: 520000, vmax: 84, acc: 14.5, col: 0x2f7a4a },
+  { id: 'chiron', n: 'Bugatti Chiron', m: 'voiture_sport', p: 3000000, vmax: 92, acc: 16, col: 0x1f4f9c }];
 const CAR_COLS = [['Rouge', 0xd7263d], ['Noir', 0x1c1d22], ['Blanc', 0xeeeeee], ['Bleu', 0x1f4f9c], ['Jaune', 0xffb000], ['Gris', 0x6f747c], ['Vert', 0x2f7a4a], ['Rose', 0xff4fa3]];
 addCities(CITIES);   // une ville pour chaque club (villes_clubs.js)
 const BIG = new Set(['lyon', 'marseille', 'paris', 'monaco', 'madrid', 'barcelone', 'londres', 'manchester', 'liverpool', 'milan', 'turin', 'rome', 'naples', 'munich', 'dortmund', 'lisbonne', 'porto', 'amsterdam', 'istanbul', 'riyad', 'miami', 'newyork', 'losangeles']);
@@ -240,7 +250,7 @@ function addHair(root, look, hc) {
     m.bind(new T.Skeleton(src.skeleton.bones.map(b => bones[b.name] || body.skeleton.bones[0]), src.skeleton.boneInverses), body.bindMatrix);
   }
 }
-// ---------------------------------------------------------------- façade de STRIDE LAB (boutique de sneakers) : vitrines remplies, auvent, enseigne lumineuse, porte vitrée
+// ---------------------------------------------------------------- façade de FOOT LOCKER (boutique de sneakers) : vitrines remplies, auvent, enseigne lumineuse, porte vitrée
 function storeFront(W, x, z) {
   const G = new T.Group(); G.position.set(x, .2, z - 1); W.add(G); solidRaw(x, z - 1, 26, 12);
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#b9bcc0'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 4000; i++) { const v = 160 + Math.random() * 50 | 0; g.fillStyle = `rgba(${v},${v},${v + 3},.5)`; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2) } g.strokeStyle = '#8d9095'; g.lineWidth = 2; g.strokeRect(1, 1, 254, 126); g.strokeRect(1, 128, 254, 126);
@@ -261,7 +271,7 @@ function storeFront(W, x, z) {
   // auvent + spots
   box(26.6, .35, 2.4, noir, 0, 4.55, 7.1); for (let k = -11; k <= 11; k += 2.75) { const sp = new T.Mesh(new T.CircleGeometry(.14, 16).rotateX(Math.PI / 2), glow); sp.position.set(k, 4.36, 7.4); G.add(sp) }
   // enseigne lumineuse (lettres néon sur caisson noir) + bandeau
-  const sg = sign('STRIDE LAB', '#0c0d10', '#b8ff2e', 14); sg.position.set(0, 5.6, 6.2); sg.scale.set(1.15, 1.15, 1); G.add(sg);
+  const sg = sign('FOOT LOCKER', '#0c0d10', '#ffffff', 14); sg.position.set(0, 5.6, 6.2); sg.scale.set(1.15, 1.15, 1); G.add(sg);
   box(14.8, .06, .06, neon, 0, 6.38, 6.32); box(14.8, .06, .06, neon, 0, 4.85, 6.32);
   // vitrines : fond lumineux, 3 étagères éclairées de chaque côté, podium central avec la paire star
   const kOf = p => p.type + ':' + (p.logo || 'onde') + ':' + (p.mat || ''), base = SHOE_CAT.filter(p => p.t !== 'crampon'), freq = {}; base.forEach(p => freq[kOf(p)] = (freq[kOf(p)] || 0) + 1);
@@ -382,8 +392,14 @@ function solidRaw(x, z, w, d) { V.solids.push({ x0: x - w / 2, x1: x + w / 2, z0
 // ---------------------------------------------------------------- la ville
 const BLOCK = 44, ROAD = 12, N = 5, SPAN = N * BLOCK + (N + 1) * ROAD, HALF = SPAN / 2;
 const lotCenter = (i, j) => [-HALF + ROAD + i * (BLOCK + ROAD) + BLOCK / 2, -HALF + ROAD + j * (BLOCK + ROAD) + BLOCK / 2];
+async function loadRealSafe(id) {
+  if (!isReal(id)) return null;
+  for (let k = 0; k < 3; k++) { try { const R = await loadReal(id); V.realErr = null; return R } catch (e) { V.realErr = (e && e.message) || String(e); console.warn('ville réelle', e); await new Promise(r => setTimeout(r, 800)) } }
+  return null;
+}
 function buildCity(S) {
   const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.inst = {}; V.real = null; V.lyon = null; V.traffic = null;
+  if (isReal(cityOf().id) && !(V.realR && V.realR.id === cityOf().id)) setTimeout(() => panel(`<h2>⚠️ ${cityOf().n} n'a pas pu se charger</h2><p>Le vrai quartier n'a pas pu être téléchargé${V.realErr ? ' : <small>' + V.realErr + '</small>' : ''}. Vérifie ta connexion puis réessaie.</p><button class="big" data-v="r">🔄 Réessayer</button>`, () => { closePanel(); leave(); V.api.back && V.api.back(); setTimeout(() => location.reload(), 200) }), 600);
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1] }
     V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES });
@@ -461,10 +477,10 @@ function buildCity(S) {
     if (kind === 'concession') {
       const b = new T.Mesh(new T.BoxGeometry(30, 7, 14), new T.MeshStandardMaterial({ color: 0x1a1d24, metalness: .5, roughness: .3 })); b.position.set(x, 3.5, z - 12); b.castShadow = true; W.add(b); solid(x, z - 12, 30, 14);
       const g2 = new T.Mesh(new T.PlaneGeometry(28, 5), new T.MeshStandardMaterial({ color: 0x9fd3ff, roughness: .05, metalness: .6, transparent: true, opacity: .75 })); g2.position.set(x, 2.8, z - 4.98); W.add(g2);
-      const s = sign('ALONEK MOTORS', '#111', '#ffd34d', 14); s.position.set(x, 6.2, z - 4.95); W.add(s);
+      const s = sign('MERCEDES · BMW · PORSCHE · FERRARI', '#111', '#ffffff', 14); s.position.set(x, 6.2, z - 4.95); W.add(s);
       const floor = new T.Mesh(new T.PlaneGeometry(BLOCK - 4, 18).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x55585e, roughness: .4, metalness: .3 })); floor.position.set(x, .215, z + 8); W.add(floor);
       CARS_SHOP.forEach((c, k) => { place(c.m, x - 16 + k * 8, z + 8, Math.PI / 2, 1, c.col) });
-      V.spots.push({ x, z: z + 1, r: 6, kind: 'cars', name: 'Alonek Motors' });
+      V.spots.push({ x, z: z + 1, r: 6, kind: 'cars', name: 'Concession auto' });
       continue;
     }
     if (kind === 'centre') {
@@ -488,9 +504,9 @@ function buildCity(S) {
       const s = sign('CITY STADE', '#ff6a1a', '#fff', 8); s.position.set(x, 4.8, z + 9.1); W.add(s);
       V.spots.push({ x, z: z + 11, r: 5, kind: 'match', fmt: 'city', name: 'City stade' });
     }
-    if (kind === 'chaussures') { storeFront(W, x, z); for (const t of [-1, 1]) tree(x + t * 17, z + 14); V.spots.push({ x, z: z + 7.5, r: 4.5, kind: 'shop', shop: 'chaussures', name: 'STRIDE LAB · SNEAKERS & CRAMPONS' }); continue }
+    if (kind === 'chaussures') { storeFront(W, x, z); for (const t of [-1, 1]) tree(x + t * 17, z + 14); V.spots.push({ x, z: z + 7.5, r: 4.5, kind: 'shop', shop: 'chaussures', name: 'FOOT LOCKER · SNEAKERS & CRAMPONS' }); continue }
     if (kind === 'apple' || kind === 'maillots' || kind === 'chaussures' || kind === 'immo' || kind === 'luxe') {
-      const look = { apple: ['PHONE STORE', '#f5f5f7', '#111', 0xeef2f6], maillots: ['FOOT SHOP', '#0b1c4a', '#ffd34d', 0x16336e], chaussures: ['STRIDE LAB · SNEAKERS & CRAMPONS', '#111', '#b8ff2e', 0x222428], immo: ['AGENCE IMMO', '#1d8a52', '#fff', 0xe8e1d4], luxe: ['MAISON VÉRANE · PARIS', '#0d0d0f', '#d4af37', 0x1a1a1c] }[kind];
+      const look = { apple: ['PHONE STORE', '#f5f5f7', '#111', 0xeef2f6], maillots: ['FOOT SHOP', '#0b1c4a', '#ffd34d', 0x16336e], chaussures: ['FOOT LOCKER · SNEAKERS & CRAMPONS', '#111', '#b8ff2e', 0x222428], immo: ['AGENCE IMMO', '#1d8a52', '#fff', 0xe8e1d4], luxe: ['LOUIS VUITTON · PARIS', '#0d0d0f', '#d4af37', 0x1a1a1c] }[kind];
       model('boutique_luxe', x, z - 2, 0, 1, W); solid(x, z - 1, 26, 14);
       const s = sign(look[0], look[1], look[2], 14); s.position.set(x, 10, z + .82); W.add(s);
       for (const t of [-1, 1]) tree(x + t * 16, z + 14);
@@ -652,7 +668,7 @@ function creator(first) {
       V.creating = !(v === 'ok'); const nm = V.root.querySelector('.vname'); if (nm) V.save.name = nm.value.trim().slice(0, 20);
       if (v === 'ok') { V.save.created = true; save(); rebuildMe(); closePanel(); net.sendLook(); if (first) { hud(); toastV('Bienvenue ' + (V.save.name || '') + ' ! Ta vie commence 🏙️'); setTimeout(() => toastV('📅 Regarde ton agenda dans le 📱 · va au stade avec le 🧭 GPS'), 2600) } return }
       const [k, val] = v.split(':');
-      if (k === 'col') { a.col = TENUES[+val]; a.kit = null } else if (k === 'shorts') a.shorts = SHORTS[+val]; else if (k === 'kit') a.kit = val; else if (k === 'h') a.h = +val; else if (k === 'sh') a.shoeId = val; else { if (k === 'shoes') delete a.shoeId; a[k] = +val }
+      if (k === 'col') { a.col = TENUES[+val]; a.kit = null } else if (k === 'shorts') a.shorts = SHORTS[+val]; else if (k === 'kit') a.kit = val; else if (k === 'h') a.h = +val; else if (k === 'sh') a.shoeId = val; else { if (k === 'shoes') { delete a.shoeId; delete a.shoeCol } a[k] = +val }
       save(); rebuildMe(); creator(first);
     });
   creatorLayout();
@@ -681,7 +697,7 @@ function relookingOld() {
 function shop(kind) {
   const it = V.save.items;
   if (kind === 'apple') {
-    panel(`<h2>📱 Phone Store</h2><p>Budget illimité : prends ce que tu veux.</p><div class="grid">${PHONES.map(([n, p], i) => `<button class="it ${it.includes('phone:' + i) ? 'on' : ''}" data-v="${i}">📱<br>${n}<br><small>${it.includes('phone:' + i) ? 'Acheté ✓' : p}</small></button>`).join('')}</div><button class="big sec" data-v="x">Sortir</button>`,
+    panel(`<h2>📱 Apple Store</h2><p>Budget illimité : prends ce que tu veux.</p><div class="grid">${PHONES.map(([n, p], i) => `<button class="it ${it.includes('phone:' + i) ? 'on' : ''}" data-v="${i}">📱<br>${n}<br><small>${it.includes('phone:' + i) ? 'Acheté ✓' : p}</small></button>`).join('')}</div><button class="big sec" data-v="x">Sortir</button>`,
       v => { if (v === 'x') return closePanel(); if (!it.includes('phone:' + v)) { if (!pay(parseInt(PHONES[v][1].replace(/\D/g, '')), 'phone')) return; it.push('phone:' + v); save(); toastV('Nouveau ' + PHONES[v][0] + ' 📱') } shop(kind) });
   } else if (kind === 'maillots') {
     const kits = Object.entries(V.api.KIT_IMG);
@@ -898,7 +914,7 @@ function travel(C, mode) {
     <h2 style="margin:0">${mode === 'avion' ? 'Atterrissage' : 'Arrivée'} à ${C.n}…</h2><p style="color:#e8eefb">🏟️ ${C.stade} t'attend</p></div></div>`);
   V.root.appendChild(ov); requestAnimationFrame(() => { const v = ov.querySelector('.veh'); v.style.left = '105%'; if (mode === 'avion') v.style.top = '-10px' });
   setTimeout(async () => {
-    V.save.city = C.id; V.realR = isReal(C.id) ? await loadReal(C.id).catch(e => (console.warn(e), null)) : null; save(); nextSlot(mode === 'avion' ? 2 : 1);
+    V.save.city = C.id; V.realR = await loadRealSafe(C.id); save(); nextSlot(mode === 'avion' ? 2 : 1);
     for (const n of V.npcs || []) V.S.remove(n.P.g); for (const g of V.guests || []) V.S.remove(g.P.g); if (V.SO) V.SO.clear();
     gpsStop(); if (V.driving) exitCar(); V.fly = null; V.inside = false; V.me.g.visible = true; if (V.car) { V.S.remove(V.car.g); V.car = null }
     if (V.world) V.S.remove(V.world); V.world = buildCity(V.S); setDay(); spawnNPCs(); spawnGuests();
@@ -1028,7 +1044,7 @@ function inAction(a) {
     panel(`<h2>📺 Télé</h2><p><b>Téléfoot</b> : ${c ? `${c.club} prépare son prochain match (${c.next || 'fin de saison'}).` : 'les meilleurs buts de la semaine.'}<br><b>Ton agenda du jour</b> : ${ev.map(e => e.join(' ')).join(' · ')}<br><b>Popularité</b> : ${V.save.pop}/100</p>
       <button class="big" data-v="potes">🍿 Inviter les potes à regarder le match</button><button class="big sec" data-v="x">Éteindre</button>`, v => { closePanel(); if (v === 'potes') { V.save.friends.forEach(f => f.inv = true); save(); spawnGuests(); (V.guests || []).forEach((g, i) => g.P.g.position.set(IN.x - 6.5 + i * 1.1, 0, IN.z - 1.2)); toastV(V.save.friends.length ? '🍿 Tes potes arrivent pour le match' : 'Tu n\'as pas encore de potes : va en ville') } }) }
 }
-// ---------------------------------------------------------------- STRIDE LAB : le magasin de chaussures de référence (vrai intérieur, rayons, vendeurs, clients, caisse)
+// ---------------------------------------------------------------- FOOT LOCKER : le magasin de chaussures de référence (vrai intérieur, rayons, vendeurs, clients, caisse)
 // marques fictives (pas de licence) — c = couleur de la tige, a = couleur de la semelle / accent
 const SHOE_CAT = [
   // ---- lifestyle basses
@@ -1053,8 +1069,8 @@ const SHOE_CAT = [
   { id: 'vx5', b: 'Velox', n: 'Training Fit', t: 'basket', type: 'runner', c: '#222226', h: '#222226', a: '#ff6a1a', sole: '#222226', a2: '#ff6a1a', logo: 'chevron', p: 119, s: 'Salle / training', d: 'Stable pour la muscu et le cardio.' },
   { id: 'ps4', b: 'Pulsar', n: 'Recovery Mousse', t: 'basket', type: 'slip', c: '#55585e', a: '#111113', sole: '#2a2a2e', a2: '#111113', logo: 'anneau', mat: 'maille', p: 89, s: 'Récupération', d: 'À enfiler après le match, comme les pros.' },
   // ---- luxe / chunky
-  { id: 'lx1', b: 'Maison Vérane', n: 'Triple Semelle Crème', t: 'basket', type: 'chunky', c: '#e8e2d4', o: '#b9b2a3', h: '#7d776b', a: '#7d776b', sole: '#efebe2', logo: 'anneau', p: 890, s: 'Luxe · daim, mesh et cuir', d: 'Semelle triple empilée, fabriquée en Italie.' },
-  { id: 'lx2', b: 'Maison Vérane', n: 'Triple Semelle Noir', t: 'basket', type: 'chunky', c: '#1b1b1d', o: '#3a3a3e', h: '#3a3a3e', a: '#c9a227', sole: '#1b1b1d', logo: 'anneau', p: 890, s: 'Luxe', d: 'La version noire, détails dorés.' },
+  { id: 'lx1', b: 'Louis Vuitton', n: 'Triple Semelle Crème', t: 'basket', type: 'chunky', c: '#e8e2d4', o: '#b9b2a3', h: '#7d776b', a: '#7d776b', sole: '#efebe2', logo: 'anneau', p: 890, s: 'Luxe · daim, mesh et cuir', d: 'Semelle triple empilée, fabriquée en Italie.' },
+  { id: 'lx2', b: 'Louis Vuitton', n: 'Triple Semelle Noir', t: 'basket', type: 'chunky', c: '#1b1b1d', o: '#3a3a3e', h: '#3a3a3e', a: '#c9a227', sole: '#1b1b1d', logo: 'anneau', p: 890, s: 'Luxe', d: 'La version noire, détails dorés.' },
   { id: 'kz3', b: 'Kaizen', n: 'Édition Limitée Or', t: 'basket', type: 'chunky', c: '#e8b923', o: '#141416', h: '#141416', a: '#141416', sole: '#141416', logo: 'onde', p: 349, s: 'Édition limitée', d: 'Série numérotée. Pour les vrais collectionneurs.' },
   { id: 'lx3', b: 'Atelier Noir', n: 'Slip-on Monogramme', t: 'basket', type: 'slip', c: '#3a2a1e', a: '#c9a227', sole: '#f4f2ea', a2: '#1a1410', logo: 'anneau', p: 690, s: 'Luxe · toile enduite', d: 'Toile marron et élastiques, semelle blanche.' },
   { id: 'lx4', b: 'Atelier Noir', n: 'Mocassin Mors Doré', t: 'basket', type: 'loafer', c: '#1a1210', a: '#1a1210', sole: '#2a1a10', out: '#140e0a', m: '#d4af37', logo: 'barre', p: 850, s: 'Luxe · cuir verni', d: 'Mocassin noir brillant, mors doré.' },
@@ -1069,7 +1085,7 @@ const SHOE_CAT = [
   { id: 'ps1', b: 'Pulsar', n: 'Volt AG', t: 'crampon', type: 'boot', c: '#7c3aed', a: '#b8ff2e', sole: '#b8ff2e', st: '#b8ff2e', logo: 'onde', p: 179, s: 'Synthétique (AG)', d: 'Crampons coniques pensés pour le synthétique.' },
   { id: 'vx3', b: 'Velox', n: 'Strike Junior', t: 'crampon', type: 'boot', c: '#e02b2b', a: '#ffffff', sole: '#ffffff', st: '#ffffff', logo: 'chevron', p: 69, s: 'Multi-terrains (MG)', d: 'Pour les petits frères.' }];
 const prodOf = id => SHOE_CAT.find(p => p.id === id);
-function shoeColOf(a) { const p = a && a.shoeId && prodOf(a.shoeId); return p ? p.c : SHOES[((a && a.shoes) || 0) % SHOES.length][1] }
+function shoeColOf(a) { const p = a && a.shoeId && prodOf(a.shoeId); if (!p && a && a.shoeCol) return a.shoeCol; return p ? p.c : SHOES[((a && a.shoes) || 0) % SHOES.length][1] }
 const SH = { x: 3000, z: 3100 };
 let BOUT = null;
 async function loadBoutiques() { if (BOUT) return; const g = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/boutiques.glb', ok, undefined, ko)); BOUT = {}; g.scene.children.forEach(o => { BOUT[o.name] = o; o.updateMatrixWorld(true) }) }
@@ -1130,15 +1146,15 @@ function shopPeopleTick(dt) {
   for (const h of V.shopHeroes) h.rotation.y += dt * .6;
 }
 async function enterShoeShop(s) {
-  { const t = V.save.cal.t; if (t < 600 || t >= 1200) return toastV(`🌙 STRIDE LAB est fermé (ouvert de 10h à 20h, il est ${hm(t)}). ⏭️ Avance le temps depuis l'agenda 📱`) }
-  closePanel(); toastV('👟 Ouverture de STRIDE LAB…');
+  { const t = V.save.cal.t; if (t < 600 || t >= 1200) return toastV(`🌙 FOOT LOCKER est fermé (ouvert de 10h à 20h, il est ${hm(t)}). ⏭️ Avance le temps depuis l'agenda 📱`) }
+  closePanel(); toastV('👟 Ouverture de FOOT LOCKER…');
   try { await loadBoutiques() } catch (e) { return shop('chaussures') }
   buildShoeShop();
   if (!V.shopReal && !V.lo) { V.shopReal = {}; await Promise.all(['karim', 'lina', 'client_moussa', 'client_theo'].map(id => makePerso(id).then(P => V.shopReal[id] = P).catch(e => console.warn('perso', id, e)))) }
   spawnShopPeople(); V.cart = []; V.shopOut = { x: s.x, z: s.z + 1.2 };
-  V.room = { id: 'shoes', o: SH, b: [-8.3, 8.3, -5.15, 5.75], cam: [-8.8, 8.8, -5.85, 5.95], cy: 3.3, spots: V.shopSpots, solids: V.shopSolids, name: '👟 STRIDE LAB' };
+  V.room = { id: 'shoes', o: SH, b: [-8.3, 8.3, -5.15, 5.75], cam: [-8.8, 8.8, -5.85, 5.95], cy: 3.3, spots: V.shopSpots, solids: V.shopSolids, name: '👟 FOOT LOCKER' };
   V.inside = true; V.me.g.position.set(SH.x, 0, SH.z + 3.9); V.me.g.rotation.y = Math.PI; V.yaw = Math.PI; V.cam.position.set(SH.x, 2.4, SH.z + 5.9); V.r.toneMappingExposure = .72;
-  setTimeout(() => toastV('Karim : « Bienvenue chez STRIDE LAB ! Fais le tour des rayons, je t\'encaisse à la caisse 👋 »'), 400);
+  setTimeout(() => toastV('Karim : « Bienvenue chez FOOT LOCKER ! Fais le tour des rayons, je t\'encaisse à la caisse 👋 »'), 400);
 }
 function exitShoeShop() {
   if (V.trying) { V.trying = null; rebuildMe(); tryBar(); toastV('Tu as reposé la paire d\'essai au rayon') }
@@ -1203,7 +1219,7 @@ function advisor(n) {
     panel(`<h2>👟 La sélection de Lina</h2><p>« Avec ça, tu ne peux pas te tromper. »</p><div class="grid">${recos[v].map(id => { const P = prodOf(id); return `<button class="it" data-v="${id}"><div style="height:44px;border-radius:10px;margin-bottom:6px;background:linear-gradient(135deg,${P.c} 0 62%,${P.a} 62%)"></div>${P.b} ${P.n}<br><small>${P.p} €</small></button>` }).join('')}</div><button class="big sec" data-v="x">Retour</button>`, id => { if (id === 'x') return closePanel(); closeUp(prodOf(id)) });
   });
 }
-// ---------------------------------------------------------------- MAISON VÉRANE : boutique de luxe de référence (marbre, noyer, laiton, mannequins habillés, sacs, montres)
+// ---------------------------------------------------------------- LOUIS VUITTON : boutique de luxe de référence (marbre, noyer, laiton, mannequins habillés, sacs, montres)
 // enseigne fictive inspirée de l'univers des grandes maisons, sans logo ni motif protégé
 const LX = { x: 3120, z: 3100 };
 const LUX_CAT = [
@@ -1352,23 +1368,23 @@ async function luxPeople() {
   }
 }
 async function enterLux(s) {
-  { const t = V.save.cal.t; if (t < 600 || t >= 1200) return toastV(`🌙 MAISON VÉRANE est fermée (10h – 20h, il est ${hm(t)})`) }
-  closePanel(); toastV('💎 MAISON VÉRANE…'); luxRoom(); V.luxCart = V.luxCart || []; V.luxOut = { x: s.x, z: s.z + 1.2 };
-  V.room = { id: 'lux', o: LX, b: [-9.4, 9.4, -6.3, 6.6], cam: [-9.8, 9.8, -6.8, 6.85], cy: 3.9, spots: V.luxSpots, solids: V.luxSolids, name: '💎 MAISON VÉRANE' };
+  { const t = V.save.cal.t; if (t < 600 || t >= 1200) return toastV(`🌙 LOUIS VUITTON est fermée (10h – 20h, il est ${hm(t)})`) }
+  closePanel(); toastV('💎 LOUIS VUITTON…'); luxRoom(); V.luxCart = V.luxCart || []; V.luxOut = { x: s.x, z: s.z + 1.2 };
+  V.room = { id: 'lux', o: LX, b: [-9.4, 9.4, -6.3, 6.6], cam: [-9.8, 9.8, -6.8, 6.85], cy: 3.9, spots: V.luxSpots, solids: V.luxSolids, name: '💎 LOUIS VUITTON' };
   V.inside = true; V.me.g.position.set(LX.x, 0, LX.z + 5.9); V.me.g.rotation.y = Math.PI; V.yaw = Math.PI; V.cam.position.set(LX.x, 2.4, LX.z + 6.8); V.r.toneMappingExposure = .8;
   if (!V.lo) await luxPeople();
-  setTimeout(() => toastV('Bernard : « Bienvenue à la Maison Vérane, monsieur. Prenez votre temps. »'), 300);
+  setTimeout(() => toastV('Bernard : « Bienvenue à la Louis Vuitton, monsieur. Prenez votre temps. »'), 300);
 }
 function exitLux() { endLook(); V.inside = false; V.room = null; V.r.toneMappingExposure = 1; V.me.g.position.set(V.luxOut.x, 0, V.luxOut.z); V.yaw = 0; if (V.luxCart.length) { toastV('Le panier est resté à la caisse'); V.luxCart = [] } }
 function luxMenu(bay) {
   const me = V.me.g.position; V.me.g.rotation.y = Math.atan2(LX.x + bay.f[0] - me.x, LX.z + bay.f[1] - me.z); const it = V.save.items;
   const sw = P => P.k === 'montre' ? `radial-gradient(circle,${P.a} 0 45%,${P.c} 46%)` : P.mono ? 'repeating-linear-gradient(45deg,#4a2f1d 0 8px,#c8a96a 8px 10px)' : `linear-gradient(135deg,${P.col || P.c} 0 70%,${P.a || '#c9a227'} 70%)`;
-  panel(`<h2>💎 ${bay.name}</h2><p>Maison Vérane · pièces examinables, à acheter en caisse.</p><div class="grid">${bay.prods.map(id => { const P = luxOf(id); return `<button class="it" data-v="${id}"><div style="height:44px;border-radius:10px;margin-bottom:6px;background:${sw(P)}"></div>${P.b ? P.b + ' ' : ''}${P.n}<br><small>${it.includes((P.k ? 'lx:' : 'sh:') + P.id) ? 'À toi ✓' : V.luxCart.includes(P.id) ? 'Dans le panier' : eur(P.p)}</small></button>` }).join('')}</div><button class="big sec" data-v="x">Continuer la visite</button>`,
+  panel(`<h2>💎 ${bay.name}</h2><p>Louis Vuitton · pièces examinables, à acheter en caisse.</p><div class="grid">${bay.prods.map(id => { const P = luxOf(id); return `<button class="it" data-v="${id}"><div style="height:44px;border-radius:10px;margin-bottom:6px;background:${sw(P)}"></div>${P.b ? P.b + ' ' : ''}${P.n}<br><small>${it.includes((P.k ? 'lx:' : 'sh:') + P.id) ? 'À toi ✓' : V.luxCart.includes(P.id) ? 'Dans le panier' : eur(P.p)}</small></button>` }).join('')}</div><button class="big sec" data-v="x">Continuer la visite</button>`,
     v => { if (v === 'x') return closePanel(); luxCloseUp(luxOf(v)) });
 }
 async function luxCloseUp(P) {
   closePanel(); if (!P.k) { V.luxFromShoe = true } const it = V.save.items, key = (P.k ? 'lx:' : 'sh:') + P.id, mine = it.includes(key);
-  panel(`<h2>${P.b ? P.b + ' · ' : 'Maison Vérane · '}${P.n}</h2><p>${{ sac: '👜 Maroquinerie', montre: '⌚ Horlogerie', vetement: '🧥 Prêt-à-porter' }[P.k] || '👞 Souliers'}<br>${P.d}</p><p style="font-size:20px;margin:4px 0"><b>${eur(P.p)}</b></p>
+  panel(`<h2>${P.b ? P.b + ' · ' : 'Louis Vuitton · '}${P.n}</h2><p>${{ sac: '👜 Maroquinerie', montre: '⌚ Horlogerie', vetement: '🧥 Prêt-à-porter' }[P.k] || '👞 Souliers'}<br>${P.d}</p><p style="font-size:20px;margin:4px 0"><b>${eur(P.p)}</b></p>
     ${P.k === 'vetement' ? `<div class="row">${['S', 'M', 'L', 'XL'].map(t => `<button class="btn ${(V.save.taille || 'M') === t ? 'on' : ''}" data-v="t:${t}">${t}</button>`).join('')}</div>` : ''}
     ${mine ? '<p>✅ Déjà dans ton dressing.</p>' : `<button class="big" data-v="cart">${V.luxCart.includes(P.id) ? '✓ Dans le panier' : '🛍️ Ajouter au panier'}</button>`}<button class="big sec" data-v="x">↩️ Reposer</button>`,
     v => { if (v.startsWith('t:')) { V.save.taille = v.slice(2); save(); return luxCloseUp(P) } if (v === 'cart' && !V.luxCart.includes(P.id)) { V.luxCart.push(P.id); toastV('🛍️ Ajouté · Bernard vous attend en caisse') } closePanel() });
@@ -1439,7 +1455,7 @@ function flightMenu() {
 // ---------------------------------------------------------------- voitures
 function carShop() {
   const own = V.save.cars;
-  panel(`<h2>🚗 Alonek Motors</h2><p>Choisis ta voiture et sa couleur. ${V.save.unlimited ? 'Budget illimité 😎' : 'Solde : ' + eur(V.save.money)}</p>
+  panel(`<h2>🚗 Concession · Mercedes, BMW, Porsche, Ferrari, Lamborghini…</h2><p>Choisis ta voiture et sa couleur. ${V.save.unlimited ? 'Budget illimité 😎' : 'Solde : ' + eur(V.save.money)}</p>
     <div class="grid">${CARS_SHOP.map(c => { const o = own.find(x => x.id === c.id); return `<button class="it ${V.save.car === c.id ? 'on' : ''}" data-v="buy:${c.id}">🚗 ${c.n}<br><small>${o ? (V.save.car === c.id ? 'Ta voiture ✓' : 'À toi — la prendre') : c.p.toLocaleString('fr-FR') + ' €'}</small><br><small>${Math.round(c.vmax * 3.6)} km/h max</small></button>` }).join('')}</div>
     ${V.save.car ? `<b>Couleur de ta ${CARS_SHOP.find(c => c.id === V.save.car).n}</b><div class="row">${CAR_COLS.map(([n, c]) => `<button class="sw" data-v="col:${c}" title="${n}" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('')}</div>` : ''}
     <button class="big" data-v="drive">🔑 Monter dans ma voiture</button><button class="big sec" data-v="x">Sortir</button>`,
@@ -1506,9 +1522,21 @@ function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms) } catch (e)
 const nodeXY = (k, l) => [-HALF + ROAD / 2 + k * (BLOCK + ROAD), -HALF + ROAD / 2 + l * (BLOCK + ROAD)];
 function gpsMenu() {
   const D = [['🏟️ Stade', s => s.kind === 'club'], ['🏠 Ma maison', s => s.kind === 'house' && s.house === V.save.home], ['🏃 Entraînement', s => s.kind === 'train'], ['🚆 Gare', s => s.kind === 'travel' && s.mode === 'train'], ['✈️ Aéroport', s => s.kind === 'travel' && s.mode === 'avion'],
-    ['🛍️ Centre commercial', s => s.kind === 'mallEnter'], ['🚗 Concession', s => s.kind === 'cars'], ['🍽️ Restos', s => s.kind === 'food'], ['✈️ Jet privé', s => s.kind === 'pilot'], ['📱 Phone Store', s => s.shop === 'apple'], ['👕 Foot Shop', s => s.shop === 'maillots'], ['👟 Chaussures', s => s.shop === 'chaussures'], ['💎 Maison Vérane', s => s.shop === 'luxe'], ['🏀 City stade', s => s.fmt === 'city'], ['🏖️ Plage', s => s.fmt === 'plage']];
-  panel(`<h2>🧭 GPS</h2><p>Choisis ta destination, le tracé s'affiche sur la route.</p><div class="grid">${D.map(([n], i) => `<button class="it" data-v="${i}">${n}</button>`).join('')}</div>${V.gps ? '<button class="big sec" data-v="stop">Arrêter le guidage</button>' : ''}<button class="big sec" data-v="x">Fermer</button>`,
-    v => { closePanel(); if (v === 'x') return; if (v === 'stop') return gpsStop(); const sp = V.spots.find(D[+v][1]); if (sp) gpsStart(sp, D[+v][0]) });
+    ['🛍️ Centre commercial', s => s.kind === 'mallEnter'], ['🚗 Concession', s => s.kind === 'cars'], ['🍽️ Restos', s => s.kind === 'food'], ['✈️ Jet privé', s => s.kind === 'pilot'], ['📱 Apple Store', s => s.shop === 'apple'], ['👕 Intersport (maillots)', s => s.shop === 'maillots'], ['👟 Foot Locker', s => s.shop === 'chaussures'], ['💎 Louis Vuitton', s => s.shop === 'luxe'], ['🏀 City stade', s => s.fmt === 'city'], ['🏖️ Plage', s => s.fmt === 'plage']];
+  const L = D.map((d, i) => [d, i]).filter(([d]) => V.spots.some(d[1]));
+  panel(`<h2>🧭 Où veux-tu aller ?</h2><p><b>⚡ Téléportation</b> : tu y es tout de suite. <b>🧭 GPS</b> : le tracé s'affiche sur la route.</p>
+    <div class="grid">${L.map(([[n], i]) => `<button class="it" data-v="tp:${i}">⚡ ${n}</button>`).join('')}</div>
+    <h3 style="margin:14px 0 6px">🧭 Guidage GPS</h3><div class="grid">${L.map(([[n], i]) => `<button class="it" data-v="${i}">${n}</button>`).join('')}</div>${V.gps ? '<button class="big sec" data-v="stop">Arrêter le guidage</button>' : ''}<button class="big sec" data-v="x">Fermer</button>`,
+    v => { closePanel(); if (v === 'x') return; if (v === 'stop') return gpsStop();
+      if (v.startsWith('tp:')) { const d = D[+v.slice(3)], sp = V.spots.find(d[1]); if (sp) teleport(sp, d[0]); return }
+      const sp = V.spots.find(D[+v][1]); if (sp) gpsStart(sp, D[+v][0]) });
+}
+// ⚡ téléportation : on apparaît devant le lieu choisi (à pied ; la voiture reste où elle est)
+function teleport(sp, name) {
+  if (V.inside) { if (V.room && V.room.id === 'mall' && V.MALL) V.MALL.exit(); else if (V.room && V.room.id === 'stade') exitStade(); else if (V.room && V.room.id === 'home') exitHome() }
+  if (V.driving) exitCar(); gpsStop(); V.fly = null;
+  const p = V.me.g.position; let x = sp.x, z = sp.z + 3; if (V.real) { const q = { x, z }; collideReal(V.real, q); x = q.x; z = q.z }
+  p.set(x, 0, z); V.yaw = Math.PI; V.cam.position.set(x, 5, z + 9); advance(5, true); toastV('⚡ ' + name);
 }
 function gpsStart(sp, name) { gpsStop(); V.gps = { sp, name, t: 0 }; gpsRoute(); toastV('🧭 Guidage vers ' + name) }
 function gpsStop() { if (V.gps && V.gps.line) V.S.remove(V.gps.line); V.gps = null; V.root.querySelector('.vgps').style.display = 'none' }
@@ -1554,7 +1582,7 @@ function gpsTick(dt) {
 function segDist(x, z, a, b) { const vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; let t = ((x - a[0]) * vx + (z - a[1]) * vz) / l2; t = Math.max(0, Math.min(1, t)); return Math.hypot(a[0] + vx * t - x, a[1] + vz * t - z) }
 function minimap() {
   const c = V.mini, g = c.getContext('2d'), W = c.width, p = V.me.g.position, sc = W / 160;
-  g.fillStyle = '#1d2330'; g.fillRect(0, 0, W, W); g.save(); g.translate(W / 2, W / 2); g.rotate(-V.yaw + Math.PI); g.translate(-p.x * sc, -p.z * sc);
+  g.fillStyle = '#1d2330'; g.fillRect(0, 0, W, W); if (V.inside && V.room && V.room.id === 'mall' && V.MALL) { V.MALL.minimap(g, W / 60, W); g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(W / 2, W / 2 - 8); g.lineTo(W / 2 - 6, W / 2 + 6); g.lineTo(W / 2 + 6, W / 2 + 6); g.fill(); return } g.save(); g.translate(W / 2, W / 2); g.rotate(-V.yaw + Math.PI); g.translate(-p.x * sc, -p.z * sc);
   if (V.real) drawRoads(V.real, g, sc); else { g.strokeStyle = '#59606e'; g.lineWidth = ROAD * sc; for (let k = 0; k <= N; k++) { const c0 = nodeXY(k, 0)[0]; g.beginPath(); g.moveTo(c0 * sc, -HALF * sc); g.lineTo(c0 * sc, HALF * sc); g.moveTo(-HALF * sc, c0 * sc); g.lineTo(HALF * sc, c0 * sc); g.stroke() } }
   if (V.gps && V.gps.pts) { g.strokeStyle = '#22d3ff'; g.lineWidth = 4; g.beginPath(); V.gps.pts.forEach(([x, z], i) => i ? g.lineTo(x * sc, z * sc) : g.moveTo(x * sc, z * sc)); g.stroke(); g.fillStyle = '#ff4d6d'; g.beginPath(); g.arc(V.gps.sp.x * sc, V.gps.sp.z * sc, 6, 0, 7); g.fill() }
   g.restore(); g.fillStyle = '#ffd34d'; g.beginPath(); g.moveTo(W / 2, W / 2 - 8); g.lineTo(W / 2 - 6, W / 2 + 6); g.lineTo(W / 2 + 6, W / 2 + 6); g.fill();
@@ -1733,7 +1761,7 @@ export async function open(api) {
   V.root.querySelector('.vcal').onclick = () => { V.tab = 'agenda'; phone() };
   V.root.querySelector('.vspd').onclick = () => speedBtn();
   V.root.querySelector('.vgpsb').onclick = () => gpsMenu();
-  V.root.querySelector('.vcarb').onclick = () => { if (!V.save.car) { toastV('Pas encore de voiture : va chez Alonek Motors (🧭 GPS → Concession)'); gpsStart(V.spots.find(s => s.kind === 'cars'), 'Concession') } else if (V.driving) exitCar(); else callCar(false) };
+  V.root.querySelector('.vcarb').onclick = () => { if (!V.save.car) { toastV('Pas encore de voiture : va à la concession (🧭 GPS → Concession)'); gpsStart(V.spots.find(s => s.kind === 'cars'), 'Concession') } else if (V.driving) exitCar(); else callCar(false) };
   V.mini = V.root.querySelector('.mini');
   V.root.querySelector('.park').onclick = () => autoPark();
   for (const [cls, key] of [['.gas', 'gas'], ['.brk', 'brk'], ['.stl', 'stL'], ['.str', 'stR']]) { const b = V.root.querySelector(cls); const on = v => e => { e.preventDefault(); V[key] = v; b.classList.toggle('on', v) }; b.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, on(false)) }
@@ -1750,8 +1778,8 @@ export async function open(api) {
   try { const M = await import('./telephone.js' + new URL(import.meta.url).search); V.TEL = M.makePhone({ V, panel, closePanel, toastV, hm, DOW, save, hud, dayEvents, gpsStart, leave, phone, coachName: () => V.JD ? V.JD.coachName() : 'du club' }) } catch (e) { console.error('téléphone indisponible', e); V.TEL = null }
   V.SO = null; if (V.TEL) try { const M = await import('./sorties.js' + new URL(import.meta.url).search); V.SO = M.makeOutings({ V, TEL: () => V.TEL, makePerson, label, animate, panel, closePanel, toastV, hm, save, advance, pay, food, friendly: (f, n) => startFriendly(f, n), spotAct, IN, stade: { o: ST, loge: ST_LOGE }, enterStade: () => enterStade(V.spots.find(s => s.kind === 'club')) }) } catch (e) { console.error('sorties indisponibles', e); V.SO = null }
   V.IMMO = null; try { const M = await import('./immo.js' + new URL(import.meta.url).search); V.IMMO = M.makeImmo({ V, HOUSES, IN, buildInterior, makePerson, label, animate, panel, closePanel, toastV, pay, save, hud, advance, gpsStart, cityOf, exitCar }) } catch (e) { console.error('immobilier indisponible', e); V.IMMO = null }
-  V.MALL = null; try { const M = await import('./mall.js' + new URL(import.meta.url).search); V.MALL = M.makeMall({ V, T, label, makePerson, randLook: () => randLook(Object.values(V.api.KIT_IMG)), animate, panel, closePanel, toastV, save, pay, advance, food, shop, hud, relook: () => relooking() }) } catch (e) { console.error('centre commercial', e) }
-  syncWeek(); V.realR = isReal(cityOf().id) ? await loadReal(cityOf().id).catch(e => (console.warn(e), null)) : null; V.world = buildCity(V.S); setDay();
+  V.MALL = null; try { const M = await import('./mall.js' + new URL(import.meta.url).search); V.MALL = M.makeMall({ V, T, label, makePerson, randLook: () => randLook(Object.values(V.api.KIT_IMG)), animate, panel, closePanel, toastV, save, pay, advance, food, shop, hud, relook: () => relooking(), rebuildMe: () => { rebuildMe(); net.sendLook && net.sendLook() } }) } catch (e) { console.error('centre commercial', e) }
+  syncWeek(); V.realR = await loadRealSafe(cityOf().id); V.world = buildCity(V.S); setDay();
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);
   spawnNPCs(); spawnGuests(); bindControls(); V.yaw = Math.PI;
   V.root.querySelector('.vload').remove(); V.on = true; V.last = 0; requestAnimationFrame(frame);
