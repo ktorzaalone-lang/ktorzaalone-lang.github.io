@@ -48,8 +48,9 @@ export const REAL = {
     osm: '3d/marseille/marseille_osm.json',
     glb: ['3d/marseille/marseille.glb'],
     tree: '3d/lyon/arbre_vrai.glb',
-    ground: [-420, 420, -470, 470],
+    ground: [-600, 420, -680, 470],
     fog: [180, 1400],
+    boats: '3d/marseille/bateaux.glb',
     stadium: { glb: '3d/marseille/velodrome.glb', x: 610, z: 0, w: 252, d: 204, name: 'Orange Vélodrome' },
     airport: { x: -760, z: 60 },
     bounds: [-1010, 900, -720, 760],
@@ -267,6 +268,19 @@ export function buildReal(R, W, T, X, V, H) {
   road(S.x - S.w / 2 - 10, S.z, S.x - S.w / 2 - 10, S.z + S.d / 2 + 30, 10); road(S.x - S.w / 2 - 10, S.z + S.d / 2 + 30, S.x + 110, S.z + S.d / 2 + 30, 10); road(S.x - S.w / 2 - 10, S.z, S.x - S.w / 2 - 10, S.z - S.d / 2 - 40, 10);
   // le quartier (Blender) + les tours + les platanes
   const load = u => new Promise((ok, ko) => new X.GLTFLoader().load(u, ok, undefined, ko));
+  // bateaux amarrés le long des quais (Vieux-Port…)
+  if (C.boats) load(C.boats).then(gl => {
+    gl.scene.updateMatrixWorld(true); const kinds = gl.scene.children.filter(o => /^bateau/.test(o.name)); if (!kinds.length) return;
+    const per = kinds.map(() => []), m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1); let n = 0;
+    for (const Q of R.polys) if (Q.water) { const P = Q.pts;
+      for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 6) continue;
+        const ux = (bx - ax) / L, uz = (bz - az) / L; let nx = -uz, nz = ux;
+        if (!inside(P, (ax + bx) / 2 + nx * 3, (az + bz) / 2 + nz * 3)) { nx = -nx; nz = -nz }   // normale vers l'eau
+        for (let t = 3; t < L - 2; t += 4.2) { if (Math.random() < .18) continue; const k = (Math.random() * kinds.length) | 0;
+          const x = ax + ux * t + nx * 5.5, z = az + uz * t + nz * 5.5, yaw = Math.atan2(-nz, nx);
+          per[k].push(m4.compose(new T.Vector3(x, .05, z), q.setFromAxisAngle(up, yaw), one).clone()); n++ } } }
+    kinds.forEach((K, k) => { if (!per[k].length) return; K.traverse(me => { if (!me.isMesh) return; const im = new T.InstancedMesh(me.geometry, me.material, per[k].length); per[k].forEach((m, i) => im.setMatrixAt(i, me.matrixWorld.clone().premultiply(m))); im.castShadow = true; W.add(im) }) });
+  }).catch(e => console.warn('bateaux', e));
   const cur = V.world;
   for (const u of C.glb) load(u).then(gl => { gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !/Routes/i.test(o.name); const m = o.material; if (m) { if (m.map) m.map.anisotropy = 4; if (m.metalness > .3 && !/Eau/i.test(m.name)) { m.metalness = .1; m.roughness = .3; m.emissive = new T.Color(0x0b1a26) } if (/Eau|Gazon/i.test(m.name)) { m.side = T.DoubleSide; o.castShadow = false } if (/Eau/i.test(m.name)) { m.color.setRGB(.08, .32, .40); m.metalness = .2; m.roughness = .12 } } } }); W.add(gl.scene) }).catch(e => console.warn('ville réelle', u, e));
   load(C.tree).then(arb => {

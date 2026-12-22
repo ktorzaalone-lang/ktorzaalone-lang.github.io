@@ -1,4 +1,8 @@
 # Changelog
+## v17.1 — 22/12/2026 — Vieux-Port vivant
+- Bateaux amarrés tout autour du Vieux-Port (voiliers avec mât, bateaux à moteur, pointus), faits dans Blender.
+- Marseille agrandie : le Panier et le nord du port (2 668 bâtiments au lieu de 1 713), toujours compressée (3,6 Mo).
+
 ## v17.0 — 22/12/2026 — Villes 3x plus légères
 - Compression meshopt + textures WebP : Paris 13,7 → 4,4 Mo, Marseille 8,6 → 2,9 Mo, Lyon 6,9 → 2,4 Mo, Groupama 3,7 → 1,0 Mo. Chargement beaucoup plus rapide en 4G. Décodeur meshopt ajouté au chargeur 3D.
 
