@@ -1,4 +1,12 @@
 # Changelog
+## v18.1 — Vrais vêtements sur le joueur
+- Vêtements 3D par-dessus le corps (plus collés à la peau) : doudoune matelassée, sweat à capuche, veste/blouson, jean, jogging, t-shirt, short.
+- Chaussures en vraies formes : baskets montantes (Jordan 1), basses (Air Force 1, Dunk, Samba, 550…), running (Air Max…).
+- Magasins : chaque article est listé avec sa couleur ; on l'ouvre, on l'ESSAIE sur soi, puis on l'achète. Nike, Adidas, Puma, New Balance, Decathlon ont leurs propres baskets.
+- Dressing : choix du type de haut et de bas (les pièces achetées apparaissent).
+- Les passants portent aussi doudounes, jeans, joggings et baskets variées.
+- Foot Locker : vraies marques (Nike, Jordan, Adidas, New Balance, Asics, Puma, Gucci, Mizuno…).
+
 ## v18.0 — Murs pleins + plus beau
 - Les immeubles sont maintenant de vrais murs : ton corps entier est testé (pas seulement le centre), tu glisses le long des façades au lieu de passer à travers, même aux coins et entre deux immeubles collés. Les petits bâtiments bloquent aussi. Pareil pour la voiture.
 - Nouveau ciel en dégradé avec soleil (couleurs chaudes le matin et le soir), reflets doux sur les vitres et les voitures, et on voit plus loin dans les grandes villes.

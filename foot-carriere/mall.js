@@ -12,23 +12,29 @@ const XS = [-30, -18, -6, 6, 18, 30];               // centres des magasins le l
 
 // catalogue par type de magasin (prix réalistes)
 // comment un article se porte sur le joueur : partie du corps + couleur
-const WEAR = { 'Survêtement': ['haut', '#1c1f27'], 'Hoodie': ['haut', '#2a2d33'], 'Veste': ['haut', '#1a1a1c'], 'Veste en jean': ['haut', '#3b5b8a'], 'T-shirt': ['haut', '#f2f2f2'], 'Chemise': ['haut', '#dfe7f2'], 'Pull': ['haut', '#6f4e37'], 'Doudoune': ['haut', '#111111'],
-  'Jean': ['bas', '#2a3550'], 'Short de foot': ['bas', '#111111'], 'Short de basket': ['bas', '#b0001e'],
-  'Sneakers running': ['pieds', '#f2f2f2'], 'Sneakers lifestyle': ['pieds', '#e9e2d6'], 'Air Jordan 1 High': ['pieds', '#b0001e'], 'Air Jordan 4': ['pieds', '#f5f5f5'], 'Sneakers de luxe': ['pieds', '#111111'] };
+// article : [nom, prix, partie du corps, couleur, forme 3D]  — la forme est un vrai vêtement modélisé (sweat, doudoune, veste, jean, jogging, baskets…)
 const CAT = {
-  sport: [['Sneakers running', 140], ['Sneakers lifestyle', 120], ['Survêtement', 110], ['Short de foot', 35], ['Chaussettes x3', 18], ['Sac de sport', 45]],
-  jordan: [['Air Jordan 1 High', 190], ['Air Jordan 4', 225], ['Hoodie', 95], ['Short de basket', 60], ['Casquette', 35]],
-  luxe: [['Sac en cuir', 2900], ['Ceinture', 590], ['Sneakers de luxe', 950], ['Veste', 3400], ['Lunettes de soleil', 480], ['Portefeuille', 650]],
+  sport: [['Survêtement (veste)', 70, 'haut', '#1c1f27', 'veste'], ['Bas de survêtement', 50, 'bas', '#1c1f27', 'jogging'], ['Sweat à capuche', 65, 'haut', '#2a2d33', 'hoodie'], ['T-shirt technique', 30, 'haut', '#f2f2f2', 'tee'], ['Short de foot', 35, 'bas', '#111111', 'short'], ['Chaussettes x3', 18], ['Sac de sport', 45]],
+  jordan: [['Air Jordan 1 High Chicago', 190, 'pieds', '#b0001e', 'high'], ['Air Jordan 1 High Noir', 190, 'pieds', '#141416', 'high'], ['Air Jordan 4 Blanche', 225, 'pieds', '#f5f5f5', 'af1'], ['Hoodie Jordan rouge', 95, 'haut', '#b0001e', 'hoodie'], ['Hoodie Jordan noir', 95, 'haut', '#141416', 'hoodie'], ['Short de basket', 60, 'bas', '#b0001e', 'short'], ['Casquette', 35]],
+  baskets: [['Nike Air Force 1 Blanche', 120, 'pieds', '#f4f4f2', 'af1'], ['Nike Dunk Low Panda', 119, 'pieds', '#1a1a1c', 'af1'], ['Air Jordan 1 High Chicago', 190, 'pieds', '#b0001e', 'high'], ['Adidas Samba', 110, 'pieds', '#f2f2f2', 'af1'], ['New Balance 550', 130, 'pieds', '#e9e2d6', 'af1'], ['Nike Air Max 90', 150, 'pieds', '#d7263d', 'run'], ['Asics Gel-Kayano', 170, 'pieds', '#cfc6b6', 'run'], ['Chaussettes x3', 18]],
+  luxe: [['Doudoune de luxe', 2900, 'haut', '#0d0d0f', 'doudoune'], ['Veste en cuir', 3400, 'haut', '#1a1a1a', 'veste'], ['Sneakers de luxe', 950, 'pieds', '#111111', 'af1'], ['Sneakers de luxe blanches', 950, 'pieds', '#f1efe9', 'af1'], ['Sac en cuir', 2900], ['Ceinture', 590], ['Lunettes de soleil', 480]],
   montre: [['Montre acier', 8900], ['Montre or', 32000], ['Chronographe', 14500], ['Montre sport', 6200]],
   bijou: [['Chaîne en or', 2400], ['Bracelet', 1800], ['Bague', 1300], ['Boucles d\'oreilles diamant', 4200]],
   parfum: [['Eau de parfum 100 ml', 145], ['Eau de toilette 50 ml', 85], ['Coffret parfum', 190], ['Déodorant', 35]],
   tech: [['Casque audio', 380], ['Écouteurs sans fil', 249], ['Console de jeu', 549], ['Ordinateur portable', 1899], ['Montre connectée', 449], ['Enceinte', 199]],
-  baskets: [['Sneakers running', 140], ['Sneakers lifestyle', 120], ['Air Jordan 1 High', 190], ['Air Jordan 4', 225], ['Chaussettes x3', 18]],
   jouet: [['Boîte LEGO', 60], ['Jeu de société', 35], ['Voiture télécommandée', 80], ['Ballon de foot', 25], ['Puzzle 1000 pièces', 22]],
   optique: [['Lunettes de soleil', 150], ['Lunettes de vue', 220], ['Lentilles (1 mois)', 40]],
   livre: [['Roman', 20], ['BD', 15], ['Manga', 8], ['Livre sur le foot', 25], ['Magazine', 6]],
-  mode: [['Jean', 79], ['T-shirt', 29], ['Chemise', 59], ['Veste en jean', 99], ['Pull', 69], ['Doudoune', 179]]
+  mode: [['T-shirt blanc', 29, 'haut', '#f2f2f2', 'tee'], ['T-shirt noir', 29, 'haut', '#151518', 'tee'], ['Sweat à capuche gris', 59, 'haut', '#7d8088', 'hoodie'], ['Sweat à capuche noir', 59, 'haut', '#1c1d22', 'hoodie'], ['Veste en jean', 99, 'haut', '#3b5b8a', 'veste'], ['Blouson noir', 149, 'haut', '#141416', 'veste'],
+    ['Doudoune noire', 179, 'haut', '#101012', 'doudoune'], ['Doudoune beige', 179, 'haut', '#c8b394', 'doudoune'], ['Doudoune bleu nuit', 179, 'haut', '#1b2a4a', 'doudoune'], ['Jean brut', 79, 'bas', '#22304d', 'jean'], ['Jean clair', 79, 'bas', '#6f86a8', 'jean'], ['Jean noir', 79, 'bas', '#1a1a1d', 'jean'], ['Jogging gris', 49, 'bas', '#7d8088', 'jogging'], ['Jogging noir', 49, 'bas', '#1a1b1f', 'jogging']]
 };
+// les baskets de chaque marque (noms seulement)
+const BRAND_SHOES = { NIKE: [['Air Force 1 Blanche', 120, 'af1', '#f4f4f2'], ['Air Force 1 Noire', 120, 'af1', '#141416'], ['Dunk Low Panda', 119, 'af1', '#1a1a1c'], ['Air Max 90', 150, 'run', '#f2f2f2'], ['Air Max Plus', 190, 'run', '#1a1a1c']],
+  ADIDAS: [['Samba', 110, 'af1', '#f2f2f2'], ['Gazelle', 110, 'af1', '#2e5e3a'], ['Superstar', 100, 'af1', '#f4f4f2'], ['Ultraboost', 180, 'run', '#1a1a1c']],
+  PUMA: [['Suede', 85, 'af1', '#1f4f9c'], ['Speedcat', 100, 'af1', '#c8102e'], ['Palermo', 95, 'af1', '#2f7d32']],
+  'NEW BALANCE': [['550', 130, 'af1', '#e9e2d6'], ['9060', 160, 'run', '#8a8f96'], ['990v6', 200, 'run', '#9a9ea5']],
+  DECATHLON: [['Baskets de running', 40, 'run', '#1f4f9c'], ['Crampons Kipsta', 35, 'run', '#111111']] };
+
 // [nom affiché, type, couleur enseigne, couleur intérieure] — trois niveaux
 const SHOPS = [
   [['NIKE', 'sport', '#111111', '#f2f2f2'], ['ADIDAS', 'sport', '#0d0d0d', '#e9eef2'], ['JORDAN', 'jordan', '#b0001e', '#f3f3f3'], ['NEW BALANCE', 'sport', '#c8102e', '#eeeeee'], ['PUMA', 'sport', '#1a1a1a', '#efefef'], ['INTERSPORT', '@maillots', '#0b2a6e', '#e8eef8'],
@@ -280,7 +286,7 @@ export function makeMall(X) {
     X.toastV(`🛍️ ${V.mallName || 'Bienvenue'} ! ${LEVELS.map((L, f) => L[0] + ' : ' + LT[f]).join(' · ')}. 🗺️ Touche le plan (en haut à gauche) pour aller direct à un magasin`);
   }
   function roomSpots() { V.room.spots = V.mallSpots.filter(s => s.f === (V.mallF || 0)).concat((V.mallF || 0) === 0 ? [{ x: -37, z: 0, r: 2.6, kind: 'mall', a: 'sortir', ic: '🚪 Sortir' }] : []) }
-  function exit() { V.inside = false; V.room = null; V.me.g.position.y = 0; const o = V.mallOut || { x: 0, z: 0 }; V.me.g.position.set(o.x, 0, o.z); V.yaw = Math.PI; V.cam.position.set(o.x, 4, o.z + 8) }
+  function exit() { restoreTry(); V.inside = false; V.room = null; V.me.g.position.y = 0; const o = V.mallOut || { x: 0, z: 0 }; V.me.g.position.set(o.x, 0, o.z); V.yaw = Math.PI; V.cam.position.set(o.x, 4, o.z + 8) }
   function ride(s) { // escalator : on monte / descend vraiment le long de la rampe
     const E = escal[s.esc], up = s.a === 'up'; V.riding = { t: 0, E, up, from: FLOOR_Y[up ? E.f : E.f + 1], to: FLOOR_Y[up ? E.f + 1 : E.f], xa: up ? E.x0 : E.x1, xb: up ? E.x1 : E.x0 }; V.mallF = s.to; V.paused = false;
   }
@@ -296,15 +302,24 @@ export function makeMall(X) {
     if (type === 'cine') return X.panel(`<h2>🎬 ${name}</h2><p>Séance de 2 h, place 13 €.</p><button class="big" data-v="ok">🍿 Voir un film</button><button class="big sec" data-v="x">Plus tard</button>`, v => { X.closePanel(); if (v === 'ok' && X.pay(13, 'cinéma')) { X.advance(120, true); X.toastV('🎬 Super film ! Moral au top') } });
     if (type === 'gym') return X.panel(`<h2>🏋️ ${name}</h2><p>Une séance de muscu ou de cardio (1 h). Fatigue un peu, mais bon pour le physique.</p><button class="big" data-v="ok">💪 S'entraîner 1 h (15 €)</button><button class="big sec" data-v="x">Plus tard</button>`, v => { X.closePanel(); if (v === 'ok' && X.pay(15, 'salle')) { X.advance(60, true); V.save.forme = Math.max(20, V.save.forme - 5); V.save.phys = (V.save.phys || 0) + 1; X.save(); X.toastV('💪 Séance faite') } });
     if (type === 'coiffeur') return X.panel(`<h2>💈 ${name}</h2><p>Une nouvelle coupe ? (30 min, 25 €)</p><button class="big" data-v="ok">✂️ Changer de coiffure</button><button class="big sec" data-v="x">Plus tard</button>`, v => { X.closePanel(); if (v === 'ok' && X.pay(25, 'coiffeur')) { X.advance(30, true); X.relook && X.relook() } });
-    const it = CAT[type] || CAT.mode, own = V.save.items;
-    X.panel(`<h2>🛍️ ${name}</h2><p>Choisis un article : il va dans ton inventaire${/sport|jordan|luxe|mode|montre|bijou/.test(type) ? ' et dans ton dressing' : ''}.</p><div class="grid">${it.map(([n, p], i) => { const k = 'mall:' + name + ':' + n, has = own.includes(k); return `<button class="it ${has ? 'on' : ''}" data-v="${i}"><b>${n}</b><br><small>${has ? '✓ à toi' : eur(p)}</small></button>` }).join('')}</div><button class="big sec" data-v="x">Sortir du magasin</button>`,
-      v => { if (v === 'x') return X.closePanel(); const [n, p] = it[+v], k = 'mall:' + name + ':' + n, w = WEAR[n];
-        if (own.includes(k)) { if (w) { wear(w); X.toastV(`👕 Tu portes ${n} (${name})`) } else X.toastV('Tu l\'as déjà ✓'); return }
-        if (!X.pay(p, name)) return; own.push(k); X.save(); X.hud();
-        if (w) X.panel(`<h2>✅ ${n}</h2><p>${name} · ${eur(p)}. Tu le mets tout de suite ?</p><button class="big" data-v="w">👕 Le porter maintenant</button><button class="big sec" data-v="k">Garder dans le dressing</button>`, v2 => { if (v2 === 'w') { wear(w); X.toastV(`👕 Tu portes ${n} !`) } shopMenu(S) });
-        else { X.toastV(`🛍️ ${n} (${name}) acheté !`); shopMenu(S) } });
+    const it = (CAT[type] || CAT.mode).slice(); if (BRAND_SHOES[name]) BRAND_SHOES[name].slice().reverse().forEach(([n, p, sh, c]) => it.unshift([name.charAt(0) + name.slice(1).toLowerCase() + ' ' + n, p, 'pieds', c, sh]));
+    const own = V.save.items, key = n => 'mall:' + name + ':' + n, ICO = { haut: '👕', bas: '👖', pieds: '👟' };
+    const close = () => { restoreTry(); X.closePanel() };
+    X.panel(`<h2>🛍️ ${name}</h2><p>${it.length} articles en rayon. Touche un article pour le voir, l'<b>essayer</b> sur toi, puis l'acheter.</p><div class="grid">${it.map((a, i) => { const has = own.includes(key(a[0])); return `<button class="it ${has ? 'on' : ''}" data-v="${i}">${a[3] ? `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${a[3]};border:1px solid #fff6;vertical-align:-2px;margin-right:4px"></span>` : ''}${ICO[a[2]] || ''} <b>${a[0]}</b><br><small>${has ? '✓ à toi' : eur(a[1])}</small></button>` }).join('')}</div><button class="big sec" data-v="x">Sortir du magasin</button>`,
+      v => { if (v === 'x') return close(); article(S, it[+v], it) });
   }
-  function wear([part, col]) { const a = V.save.av; if (part === 'haut') { a.col = col; a.kit = null } else if (part === 'bas') a.shorts = col; else { a.shoeCol = col; delete a.shoeId } X.save(); X.rebuildMe && X.rebuildMe() }
+  function article(S, a, it) {
+    const [name] = S, [n, p, part, col, shape] = a, k = 'mall:' + name + ':' + n, has = V.save.items.includes(k), w = part ? [part, col, shape] : null;
+    X.panel(`<h2>${w ? { haut: '👕', bas: '👖', pieds: '👟' }[part] : '🛍️'} ${n}</h2><p>${name} · <b>${eur(p)}</b>${w ? ` · ${{ tee: 'T-shirt', hoodie: 'Sweat à capuche', veste: 'Veste', doudoune: 'Doudoune', jean: 'Jean', jogging: 'Jogging', short: 'Short', af1: 'Baskets basses', high: 'Baskets montantes', run: 'Running' }[shape] || ''}` : ''}</p>
+      ${w ? '<button class="big" data-v="try">👀 Essayer sur moi</button>' : ''}${has ? (w ? '<button class="big" data-v="wear">✅ Le porter (déjà à toi)</button>' : '<p>✓ Tu l\'as déjà</p>') : `<button class="big" data-v="buy">💳 Acheter ${eur(p)}</button>`}<button class="big sec" data-v="back">← Autres articles</button>`,
+      v => { if (v === 'back') return shopMenu(S);
+        if (v === 'try') { if (!V.tryBak) { const A = V.save.av; V.tryBak = { col: A.col, kit: A.kit, top: A.top, shorts: A.shorts, bot: A.bot, shoeCol: A.shoeCol, shoeId: A.shoeId, shoe: A.shoe } } wear(w, true); X.toastV(`👀 Tu essaies ${n} · tourne la caméra pour te voir`); return }
+        if (v === 'wear') { V.tryBak = null; wear(w); X.toastV(`👕 Tu portes ${n}`); return shopMenu(S) }
+        if (v === 'buy') { if (!X.pay(p, name)) return; V.save.items.push(k); if (w && shape) { const wk = 'wear:' + (part === 'haut' ? 'top' : part === 'bas' ? 'bot' : 'shoe') + ':' + shape; if (!V.save.items.includes(wk)) V.save.items.push(wk) } X.save(); X.hud();
+          if (w) { V.tryBak = null; wear(w); X.toastV(`✅ ${n} acheté et porté ! Il est dans ton dressing`) } else X.toastV(`🛍️ ${n} acheté !`); article(S, a, it) } });
+  }
+  function restoreTry() { if (!V.tryBak) return; Object.assign(V.save.av, V.tryBak); for (const k in V.tryBak) if (V.tryBak[k] === undefined) delete V.save.av[k]; V.tryBak = null; X.save(); X.rebuildMe && X.rebuildMe() }
+  function wear([part, col, shape], temp) { const a = V.save.av; if (part === 'haut') { a.col = col; a.kit = null; a.top = shape || 'tee' } else if (part === 'bas') { a.shorts = col; a.bot = shape || 'short' } else { a.shoeCol = col; delete a.shoeId; a.shoe = shape || 'run' } if (!temp) X.save(); X.rebuildMe && X.rebuildMe() }
   function tick(dt) {
     if (!G) return; const inMall = V.inside && V.room && V.room.id === 'mall'; G.visible = inMall; for (const n of npcs) n.P.g.visible = inMall;
     if (!inMall) return;

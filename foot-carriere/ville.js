@@ -253,9 +253,10 @@ async function loadModel() {
   g.animations.forEach(c => { c.tracks.forEach(t => { if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = hx; v[i + 1] = hy } } }); CLIPS[c.name] = c });
   const bb = new T.Box3().setFromObject(SRC, true); SCALE = 1.8 / Math.max(.1, bb.max.y - bb.min.y);
   // coiffures et barbes faites dans Blender (même squelette que le joueur)
+  VET = {}; try { const v = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/vetements.glb', ok, undefined, ko)); v.scene.updateMatrixWorld(true); v.scene.traverse(o => { const k = o.isSkinnedMesh && (o.name.match(/^(Top|Bot|Shoe)_[A-Za-z0-9]+/) || [])[0]; if (k) VET[k] = o }) } catch (e) { console.warn('vêtements', e) }
   HAIRS = {}; try { const h = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/coiffures.glb', ok, undefined, ko)); h.scene.updateMatrixWorld(true); h.scene.traverse(o => { const k = o.isSkinnedMesh && (o.name.match(/^(Hair|Beard)_\d/) || [])[0]; if (k) HAIRS[k] = o }) } catch (e) { console.warn('coiffures', e) }
 }
-let HAIRS = {};
+let HAIRS = {}, VET = {};
 const HAIR_STYLES = ['Hair_0', null, 'Hair_2', 'Hair_3', 'Hair_4'], BEARDS = [null, 'Beard_1', 'Beard_2'];
 function addHair(root, look, hc) {
   let body = null; root.traverse(o => { if (o.isSkinnedMesh && /^Body/.test(o.name) && !body) body = o }); if (!body) return;
@@ -268,6 +269,23 @@ function addHair(root, look, hc) {
     m.bind(new T.Skeleton(src.skeleton.bones.map(b => bones[b.name] || body.skeleton.bones[0]), src.skeleton.boneInverses), body.bindMatrix);
   }
 }
+
+// vrais vêtements 3D par-dessus le corps (sweat, doudoune, veste, jean, jogging, baskets montantes / basses)
+const TOP_K = { hoodie: 'Top_Hoodie', doudoune: 'Top_Doudoune', veste: 'Top_Veste' }, BOT_K = { jean: 'Bot_Jean', jogging: 'Bot_Jogging' }, SHOE_K = { high: 'Shoe_High', af1: 'Shoe_AF1' };
+const SHAPE_OF_TYPE = { court: 'af1', chunky: 'af1', loafer: 'af1', high: 'high', runner: 'run', slip: 'run', boot: 'run' };
+function addWear(root, look) {
+  let body = null; root.traverse(o => { if (o.isSkinnedMesh && /^Body/.test(o.name) && !body) body = o }); if (!body) return;
+  const bones = {}; body.skeleton.bones.forEach(b => bones[b.name] = b); const hide = re => root.traverse(o => { if (o.isMesh && re.test(o.name)) o.visible = false });
+  const put = (key, col, rough, sheen) => { const src = VET[key]; if (!src) return false;
+    const mat = new T.MeshStandardMaterial({ color: new T.Color(col), roughness: rough, metalness: 0, side: T.DoubleSide }); if (sheen) { mat.envMapIntensity = 1.6 }
+    const m = new T.SkinnedMesh(src.geometry, mat); m.name = key; m.castShadow = true; m.frustumCulled = false;
+    body.parent.add(m); m.position.copy(body.position); m.quaternion.copy(body.quaternion); m.scale.copy(body.scale);
+    m.bind(new T.Skeleton(src.skeleton.bones.map(b => bones[b.name] || body.skeleton.bones[0]), src.skeleton.boneInverses), body.bindMatrix); return true };
+  if (!look.kit && TOP_K[look.top] && put(TOP_K[look.top], look.col || '#888', look.top === 'doudoune' ? .32 : look.top === 'veste' ? .55 : .92, look.top === 'doudoune')) hide(/^Tops/);
+  if (BOT_K[look.bot] && put(BOT_K[look.bot], look.shorts || '#20232b', look.bot === 'jean' ? .8 : .95)) hide(/^Bottoms/);
+  if (SHOE_K[look.shoe] && put(SHOE_K[look.shoe], look.shoesCol || '#eee', .45)) hide(/^Shoes/);
+}
+function shoeShapeOf(a) { const p = a && a.shoeId && prodOf(a.shoeId); return p ? SHAPE_OF_TYPE[p.type] || 'run' : 'run' }
 // ---------------------------------------------------------------- façade de FOOT LOCKER (boutique de sneakers) : vitrines remplies, auvent, enseigne lumineuse, porte vitrée
 function storeFront(W, x, z) {
   const G = new T.Group(); G.position.set(x, .2, z - 1); W.add(G); solidRaw(x, z - 1, 26, 12);
@@ -359,7 +377,7 @@ function makePerson(look) {
     else if (/^Hair/.test(n)) { if (look.hair === 1) o.visible = false; else { o.material = new T.MeshStandardMaterial({ color: hc, roughness: .85 }) } }
     else if (/^Eyelash/.test(n)) o.visible = false;
   });
-  addHair(root, look, hc);
+  addHair(root, look, hc); addWear(root, look);
   const mixer = new T.AnimationMixer(root), A = {};
   for (const k of ['idle', 'course', 'tete', 'frappe', 'controle']) if (CLIPS[k]) A[k] = mixer.clipAction(CLIPS[k]);
   A.idle.play(); A.course.play(); A.course.setEffectiveWeight(0);
@@ -662,7 +680,7 @@ function panel(html, onclick) {
 function closePanel() { if (V.panelEl) { V.panelEl.remove(); V.panelEl = null } V.paused = false; if (V.look) endLook() }
 
 // ---------------------------------------------------------------- avatar
-function myLook() { const a = V.save.av; return { skin: a.skin, hair: a.hair, beard: a.beard || 0, hairC: a.hairC, kit: a.kit, col: a.col, shoesCol: V.trying ? V.trying.c : shoeColOf(a), shorts: a.shorts || '#1c1f27', h: a.h || 1 } }
+function myLook() { const a = V.save.av; return { skin: a.skin, hair: a.hair, beard: a.beard || 0, hairC: a.hairC, kit: a.kit, col: a.col, shoesCol: V.trying ? V.trying.c : shoeColOf(a), shorts: a.shorts || '#1c1f27', h: a.h || 1, top: a.top || 'tee', bot: a.bot || 'short', shoe: V.trying ? (SHAPE_OF_TYPE[V.trying.type] || 'run') : (a.shoeCol && !a.shoeId && a.shoe) ? a.shoe : shoeShapeOf(a) } }
 function rebuildMe() { const old = V.me; const P = makePerson(myLook()); if (V.save.name) { const t = label('⭐ ' + V.save.name, '#ffd34d'); t.position.y = 2.35; P.g.add(t); P.tag = t } if (old) { P.g.position.copy(old.g.position); P.g.rotation.y = old.g.rotation.y; V.S.remove(old.g) } V.S.add(P.g); V.me = P }
 const TENUES = ['#1d4ed8', '#e11d48', '#111827', '#f5f5f5', '#16a34a', '#f59e0b', '#7c3aed', '#0ea5e9'], SHORTS = ['#1c1f27', '#f5f5f5', '#1e3a8a', '#7f1d1d', '#3f3f46'];
 function creator(first) {
@@ -678,7 +696,9 @@ function creator(first) {
     <b>Couleur des cheveux</b><div class="row">${sw('hairC', HAIRC.map(c => `rgb(${c.map(v => v * 255 | 0)})`), a.hairC)}</div>
     <b>Taille</b><div class="row">${[['Petit', .94], ['Moyen', 1], ['Grand', 1.06]].map(([n, h]) => `<button class="btn ${(a.h || 1) === h ? 'on' : ''}" data-v="h:${h}">${n}</button>`).join('')}</div>
     <b>Haut</b><div class="row">${sw('col', TENUES, TENUES.indexOf(a.col))}${(V.save.items.filter(x => x.startsWith('kit:')).map(x => x.slice(4))).map(f => `<button class="btn ${a.kit === f ? 'on' : ''}" data-v="kit:${f}" style="padding:2px"><img src="3d/kits/${f}" style="width:38px;height:38px;border-radius:8px;display:block"></button>`).join('')}</div>
-    <b>Short</b><div class="row">${sw('shorts', SHORTS, SHORTS.indexOf(a.shorts || '#1c1f27'))}</div>
+    <b>Type de haut</b><div class="row">${[['tee', '👕 T-shirt'], ['hoodie', '🧥 Sweat à capuche'], ['veste', '🧥 Veste'], ['doudoune', '🧣 Doudoune']].filter(([k]) => k === 'tee' || k === 'hoodie' || V.save.items.includes('wear:top:' + k)).map(([k, n]) => `<button class="btn ${(a.top || 'tee') === k ? 'on' : ''}" data-v="top:${k}">${n}</button>`).join('')}</div>
+    <b>Bas</b><div class="row">${[['short', '🩳 Short'], ['jogging', '👖 Jogging'], ['jean', '👖 Jean']].filter(([k]) => k !== 'jean' || V.save.items.includes('wear:bot:jean')).map(([k, n]) => `<button class="btn ${(a.bot || 'short') === k ? 'on' : ''}" data-v="bot:${k}">${n}</button>`).join('')}</div>
+    <b>Couleur du bas</b><div class="row">${sw('shorts', SHORTS, SHORTS.indexOf(a.shorts || '#1c1f27'))}</div>
     <b>Chaussures</b><div class="row">${SHOES.map((s, i) => V.save.items.includes('shoe:' + i) || i < 3 ? `<button class="btn ${!a.shoeId && a.shoes === i ? 'on' : ''}" data-v="shoes:${i}" style="border-color:${s[1]}">${s[0]}</button>` : '').join('')}${V.save.items.filter(x => x.startsWith('sh:')).map(x => prodOf(x.slice(3))).filter(Boolean).map(P => `<button class="btn ${a.shoeId === P.id ? 'on' : ''}" data-v="sh:${P.id}" style="border-color:${P.c}">${P.b} ${P.n}</button>`).join('')}</div>
     <p style="font-size:13px">Plus de maillots et de chaussures dans les boutiques de la ville 🛍️</p>
     <button class="big" data-v="ok">${first ? '🚀 Commencer ma vie' : 'C\'est bon'}</button>`,
@@ -686,7 +706,7 @@ function creator(first) {
       V.creating = !(v === 'ok'); const nm = V.root.querySelector('.vname'); if (nm) V.save.name = nm.value.trim().slice(0, 20);
       if (v === 'ok') { V.save.created = true; save(); rebuildMe(); closePanel(); net.sendLook(); if (first) { hud(); toastV('Bienvenue ' + (V.save.name || '') + ' ! Ta vie commence 🏙️'); setTimeout(() => toastV('📅 Regarde ton agenda dans le 📱 · va au stade avec le 🧭 GPS'), 2600) } return }
       const [k, val] = v.split(':');
-      if (k === 'col') { a.col = TENUES[+val]; a.kit = null } else if (k === 'shorts') a.shorts = SHORTS[+val]; else if (k === 'kit') a.kit = val; else if (k === 'h') a.h = +val; else if (k === 'sh') a.shoeId = val; else { if (k === 'shoes') { delete a.shoeId; delete a.shoeCol } a[k] = +val }
+      if (k === 'top') { a.top = val; if (val !== 'tee') a.kit = null } else if (k === 'bot') a.bot = val; else if (k === 'col') { a.col = TENUES[+val]; a.kit = null } else if (k === 'shorts') a.shorts = SHORTS[+val]; else if (k === 'kit') a.kit = val; else if (k === 'h') a.h = +val; else if (k === 'sh') a.shoeId = val; else { if (k === 'shoes') { delete a.shoeId; delete a.shoeCol } a[k] = +val }
       save(); rebuildMe(); creator(first);
     });
   creatorLayout();
@@ -785,7 +805,7 @@ function talk(npc) {
 }
 
 // ---------------------------------------------------------------- PNJ
-function randLook(kits) { return { skin: (Math.random() * 6) | 0, hair: [0, 0, 1, 2, 3, 4][(Math.random() * 6) | 0], beard: Math.random() < .35 ? 1 + (Math.random() * 2 | 0) : 0, hairC: (Math.random() * 6) | 0, col: `hsl(${(Math.random() * 360) | 0},${35 + Math.random() * 35 | 0}%,${28 + Math.random() * 30 | 0}%)`, kit: Math.random() < .18 ? kits[(Math.random() * kits.length) | 0] : null, shoesCol: SHOES[(Math.random() * SHOES.length) | 0][1], shorts: ['#2a3550', '#1c1c1f', '#3b3f46', '#6b5b45', '#1e3a8a'][(Math.random() * 5) | 0], h: .9 + Math.random() * .16 } }
+function randLook(kits) { return { skin: (Math.random() * 6) | 0, hair: [0, 0, 1, 2, 3, 4][(Math.random() * 6) | 0], beard: Math.random() < .35 ? 1 + (Math.random() * 2 | 0) : 0, hairC: (Math.random() * 6) | 0, col: `hsl(${(Math.random() * 360) | 0},${35 + Math.random() * 35 | 0}%,${28 + Math.random() * 30 | 0}%)`, kit: Math.random() < .18 ? kits[(Math.random() * kits.length) | 0] : null, shoesCol: SHOES[(Math.random() * SHOES.length) | 0][1], shorts: ['#2a3550', '#1c1c1f', '#3b3f46', '#6b5b45', '#1e3a8a'][(Math.random() * 5) | 0], h: .9 + Math.random() * .16, top: ['tee', 'tee', 'hoodie', 'veste', 'doudoune'][(Math.random() * 5) | 0], bot: ['short', 'jean', 'jean', 'jogging'][(Math.random() * 4) | 0], shoe: ['run', 'af1', 'af1', 'high'][(Math.random() * 4) | 0] } }
 function sidewalkPoint() { if (V.real) { const r = realSidewalk(V.real); return { horiz: true, x: r.x, z: r.z, path: r.path } } const road = (Math.random() * (N + 1)) | 0, horiz = Math.random() < .5, c = -HALF + ROAD / 2 + road * (BLOCK + ROAD) + (Math.random() < .5 ? -1 : 1) * (ROAD / 2 + 1.1), p = (Math.random() - .5) * SPAN * .9; return { horiz, x: horiz ? p : c, z: horiz ? c : p } }
 function spawnNPCs() {
   for (const n of V.npcs || []) V.S.remove(n.P.g);
@@ -1066,42 +1086,42 @@ function inAction(a) {
 // marques fictives (pas de licence) — c = couleur de la tige, a = couleur de la semelle / accent
 const SHOE_CAT = [
   // ---- lifestyle basses
-  { id: 'st2', b: 'Strada', n: 'Court \'87 Blanc', t: 'basket', type: 'court', c: '#f4f3ef', o: '#f4f3ef', h: '#f4f3ef', a: '#1b3a6b', sole: '#f6f4ec', logo: 'onde', p: 129, s: 'Lifestyle · cuir pleine fleur', d: 'La basket blanche qui va avec tout, logo marine brodé.' },
-  { id: 'st3', b: 'Strada', n: 'Court \'87 Noir', t: 'basket', type: 'court', c: '#1a1a1c', o: '#1a1a1c', h: '#1a1a1c', a: '#f4f4f2', sole: '#f4f2ea', logo: 'onde', p: 129, s: 'Lifestyle · cuir', d: 'Le même classique, version nuit.' },
-  { id: 'ae5', b: 'Aerion', n: 'Low One Panda', t: 'basket', type: 'court', c: '#f4f4f2', o: '#141416', h: '#141416', a: '#141416', sole: '#f4f4f2', logo: 'eclair', p: 119, s: 'Lifestyle · cuir bicolore', d: 'Le bicolore noir et blanc qui ne se démode pas.' },
-  { id: 'ae6', b: 'Aerion', n: 'Low One Université', t: 'basket', type: 'court', c: '#f4f4f2', o: '#2a5ca8', h: '#2a5ca8', a: '#2a5ca8', sole: '#f4f4f2', logo: 'eclair', p: 129, s: 'Lifestyle · cuir', d: 'Bleu université, esprit vintage.' },
-  { id: 'vx6', b: 'Velox', n: 'Terrace Gum', t: 'basket', type: 'court', c: '#2e5e3a', o: '#2e5e3a', h: '#2e5e3a', a: '#f4f2ea', sole: '#b98a52', out: '#a5763f', logo: 'chevron', mat: 'daim', p: 110, s: 'Terrace · daim', d: 'Daim vert bouteille et semelle gomme.' },
-  { id: 'vx7', b: 'Velox', n: 'Terrace Bordeaux', t: 'basket', type: 'court', c: '#6b1a2a', o: '#6b1a2a', h: '#6b1a2a', a: '#e8d9b5', sole: '#b98a52', out: '#a5763f', logo: 'chevron', mat: 'daim', p: 110, s: 'Terrace · daim', d: 'Le daim bordeaux des tribunes.' },
-  { id: 'kz5', b: 'Kaizen', n: 'Minimal Craie', t: 'basket', type: 'court', c: '#ece8dd', o: '#ece8dd', h: '#ece8dd', a: '#ece8dd', sole: '#ece8dd', logo: 'barre', p: 179, s: 'Minimaliste · cuir nappa', d: 'Aucun logo visible, ton sur ton. Le luxe discret.' },
-  { id: 'nl4', b: 'Nordline', n: 'Court Gris Souris', t: 'basket', type: 'court', c: '#a7aab0', o: '#d9d9db', h: '#7c7f85', a: '#f4f4f2', sole: '#f4f2ea', logo: 'anneau', mat: 'daim', p: 139, s: 'Lifestyle · daim et cuir', d: 'Mélange daim gris et cuir.' },
+  { id: 'st2', b: 'Adidas', n: 'Stan Smith Blanc', t: 'basket', type: 'court', c: '#f4f3ef', o: '#f4f3ef', h: '#f4f3ef', a: '#1b3a6b', sole: '#f6f4ec', logo: 'onde', p: 129, s: 'Lifestyle · cuir pleine fleur', d: 'La basket blanche qui va avec tout, logo marine brodé.' },
+  { id: 'st3', b: 'Adidas', n: 'Superstar Noir', t: 'basket', type: 'court', c: '#1a1a1c', o: '#1a1a1c', h: '#1a1a1c', a: '#f4f4f2', sole: '#f4f2ea', logo: 'onde', p: 129, s: 'Lifestyle · cuir', d: 'Le même classique, version nuit.' },
+  { id: 'ae5', b: 'Nike', n: 'Dunk Low Panda', t: 'basket', type: 'court', c: '#f4f4f2', o: '#141416', h: '#141416', a: '#141416', sole: '#f4f4f2', logo: 'eclair', p: 119, s: 'Lifestyle · cuir bicolore', d: 'Le bicolore noir et blanc qui ne se démode pas.' },
+  { id: 'ae6', b: 'Nike', n: 'Dunk Low Université', t: 'basket', type: 'court', c: '#f4f4f2', o: '#2a5ca8', h: '#2a5ca8', a: '#2a5ca8', sole: '#f4f4f2', logo: 'eclair', p: 129, s: 'Lifestyle · cuir', d: 'Bleu université, esprit vintage.' },
+  { id: 'vx6', b: 'Adidas', n: 'Gazelle Vert', t: 'basket', type: 'court', c: '#2e5e3a', o: '#2e5e3a', h: '#2e5e3a', a: '#f4f2ea', sole: '#b98a52', out: '#a5763f', logo: 'chevron', mat: 'daim', p: 110, s: 'Terrace · daim', d: 'Daim vert bouteille et semelle gomme.' },
+  { id: 'vx7', b: 'Adidas', n: 'Samba Bordeaux', t: 'basket', type: 'court', c: '#6b1a2a', o: '#6b1a2a', h: '#6b1a2a', a: '#e8d9b5', sole: '#b98a52', out: '#a5763f', logo: 'chevron', mat: 'daim', p: 110, s: 'Terrace · daim', d: 'Le daim bordeaux des tribunes.' },
+  { id: 'kz5', b: 'Asics', n: 'Japan S Craie', t: 'basket', type: 'court', c: '#ece8dd', o: '#ece8dd', h: '#ece8dd', a: '#ece8dd', sole: '#ece8dd', logo: 'barre', p: 179, s: 'Minimaliste · cuir nappa', d: 'Aucun logo visible, ton sur ton. Le luxe discret.' },
+  { id: 'nl4', b: 'New Balance', n: '550 Gris Souris', t: 'basket', type: 'court', c: '#a7aab0', o: '#d9d9db', h: '#7c7f85', a: '#f4f4f2', sole: '#f4f2ea', logo: 'anneau', mat: 'daim', p: 139, s: 'Lifestyle · daim et cuir', d: 'Mélange daim gris et cuir.' },
   // ---- montantes
-  { id: 'sk1', b: 'Skyward', n: 'High 1 Chicago Rouge', t: 'basket', type: 'high', c: '#f4f4f2', o: '#c8102e', h: '#c8102e', a: '#141416', sole: '#f4f2ea', out: '#c8102e', logo: 'eclair', p: 189, s: 'Montante · cuir', d: 'La montante rouge, blanche et noire des parquets.' },
-  { id: 'sk2', b: 'Skyward', n: 'High 1 Royal', t: 'basket', type: 'high', c: '#141416', o: '#1e4fb0', h: '#1e4fb0', a: '#1e4fb0', sole: '#f4f2ea', logo: 'eclair', p: 189, s: 'Montante · cuir', d: 'Noir et bleu roi.' },
-  { id: 'sk3', b: 'Skyward', n: 'High 4 Ciment', t: 'basket', type: 'high', c: '#f4f4f2', o: '#9ea2a8', h: '#141416', a: '#c8102e', sole: '#f4f4f2', out: '#9ea2a8', logo: 'eclair', p: 219, s: 'Montante · cuir et nubuck', d: 'Gris ciment, détails rouges.' },
-  { id: 'sk4', b: 'Skyward', n: 'High Triple Noir', t: 'basket', type: 'high', c: '#111113', o: '#111113', h: '#111113', a: '#2a2a2e', sole: '#111113', logo: 'eclair', mat: 'daim', p: 199, s: 'Montante · nubuck', d: 'Tout noir, nubuck.' },
+  { id: 'sk1', b: 'Jordan', n: 'Air Jordan 1 High Chicago', t: 'basket', type: 'high', c: '#f4f4f2', o: '#c8102e', h: '#c8102e', a: '#141416', sole: '#f4f2ea', out: '#c8102e', logo: 'eclair', p: 189, s: 'Montante · cuir', d: 'La montante rouge, blanche et noire des parquets.' },
+  { id: 'sk2', b: 'Jordan', n: 'Air Jordan 1 High Royal', t: 'basket', type: 'high', c: '#141416', o: '#1e4fb0', h: '#1e4fb0', a: '#1e4fb0', sole: '#f4f2ea', logo: 'eclair', p: 189, s: 'Montante · cuir', d: 'Noir et bleu roi.' },
+  { id: 'sk3', b: 'Jordan', n: 'Air Jordan 4 Ciment', t: 'basket', type: 'high', c: '#f4f4f2', o: '#9ea2a8', h: '#141416', a: '#c8102e', sole: '#f4f4f2', out: '#9ea2a8', logo: 'eclair', p: 219, s: 'Montante · cuir et nubuck', d: 'Gris ciment, détails rouges.' },
+  { id: 'sk4', b: 'Nike', n: 'Air Force 1 Mid Triple Noir', t: 'basket', type: 'high', c: '#111113', o: '#111113', h: '#111113', a: '#2a2a2e', sole: '#111113', logo: 'eclair', mat: 'daim', p: 199, s: 'Montante · nubuck', d: 'Tout noir, nubuck.' },
   // ---- running / training
-  { id: 'nl2', b: 'Nordline', n: '990 Gris', t: 'basket', type: 'runner', c: '#9aa0a6', o: '#9aa0a6', h: '#6f747a', a: '#f4f4f2', sole: '#f4f4f2', a2: '#6f747a', logo: 'chevron', p: 199, s: 'Running rétro · daim et mesh', d: 'La grise des papas devenue culte.' },
-  { id: 'kz4', b: 'Kaizen', n: 'Gel Sprint Corail', t: 'basket', type: 'runner', c: '#ff6f61', h: '#2a2a2e', a: '#f4f4f2', sole: '#f4f4f2', a2: '#2a2a2e', logo: 'onde', p: 139, s: 'Running', d: 'Légère et réactive.' },
-  { id: 'ae4', b: 'Aerion', n: 'Sprint Pro', t: 'basket', type: 'runner', c: '#1e40af', h: '#f4f4f2', a: '#f4f4f2', sole: '#f4f4f2', a2: '#ff6a1a', logo: 'eclair', p: 179, s: 'Running · plaque carbone', d: 'Pour tes footings de récup.' },
-  { id: 'kz6', b: 'Kaizen', n: 'Gel Kayano Sable', t: 'basket', type: 'runner', c: '#d8cfc0', h: '#8b8070', a: '#8b8070', sole: '#efe9df', a2: '#4f7a6a', logo: 'onde', p: 169, s: 'Running lifestyle', d: 'Tons sable et sauge, très tendance.' },
-  { id: 'vx5', b: 'Velox', n: 'Training Fit', t: 'basket', type: 'runner', c: '#222226', h: '#222226', a: '#ff6a1a', sole: '#222226', a2: '#ff6a1a', logo: 'chevron', p: 119, s: 'Salle / training', d: 'Stable pour la muscu et le cardio.' },
-  { id: 'ps4', b: 'Pulsar', n: 'Recovery Mousse', t: 'basket', type: 'slip', c: '#55585e', a: '#111113', sole: '#2a2a2e', a2: '#111113', logo: 'anneau', mat: 'maille', p: 89, s: 'Récupération', d: 'À enfiler après le match, comme les pros.' },
+  { id: 'nl2', b: 'New Balance', n: '990 Gris', t: 'basket', type: 'runner', c: '#9aa0a6', o: '#9aa0a6', h: '#6f747a', a: '#f4f4f2', sole: '#f4f4f2', a2: '#6f747a', logo: 'chevron', p: 199, s: 'Running rétro · daim et mesh', d: 'La grise des papas devenue culte.' },
+  { id: 'kz4', b: 'Asics', n: 'Gel-Nimbus Corail', t: 'basket', type: 'runner', c: '#ff6f61', h: '#2a2a2e', a: '#f4f4f2', sole: '#f4f4f2', a2: '#2a2a2e', logo: 'onde', p: 139, s: 'Running', d: 'Légère et réactive.' },
+  { id: 'ae4', b: 'Nike', n: 'Air Max Pulse', t: 'basket', type: 'runner', c: '#1e40af', h: '#f4f4f2', a: '#f4f4f2', sole: '#f4f4f2', a2: '#ff6a1a', logo: 'eclair', p: 179, s: 'Running · plaque carbone', d: 'Pour tes footings de récup.' },
+  { id: 'kz6', b: 'Asics', n: 'Gel-Kayano Sable', t: 'basket', type: 'runner', c: '#d8cfc0', h: '#8b8070', a: '#8b8070', sole: '#efe9df', a2: '#4f7a6a', logo: 'onde', p: 169, s: 'Running lifestyle', d: 'Tons sable et sauge, très tendance.' },
+  { id: 'vx5', b: 'Adidas', n: 'Ultraboost', t: 'basket', type: 'runner', c: '#222226', h: '#222226', a: '#ff6a1a', sole: '#222226', a2: '#ff6a1a', logo: 'chevron', p: 119, s: 'Salle / training', d: 'Stable pour la muscu et le cardio.' },
+  { id: 'ps4', b: 'Puma', n: 'Claquette Leadcat', t: 'basket', type: 'slip', c: '#55585e', a: '#111113', sole: '#2a2a2e', a2: '#111113', logo: 'anneau', mat: 'maille', p: 89, s: 'Récupération', d: 'À enfiler après le match, comme les pros.' },
   // ---- luxe / chunky
-  { id: 'lx1', b: 'Louis Vuitton', n: 'Triple Semelle Crème', t: 'basket', type: 'chunky', c: '#e8e2d4', o: '#b9b2a3', h: '#7d776b', a: '#7d776b', sole: '#efebe2', logo: 'anneau', p: 890, s: 'Luxe · daim, mesh et cuir', d: 'Semelle triple empilée, fabriquée en Italie.' },
-  { id: 'lx2', b: 'Louis Vuitton', n: 'Triple Semelle Noir', t: 'basket', type: 'chunky', c: '#1b1b1d', o: '#3a3a3e', h: '#3a3a3e', a: '#c9a227', sole: '#1b1b1d', logo: 'anneau', p: 890, s: 'Luxe', d: 'La version noire, détails dorés.' },
-  { id: 'kz3', b: 'Kaizen', n: 'Édition Limitée Or', t: 'basket', type: 'chunky', c: '#e8b923', o: '#141416', h: '#141416', a: '#141416', sole: '#141416', logo: 'onde', p: 349, s: 'Édition limitée', d: 'Série numérotée. Pour les vrais collectionneurs.' },
-  { id: 'lx3', b: 'Atelier Noir', n: 'Slip-on Monogramme', t: 'basket', type: 'slip', c: '#3a2a1e', a: '#c9a227', sole: '#f4f2ea', a2: '#1a1410', logo: 'anneau', p: 690, s: 'Luxe · toile enduite', d: 'Toile marron et élastiques, semelle blanche.' },
-  { id: 'lx4', b: 'Atelier Noir', n: 'Mocassin Mors Doré', t: 'basket', type: 'loafer', c: '#1a1210', a: '#1a1210', sole: '#2a1a10', out: '#140e0a', m: '#d4af37', logo: 'barre', p: 850, s: 'Luxe · cuir verni', d: 'Mocassin noir brillant, mors doré.' },
-  { id: 'lx5', b: 'Atelier Noir', n: 'Mocassin Cognac', t: 'basket', type: 'loafer', c: '#7a3e1c', a: '#7a3e1c', sole: '#3a2214', out: '#1e140c', m: '#d4af37', logo: 'barre', mat: 'cuir', p: 790, s: 'Luxe · cuir', d: 'Cuir cognac patiné à la main.' },
+  { id: 'lx1', b: 'Louis Vuitton', n: 'LV Trainer Crème', t: 'basket', type: 'chunky', c: '#e8e2d4', o: '#b9b2a3', h: '#7d776b', a: '#7d776b', sole: '#efebe2', logo: 'anneau', p: 890, s: 'Luxe · daim, mesh et cuir', d: 'Semelle triple empilée, fabriquée en Italie.' },
+  { id: 'lx2', b: 'Louis Vuitton', n: 'LV Trainer Noir', t: 'basket', type: 'chunky', c: '#1b1b1d', o: '#3a3a3e', h: '#3a3a3e', a: '#c9a227', sole: '#1b1b1d', logo: 'anneau', p: 890, s: 'Luxe', d: 'La version noire, détails dorés.' },
+  { id: 'kz3', b: 'Asics', n: 'Gel-Lyte III Or', t: 'basket', type: 'chunky', c: '#e8b923', o: '#141416', h: '#141416', a: '#141416', sole: '#141416', logo: 'onde', p: 349, s: 'Édition limitée', d: 'Série numérotée. Pour les vrais collectionneurs.' },
+  { id: 'lx3', b: 'Gucci', n: 'Slip-on Monogramme', t: 'basket', type: 'slip', c: '#3a2a1e', a: '#c9a227', sole: '#f4f2ea', a2: '#1a1410', logo: 'anneau', p: 690, s: 'Luxe · toile enduite', d: 'Toile marron et élastiques, semelle blanche.' },
+  { id: 'lx4', b: 'Gucci', n: 'Mocassin Horsebit', t: 'basket', type: 'loafer', c: '#1a1210', a: '#1a1210', sole: '#2a1a10', out: '#140e0a', m: '#d4af37', logo: 'barre', p: 850, s: 'Luxe · cuir verni', d: 'Mocassin noir brillant, mors doré.' },
+  { id: 'lx5', b: 'Gucci', n: 'Mocassin Cognac', t: 'basket', type: 'loafer', c: '#7a3e1c', a: '#7a3e1c', sole: '#3a2214', out: '#1e140c', m: '#d4af37', logo: 'barre', mat: 'cuir', p: 790, s: 'Luxe · cuir', d: 'Cuir cognac patiné à la main.' },
   // ---- crampons (catégorie à part)
-  { id: 'vx1', b: 'Velox', n: 'Strike Elite FG', t: 'crampon', type: 'boot', c: '#f2f2f2', a: '#e02b2b', sole: '#e02b2b', st: '#e02b2b', logo: 'chevron', p: 289, s: 'Pelouse naturelle (FG)', d: 'Tige ultra-fine pour sentir le ballon.' },
-  { id: 'vx2', b: 'Velox', n: 'Strike Pro FG', t: 'crampon', type: 'boot', c: '#141416', a: '#e8b923', sole: '#e8b923', st: '#e8b923', logo: 'chevron', p: 219, s: 'Pelouse naturelle (FG)', d: 'Légère, accrocheuse, finitions dorées.' },
-  { id: 'ae1', b: 'Aerion', n: 'Phantom 9', t: 'crampon', type: 'boot', c: '#ff6a1a', a: '#141416', sole: '#141416', st: '#141416', logo: 'eclair', p: 259, s: 'Pelouse naturelle (FG)', d: 'Zone de frappe texturée pour enrouler.' },
-  { id: 'ae2', b: 'Aerion', n: 'Phantom Club', t: 'crampon', type: 'boot', c: '#38b6ff', a: '#f2f2f2', sole: '#f2f2f2', st: '#f2f2f2', logo: 'eclair', p: 119, s: 'Multi-terrains (MG)', d: 'Le bon plan pour jouer partout.' },
-  { id: 'kz1', b: 'Kaizen', n: 'Mirai SG', t: 'crampon', type: 'boot', c: '#b8ff2e', a: '#141416', sole: '#141416', st: '#c9c9cc', logo: 'onde', p: 239, s: 'Terrain gras (SG)', d: 'Crampons vissés pour les pelouses détrempées.' },
-  { id: 'nl1', b: 'Nordline', n: 'Apex Cuir', t: 'crampon', type: 'boot', c: '#1b1b1d', a: '#f2f2f2', sole: '#f2f2f2', st: '#f2f2f2', logo: 'anneau', mat: 'cuir', p: 199, s: 'Pelouse naturelle (FG)', d: 'Cuir souple à l\'ancienne.' },
-  { id: 'ps1', b: 'Pulsar', n: 'Volt AG', t: 'crampon', type: 'boot', c: '#7c3aed', a: '#b8ff2e', sole: '#b8ff2e', st: '#b8ff2e', logo: 'onde', p: 179, s: 'Synthétique (AG)', d: 'Crampons coniques pensés pour le synthétique.' },
-  { id: 'vx3', b: 'Velox', n: 'Strike Junior', t: 'crampon', type: 'boot', c: '#e02b2b', a: '#ffffff', sole: '#ffffff', st: '#ffffff', logo: 'chevron', p: 69, s: 'Multi-terrains (MG)', d: 'Pour les petits frères.' }];
+  { id: 'vx1', b: 'Adidas', n: 'Predator Elite FG', t: 'crampon', type: 'boot', c: '#f2f2f2', a: '#e02b2b', sole: '#e02b2b', st: '#e02b2b', logo: 'chevron', p: 289, s: 'Pelouse naturelle (FG)', d: 'Tige ultra-fine pour sentir le ballon.' },
+  { id: 'vx2', b: 'Adidas', n: 'Predator Pro FG', t: 'crampon', type: 'boot', c: '#141416', a: '#e8b923', sole: '#e8b923', st: '#e8b923', logo: 'chevron', p: 219, s: 'Pelouse naturelle (FG)', d: 'Légère, accrocheuse, finitions dorées.' },
+  { id: 'ae1', b: 'Nike', n: 'Phantom 6 Elite', t: 'crampon', type: 'boot', c: '#ff6a1a', a: '#141416', sole: '#141416', st: '#141416', logo: 'eclair', p: 259, s: 'Pelouse naturelle (FG)', d: 'Zone de frappe texturée pour enrouler.' },
+  { id: 'ae2', b: 'Nike', n: 'Phantom Club', t: 'crampon', type: 'boot', c: '#38b6ff', a: '#f2f2f2', sole: '#f2f2f2', st: '#f2f2f2', logo: 'eclair', p: 119, s: 'Multi-terrains (MG)', d: 'Le bon plan pour jouer partout.' },
+  { id: 'kz1', b: 'Mizuno', n: 'Morelia Neo SG', t: 'crampon', type: 'boot', c: '#b8ff2e', a: '#141416', sole: '#141416', st: '#c9c9cc', logo: 'onde', p: 239, s: 'Terrain gras (SG)', d: 'Crampons vissés pour les pelouses détrempées.' },
+  { id: 'nl1', b: 'New Balance', n: 'Tekela Cuir', t: 'crampon', type: 'boot', c: '#1b1b1d', a: '#f2f2f2', sole: '#f2f2f2', st: '#f2f2f2', logo: 'anneau', mat: 'cuir', p: 199, s: 'Pelouse naturelle (FG)', d: 'Cuir souple à l\'ancienne.' },
+  { id: 'ps1', b: 'Puma', n: 'Future Ultimate AG', t: 'crampon', type: 'boot', c: '#7c3aed', a: '#b8ff2e', sole: '#b8ff2e', st: '#b8ff2e', logo: 'onde', p: 179, s: 'Synthétique (AG)', d: 'Crampons coniques pensés pour le synthétique.' },
+  { id: 'vx3', b: 'Adidas', n: 'Predator Junior', t: 'crampon', type: 'boot', c: '#e02b2b', a: '#ffffff', sole: '#ffffff', st: '#ffffff', logo: 'chevron', p: 69, s: 'Multi-terrains (MG)', d: 'Pour les petits frères.' }];
 const prodOf = id => SHOE_CAT.find(p => p.id === id);
 function shoeColOf(a) { const p = a && a.shoeId && prodOf(a.shoeId); if (!p && a && a.shoeCol) return a.shoeCol; return p ? p.c : SHOES[((a && a.shoes) || 0) % SHOES.length][1] }
 const SH = { x: 3000, z: 3100 };
@@ -1853,7 +1873,7 @@ function leave() {
   save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { v: () => V, jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { v: () => V, rebuild: () => rebuildMe(), jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load(); V.inside = false; V.room = null; V.inter = null; V.interLights = null; V.shopG = null; V.luxG = null; V.stadeG = null; V.stadeC = null;   // nouvelle scène à chaque ouverture : les pièces en cache (intérieur, boutiques, stade) sont reconstruites dedans ; une pièce (stade, maison…) restée active en quittant ne doit pas suivre à la réouverture
   { const raw = api.career; if (raw && !raw.__club) { api.career = function () { const c = raw.apply(this, arguments); if (c && c.short) { const id = CLUB_CITY[c.short]; if (id) c.city = id; if (CLUB_STADE[c.short]) c.stade = CLUB_STADE[c.short] } return c }; api.career.__club = 1 } }
