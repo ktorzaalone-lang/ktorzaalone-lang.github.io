@@ -1,4 +1,12 @@
 # Changelog
+## v19.5 — Vraie Part-Dieu, vraies maisons
+- Westfield La Part-Dieu habillé sur son vrai contour (54 000 m²) : vitrines d'enseignes en rez-de-chaussée, béton nervuré, auvent, toit-terrasse avec arbres et cinéma UGC.
+- Entrée principale vitrée sur la façade côté rue + 4 grandes portes (Bouchut, Garibaldi, Vivier-Merle, Servient) : on entre par chacune.
+- Entrer au centre commercial : un appui ouvre les portes et fait entrer automatiquement.
+- Maisons du quartier pavillonnaire refaites : crépi, soubassement pierre, toit en tuiles à deux pans, cheminée, fenêtres à cadres et volets à lames, porte en bois, marquise, garage sectionnel, muret + portillon, boîte aux lettres, arbres et massifs, couleurs différentes par maison. Villa : bardage bois, baies alu, garde-corps vitré, pergola, piscine.
+- GPS : le bandeau se cache quand tu es à l'intérieur, se touche pour arrêter, s'arrête en arrivant.
+- Coéquipiers : seulement ceux de ton club, et seulement dans la ville de ton club (plus de joueurs de Lyon à Barcelone).
+
 ## v19.4 — Entrée du stade + vestiaires
 - Entrée du stade depuis la ville : portique « Porte A », tourniquets, vitres (on entre quand on veut).
 - Vestiaires accessibles depuis le tunnel : casiers en bois au nom et numéro de chaque coéquipier, ton casier en jaune (relooking), bancs, tableau tactique, douches (+5 % forme), sortie vers la pelouse.

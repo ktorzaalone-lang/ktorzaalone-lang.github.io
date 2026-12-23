@@ -41,7 +41,7 @@ export const REAL = {
       gare: [45.7605, 4.8593],
       westfield: [45.7612, 4.8551],
     },
-    mall: ['westfield', 'WESTFIELD LA PART-DIEU'],
+    mall: ['westfield', 'WESTFIELD LA PART-DIEU'], partDieu: [45.7612, 4.8551],
     gareName: '🚆 GARE PART-DIEU'
   },
   marseille: {
@@ -454,19 +454,77 @@ export function buildReal(R, W, T, X, V, H) {
     const add = (geo, m, x, y, z, ry) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = o.receiveShadow = true; W.add(o); return o };
     const box = (w, h, d, m, x, y, z) => add(new T.BoxGeometry(w, h, d), m, x, y, z);
     const lots = []; for (let k = 0; k < 6; k++) for (const sd of [-1, 1]) lots.push({ x: x0 - 20 - k * 38, z: z0 + sd * 30, sd });
-    const house = (L, kind) => { const { x, z, sd } = L, fz = -sd;   // la façade regarde la route
-      box(34, .04, 40, lawn, x, .02, z + sd * 4); box(5, .05, 14, drive, x + 8, .03, z - fz * -2 + fz * 6);
-      for (const dx of [-17, 17]) box(.5, 1.3, 40, hedge, x + dx, .65, z + sd * 4); box(34, 1.3, .5, hedge, x, .65, z + sd * 24);
-      if (kind === 'villa') { // villa moderne : cubes blancs, grandes baies, toit-terrasse, piscine
-        box(16, 3.6, 10, wallM, x - 2, 1.8, z); box(10, 3.4, 8, wallM, x + 1, 5.3, z + sd * 1); box(15.6, 2.6, .1, winM, x - 2, 1.6, z + fz * 5.02); box(9.6, 2.4, .1, winM, x + 1, 5.2, z + sd * 1 + fz * 4.02);
-        box(17, .25, 11, dark, x - 2, 3.72, z); const pool = add(new T.PlaneGeometry(9, 4.5).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x29a7dc, roughness: .05, metalness: .2, emissive: 0x0a3a55, emissiveIntensity: .4 }), x - 3, .1, z + sd * 10);
-        box(10, .1, 5.5, mat(0xe9e1d2), x - 3, .02, z + sd * 10); for (const k of [0, 1]) { const tr = add(new T.CylinderGeometry(.22, .3, 6, 8), wood, x + 8 + k * 3, 3, z + sd * 13); const lf = add(new T.SphereGeometry(1.8, 10, 8), hedge, x + 8 + k * 3, 6.5, z + sd * 13); lf.scale.y = .5 } }
-      else { // maison : 2 étages, toit à deux pans, volets, garage
-        box(11, 6, 8, wallM, x - 1, 3, z); const roof = add(new T.CylinderGeometry(1, 1, 11.6, 3, 1).rotateZ(Math.PI / 2), roofM, x - 1, 6 + 1.6, z); roof.scale.set(1, 3.2, 5.2); roof.rotation.y = 0;
-        for (const wx of [-4, -1, 2]) for (const wy of [1.6, 4.4]) { box(1.3, 1.4, .1, winM, x - 1 + wx, wy, z + fz * 4.02); for (const sx of [-.85, .85]) box(.35, 1.4, .08, mat(0x2f5d3a), x - 1 + wx + sx, wy, z + fz * 4.05) }
-        box(1.2, 2.2, .1, wood, x + 1, 1.1, z + fz * 4.03); box(4, 3, 6, wallM, x + 8, 1.5, z); box(3.4, 2.4, .1, mat(0xd8d4cc), x + 8, 1.2, z + fz * 3.03); box(4.4, .3, 6.4, roofM, x + 8, 3.1, z) }
-      if (kind === 'villa') { box(5, 3, 6, wallM, x + 8.5, 1.5, z); box(4.2, 2.4, .1, mat(0x3a3d42, .5), x + 8.5, 1.2, z + fz * 3.03) } L.garage = { x: x + (kind === 'villa' ? 8.5 : 8), z: z + fz * 5 };
-      V.solids.push({ x0: x - 9.5, x1: x + 10.5, z0: z - 5.5, z1: z + 5.5 }); return { x: x - (kind === 'villa' ? 2 : 0) + (kind === 'villa' ? 0 : 1), z: z + fz * (kind === 'villa' ? 6.2 : 5.2) } };
+    // textures dessinées (crépi, tuiles, volets à lames, porte de garage sectionnelle, bardage bois)
+    const ctex = (w, h, f, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t };
+    const noise = (q, w, h, n, a) => { for (let i = 0; i < n; i++) { q.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; q.fillRect(Math.random() * w, Math.random() * h, 2, 2) } };
+    const crepi = c => ctex(256, 256, (q, w, h) => { q.fillStyle = c; q.fillRect(0, 0, w, h); noise(q, w, h, 5000, .07) }, 3, 2);
+    const tuiles = c => ctex(256, 256, (q, w, h) => { q.fillStyle = c; q.fillRect(0, 0, w, h); for (let r = 0; r < 8; r++) { for (let k = 0; k < 9; k++) { const x = k * 32 - (r % 2) * 16, y = r * 32; const g = q.createLinearGradient(x, 0, x + 32, 0); g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(.5, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); q.fillStyle = g; q.fillRect(x, y, 32, 32) } q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(0, r * 32 + 28, w, 4) } noise(q, w, h, 1500, .1) }, 4, 3);
+    const lames = c => ctex(64, 128, (q, w, h) => { q.fillStyle = c; q.fillRect(0, 0, w, h); q.fillStyle = 'rgba(0,0,0,.28)'; for (let y = 6; y < h; y += 10) q.fillRect(4, y, w - 8, 3); q.strokeStyle = 'rgba(0,0,0,.4)'; q.lineWidth = 4; q.strokeRect(2, 2, w - 4, h - 4) });
+    const sectional = ctex(256, 192, (q, w, h) => { q.fillStyle = '#e9e7e2'; q.fillRect(0, 0, w, h); for (let k = 1; k < 5; k++) { q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(0, k * h / 5 - 2, w, 3); q.fillStyle = 'rgba(255,255,255,.6)'; q.fillRect(0, k * h / 5 + 1, w, 2) } for (let k = 0; k < 4; k++) for (let r = 0; r < 5; r++) { q.strokeStyle = 'rgba(0,0,0,.1)'; q.strokeRect(10 + k * 61, 6 + r * h / 5, 54, h / 5 - 12) } });
+    const portebois = ctex(128, 256, (q, w, h) => { q.fillStyle = '#5a3a24'; q.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { q.strokeStyle = `rgba(0,0,0,${Math.random() * .15})`; q.beginPath(); q.moveTo(Math.random() * w, 0); q.lineTo(Math.random() * w, h); q.stroke() } q.strokeStyle = 'rgba(0,0,0,.45)'; q.lineWidth = 5; q.strokeRect(16, 20, 96, 90); q.strokeRect(16, 130, 96, 100); q.fillStyle = '#c9a54a'; q.beginPath(); q.arc(104, 128, 6, 0, 7); q.fill() });
+    const bardage = ctex(256, 256, (q, w, h) => { for (let k = 0; k < 16; k++) { q.fillStyle = ['#8a5d3b', '#946645', '#7d5536', '#9b6c48'][k % 4]; q.fillRect(k * 16, 0, 16, h); q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(k * 16, 0, 2, h) } noise(q, w, h, 2000, .08) }, 2, 1);
+    const PAL = [[0xf3e9d6, 0x2f5d3a, 0xa4553c], [0xe7d6b8, 0x3a5f8a, 0x9a4d38], [0xf1f0ec, 0x7b8590, 0x4c5560], [0xead2b4, 0x6b4a30, 0xb5553a], [0xdfe3e0, 0x1f3f5f, 0x5a5f66], [0xf0dcc4, 0x8f2f2f, 0xa4553c]];
+    // fusion des pièces par matière : une maison = une dizaine d'appels de dessin au lieu de 150
+    const bins = new Map(), M4 = new T.Matrix4(), Q4 = new T.Quaternion(), E4 = new T.Euler(), S4 = new T.Vector3(1, 1, 1), P4 = new T.Vector3();
+    const put = (geo, m, x, y, z, ry = 0) => { E4.set(0, ry, 0); Q4.setFromEuler(E4); P4.set(x, y, z); M4.compose(P4, Q4, S4); const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(M4); (bins.get(m) || bins.set(m, []).get(m)).push(g) };
+    const flush = () => { for (const [m, L] of bins) { let n = 0; for (const g of L) n += g.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0; for (const g of L) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count }
+      const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(pos, 3)); G.setAttribute('normal', new T.BufferAttribute(nor, 3)); G.setAttribute('uv', new T.BufferAttribute(uv, 2)); G.computeBoundingSphere(); const me = new T.Mesh(G, m); me.castShadow = me.receiveShadow = true; W.add(me) } bins.clear() };
+    // boîte dont les UV sont en mètres (la texture garde la même taille partout)
+    const mbox = (w, h, d, m, x, y, z, ry = 0, sc = 3) => { const g = new T.BoxGeometry(w, h, d), uv = g.attributes.uv, nm = g.attributes.normal; for (let i = 0; i < uv.count; i++) { const ax = Math.abs(nm.getX(i)), ay = Math.abs(nm.getY(i)); const U = ax > .5 ? d : w, Vv = ay > .5 ? d : h; uv.setXY(i, uv.getX(i) * U / sc, uv.getY(i) * Vv / sc) } put(g, m, x, y, z, ry) };
+    const pbox = (w, h, d, m, x, y, z, ry = 0) => put(new T.BoxGeometry(w, h, d), m, x, y, z, ry);
+    // toit à deux pans avec débord (faîtage le long de x) + pignons maçonnés
+    const gable = (w, d, h, ov, roofM, wallM, x, y, z, ry = 0) => { const hw = w / 2 + ov, hd = d / 2 + ov, hh = h * (hd / (d / 2));
+      const mk = (pts, uvs) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2)); g.computeVertexNormals(); return g };
+      const L = Math.hypot(hd, hh) / 3, U = hw * 2 / 3;
+      for (const sd of [-1, 1]) { const p = [-hw, h - hh, sd * hd, hw, h - hh, sd * hd, hw, h, 0, -hw, h - hh, sd * hd, hw, h, 0, -hw, h, 0]; if (sd < 0) { for (let i = 0; i < p.length; i += 9) { for (let k = 0; k < 3; k++) { const t = p[i + 3 + k]; p[i + 3 + k] = p[i + 6 + k]; p[i + 6 + k] = t } } }
+        const u = sd > 0 ? [0, 0, U, 0, U, L, 0, 0, U, L, 0, L] : [0, 0, U, L, U, 0, 0, 0, 0, L, U, L]; const g = mk(p, u); put(g, roofM, x, y, z, ry); put(mk(p.map((v, i) => i % 3 === 1 ? v - .16 : v), u), roofM, x, y, z, ry) }
+      for (const ex of [-1, 1]) { const X = ex * w / 2, p = ex > 0 ? [X, 0, -d / 2, X, 0, d / 2, X, h, 0] : [X, 0, d / 2, X, 0, -d / 2, X, h, 0]; put(mk(p, [0, 0, d / 3, 0, d / 6, h / 3]), wallM, x, y, z, ry) } };
+    const mats = {}; const MT = (k, o) => mats[k] || (mats[k] = new T.MeshStandardMaterial(o));
+    const glass = MT('gl', { color: 0x7fa6bd, roughness: .06, metalness: .5, emissive: 0x0d1822, envMapIntensity: 1.2 }), white = MT('wh', { color: 0xf7f7f4, roughness: .5 }), stone = MT('st', { map: ctex(256, 128, (q, w, h) => { q.fillStyle = '#b9ad9a'; q.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) { q.fillStyle = `hsl(35,${12 + Math.random() * 10}%,${55 + Math.random() * 14}%)`; q.fillRect(k * 44 - (r % 2) * 22 + 2, r * 32 + 2, 40, 28) } noise(q, w, h, 1500, .1) }, 2, 1), roughness: .9 });
+    const alu = MT('alu', { color: 0x3a3d42, roughness: .4, metalness: .6 }), steelR = MT('gt', { color: 0x6d7177, roughness: .5, metalness: .7 }), slab = MT('sl', { color: 0xcfc8bc, roughness: .9 }), gravel = MT('gv', { color: 0xa9a396, roughness: 1 }), leaf = MT('lf', { color: 0x3f7a33, roughness: .9 }), bark = MT('bk', { color: 0x5b4330, roughness: .9 }), lampM = MT('lp', { color: 0xfff1c8, emissive: 0xffd98a, emissiveIntensity: .8 });
+    const fen = (cx, y, cz, ry, w, h, shut) => { const ox = Math.cos(ry), oz = -Math.sin(ry), nx = Math.sin(ry), nz = Math.cos(ry), at = (a, n) => [cx + ox * a + nx * n, cz + oz * a + nz * n];
+      let q = at(0, .02); pbox(w - .1, h - .1, .04, glass, q[0], y, q[1], ry); q = at(0, .06);
+      pbox(w, .09, .1, white, q[0], y + h / 2, q[1], ry); pbox(w, .09, .1, white, q[0], y - h / 2, q[1], ry); pbox(.09, h, .1, white, ...[at(-w / 2, .06)[0], y, at(-w / 2, .06)[1]], ry); pbox(.09, h, .1, white, at(w / 2, .06)[0], y, at(w / 2, .06)[1], ry); pbox(.06, h, .08, white, q[0], y, q[1], ry);
+      q = at(0, .14); pbox(w + .3, .07, .26, stone, q[0], y - h / 2 - .06, q[1], ry);
+      if (shut) for (const sx of [-1, 1]) { q = at(sx * (w / 2 + w / 4 + .06), .08); pbox(w / 2, h + .05, .05, shut, q[0], y, q[1], ry) } };
+    const tree = (x, z, s = 1) => { pbox(.35 * s, 3.2 * s, .35 * s, bark, x, 1.6 * s, z); for (const [a, b, c, r] of [[0, 4.2, 0, 1.9], [.9, 3.7, .4, 1.3], [-.8, 3.8, -.5, 1.4], [.2, 5.1, -.2, 1.3]]) put(new T.IcosahedronGeometry(r * s, 1), leaf, x + a * s, b * s, z + c * s) };
+    const bush = (x, z, r = .7) => { const g = new T.IcosahedronGeometry(r, 1); g.scale(1, .75, 1); put(g, leaf, x, r * .6, z) };
+    const house = (L, kind) => { const { x, z, sd } = L, fz = -sd, ry = sd > 0 ? Math.PI : 0, i = L.i || 0, pal = PAL[i % PAL.length];   // la façade regarde la route
+      const wallM = MT('w' + i % 6, { map: crepi('#' + pal[0].toString(16).padStart(6, '0')), roughness: .95, side: T.DoubleSide }), shutM = MT('s' + i % 6, { map: lames('#' + pal[1].toString(16).padStart(6, '0')), roughness: .7 }), roofM = MT('r' + (i % 6), { map: tuiles('#' + pal[2].toString(16).padStart(6, '0')), roughness: .8, side: T.DoubleSide });
+      const lawn = MT('lawn', { color: 0x5f9a45, roughness: 1 }), hedge = MT('hd', { color: 0x3a6f2f, roughness: 1 }), drive = MT('dr', { color: 0x9a958d, roughness: .95 });
+      const fr = (a, n) => [x + a, z + fz * n]; // a : le long de la façade, n : vers la route
+      pbox(34, .04, 40, lawn, x, .02, z + sd * 4); { const q = fr(8, 10); pbox(4.6, .05, 12, drive, q[0], .035, q[1]) }
+      for (const dx of [-17, 17]) pbox(.6, 1.4, 40, hedge, x + dx, .7, z + sd * 4); pbox(34, 1.4, .6, hedge, x, .7, z + sd * 24);
+      // muret + portillon côté rue, boîte aux lettres
+      for (const [a0, a1] of [[-17, 1], [3, 5.5], [10.5, 17]]) { const q = fr((a0 + a1) / 2, 15.8); mbox(a1 - a0, .8, .3, wallM, q[0], .4, q[1]); pbox(a1 - a0 + .1, .08, .4, stone, q[0], .84, q[1]) }
+      for (const a of [1, 3]) { const q = fr(a, 15.8); pbox(.4, 1.3, .4, stone, q[0], .65, q[1]) } { const q = fr(2, 15.8); pbox(1.6, .9, .05, steelR, q[0], .6, q[1]) }
+      { const q = fr(-.2, 16.1); pbox(.4, .35, .3, MT('bal', { color: 0x2b4a7a, roughness: .5 }), q[0], 1.05, q[1]) }
+      for (let k = 0; k < 6; k++) { const q = fr(2 + (k % 2) * .25 - .1, 15 - k * 1.8); pbox(.8, .05, .7, slab, q[0], .04, q[1]) }
+      if (kind === 'villa') { // villa contemporaine : volumes blancs, bardage bois, baies alu, terrasse vitrée, piscine, pergola
+        const blanc = MT('vb', { map: crepi('#f4f3ef'), roughness: .8 }), bois = MT('vw', { map: bardage, roughness: .7 });
+        mbox(16, 3.6, 10, blanc, x - 2, 1.8, z); mbox(9, 3.4, 8, bois, x + .5, 5.3, z + sd * 1); mbox(4, 3.4, 8, blanc, x - 5.5, 5.3, z + sd * 1);
+        pbox(16.6, .3, 10.6, alu, x - 2, 3.75, z); pbox(13.6, .25, 8.6, alu, x - 1.5, 7.1, z + sd * 1);
+        for (const k of [-5, 0, 5]) { const q = fr(-2 + k, 5.03); pbox(4.6, 2.8, .06, glass, q[0], 1.6, q[1], ry); pbox(.12, 3, .14, alu, q[0] - 2.35, 1.6, q[1]) } { const q = fr(1, 3.03 + 1 * sd * fz); pbox(8, 2.4, .06, glass, x + .5, 5.2, z + sd * 1 + fz * 4.03, ry) }
+        { const q = fr(-2, 5.4); pbox(15.8, 1, .04, MT('gr', { color: 0xbfe3ee, transparent: true, opacity: .35, roughness: .05 }), q[0], 4.4, q[1], ry) }
+        const pool = new T.Mesh(new T.PlaneGeometry(9, 4.5).rotateX(-Math.PI / 2), MT('pool', { color: 0x29a7dc, roughness: .05, metalness: .2, emissive: 0x0a3a55, emissiveIntensity: .4 })); pool.position.set(x - 3, .1, z + sd * 10.5); W.add(pool);
+        pbox(10.4, .12, 6, slab, x - 3, .03, z + sd * 10.5); pbox(10.6, .2, .4, stone, x - 3, .14, z + sd * 13.4); for (const k of [-1, 1]) { pbox(1.8, .3, .7, white, x + 4 + k * 1.2, .25, z + sd * 9) }
+        for (const k of [-1, 1]) for (const j of [-1, 1]) pbox(.15, 2.8, .15, alu, x - 3 + k * 3, 1.4, z + sd * (16 + j * 1.6)); for (let k = -3; k <= 3; k++) pbox(.12, .12, 3.4, alu, x - 3 + k, 2.85, z + sd * 16);
+        tree(x + 10, z + sd * 14, .9); tree(x - 13, z + sd * 18, 1.1); for (let k = 0; k < 5; k++) bush(x - 9 + k * 2.2, z + fz * 6, .55);
+        mbox(5, 3, 6, blanc, x + 8.5, 1.5, z); { const q = fr(8.5, 3.03); pbox(4.2, 2.5, .08, MT('gd', { map: sectional, roughness: .6, color: 0x55585d }), q[0], 1.25, q[1], ry) } pbox(5.4, .25, 6.4, alu, x + 8.5, 3.1, z);
+        { const q = fr(-2, 5.2); pbox(.2, .2, .2, lampM, q[0] + 2.6, 2.6, q[1]) } }
+      else { // maison : 2 niveaux, soubassement pierre, toit tuiles à 2 pans, cheminée, fenêtres à cadres + volets, marquise, garage accolé
+        const xc = x - 1; mbox(11, 5.8, 8, wallM, xc, 2.9, z); mbox(11.1, .55, 8.1, stone, xc, .27, z); pbox(11.2, .14, 8.2, white, xc, 5.86, z);
+        gable(11, 8, 3, .55, roofM, wallM, xc, 5.8, z); mbox(.9, 2.2, .9, wallM, xc - 3.2, 8.2, z + sd * 1.4); pbox(1.1, .15, 1.1, stone, xc - 3.2, 9.35, z + sd * 1.4);
+        for (const n of [-1, 1]) { const q = [xc, z + n * 4.6]; pbox(12.2, .14, .14, MT('gtt', { color: 0x8d8f91, metalness: .6, roughness: .4 }), q[0], 5.72, q[1]) }
+        const f = (a, y, w = 1.2, h = 1.4) => { const q = fr(a - 1, 4); fen(q[0], y, q[1], ry, w, h, shutM) }, b = (a, y) => { const q = [xc + a, z - fz * 4]; fen(q[0], y, q[1], ry + Math.PI, 1.2, 1.3, shutM) };
+        f(-3.5, 1.65); f(-.5, 1.65); f(-3.5, 4.35); f(-.5, 4.35); f(2.8, 4.35); b(-3, 1.65); b(1, 1.65); b(-3, 4.35); b(1, 4.35);
+        { const q = fr(2.8 - 1, 4.03); pbox(1.1, 2.15, .08, MT('pb', { map: portebois, roughness: .6 }), q[0], 1.62, q[1], ry); const q2 = fr(1.8, 4.6); pbox(1.6, .12, 1.2, stone, q2[0], .5, q2[1]); const q3 = fr(1.8, 4.75); pbox(2.2, .1, 1.4, alu, q3[0], 2.95, q3[1]); pbox(1.9, .22, 1.9, stone, x + 1.8, .11, z + fz * 5); pbox(.22, .22, .22, lampM, x + 1.8 + 1, 2.4, z + fz * 4.12) }
+        for (let k = 0; k < 4; k++) bush(xc - 4.5 + k * 1.6, z + fz * 5, .6);
+        mbox(4.2, 3, 6.4, wallM, x + 8, 1.5, z); mbox(4.3, .5, 6.5, stone, x + 8, .25, z); { const q = fr(8, 3.23); pbox(3.4, 2.4, .08, MT('gd', { map: sectional, roughness: .6, color: 0xf4f4f0 }), q[0], 1.2, q[1], ry) } gable(6.4, 4.2, 1.2, .3, roofM, wallM, x + 8, 3, z, Math.PI / 2);
+        tree(x - 11, z + sd * 15, 1); tree(x + 12, z + sd * 18, .85); pbox(.6, .8, .6, MT('pot', { color: 0x9a5a3a }), x + .6, .4, z + fz * 5.1) }
+      flush(); L.garage = { x: x + (kind === 'villa' ? 8.5 : 8), z: z + fz * 5 };
+      V.solids.push({ x0: x - 9.5, x1: x + 10.5, z0: z - 5.5, z1: z + 5.5 }); return { x: kind === 'villa' ? x - 2 : x + 1.8, z: z + fz * (kind === 'villa' ? 6.2 : 5.6) } };
+    lots.forEach((L, i) => L.i = i);
     const mine = { maison: lots[2], villa: lots[5] };
     lots.forEach((L, i) => { const k = Object.keys(mine).find(q => mine[q] === L); const door = house(L, k === 'villa' || (!k && i % 5 === 4) ? 'villa' : 'maison');
       if (!k) return; const Hs = H.HOUSES.find(h => h.id === k); if (!Hs) return;
@@ -509,7 +567,66 @@ export function buildReal(R, W, T, X, V, H) {
     V.mallDoor = { cx: cx - fx * .3, cz: cz - fz * .3, ox, oz, fx, fz, L: dL, R: dR, o: 0, open: false };
     const place = () => { const D = V.mallDoor, k = .9 + D.o * 1.7; D.L.position.set(D.cx - D.ox * k, 1.5, D.cz - D.oz * k); D.R.position.set(D.cx + D.ox * k, 1.5, D.cz + D.oz * k) }; V.mallDoor.place = place; place() };
   if (C.mallStreet) { const p = streetPoint(R, ...C.mallStreet); if (p) { const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; glassMall(p, d, C.mallName, '#111827', 11); V.mallName = C.mallName; V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'mallEnter', name: C.mallName }) } }
-  if (C.mall) { const L = C.landmarks[C.mall[0]]; if (L) { const p = landmarkPoint(R, L[0], L[1], -1); const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; glassMall(p, d, C.mall[1], '#111111', 13); V.mallName = C.mall[1]; V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'mallEnter', name: C.mall[1] }) } }
+  if (C.mall && !C.partDieu) { const L = C.landmarks[C.mall[0]]; if (L) { const p = landmarkPoint(R, L[0], L[1], -1); const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; glassMall(p, d, C.mall[1], '#111111', 13); V.mallName = C.mall[1]; V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'mallEnter', name: C.mall[1] }) } }
+  // 🏬 WESTFIELD LA PART-DIEU : on habille le vrai contour OpenStreetMap du centre (54 000 m²) — vitrines en rez-de-chaussée,
+  // panneaux béton nervurés des années 70, bandeau sombre, grandes portes vitrées, toit-terrasse avec arbres et cinéma UGC
+  if (C.partDieu) { const [cx0, cz0] = R.P(C.partDieu[0], C.partDieu[1]), PQ = R.polys.find(Q => !Q.water && Q.pts.length > 30 && cx0 > Q.x0 && cx0 < Q.x1 && cz0 > Q.z0 && cz0 < Q.z1 && inside(Q.pts, cx0, cz0));
+    if (PQ) { const HH = 15, pts = PQ.pts.slice(); let D = null;
+      const tx = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t };
+      // 4 travées de 6 m : vitrine éclairée (0–4,5 m) avec enseigne, auvent, panneaux béton nervurés, bandeau sombre en haut
+      const BR = ['ZARA', 'FNAC', 'SEPHORA', 'H&M', 'NIKE', 'LACOSTE', 'PRIMARK', 'UNIQLO', 'LEGO', 'BERSHKA', 'MANGO', 'JD SPORTS', 'BOULANGER', 'KIABI', 'CELIO', 'DARTY'];
+      const fac = tx(1024, 640, (q, w, h) => { const bay = w / 4, gy = h * (1 - 4.5 / HH), by = h * (1.5 / HH);
+        q.fillStyle = '#c8b8a0'; q.fillRect(0, 0, w, h);
+        for (let k = 0; k < 4; k++) { const x0 = k * bay, rw = (bay - 20) / 26; for (let r = 0; r < 26; r++) { const xx = x0 + 10 + r * rw; const g = q.createLinearGradient(xx, 0, xx + rw, 0); g.addColorStop(0, 'rgba(0,0,0,.18)'); g.addColorStop(.5, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); q.fillStyle = g; q.fillRect(xx, by, rw, gy - by - 24) }
+          q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(x0, by, 6, gy - by); q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(x0, by + (gy - by) / 2, bay, 4) }
+        for (let i = 0; i < 5000; i++) { q.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * .08})`; q.fillRect(Math.random() * w, by + Math.random() * (gy - by), 2, 2) }
+        q.fillStyle = '#2a2c30'; q.fillRect(0, 0, w, by); q.fillStyle = '#3b3e44'; q.fillRect(0, by - 8, w, 8);
+        for (let k = 0; k < 4; k++) { const x0 = k * bay + 8, ww = bay - 16; q.fillStyle = '#1c1d20'; q.fillRect(x0 - 8, gy - 24, bay, 24); q.fillStyle = '#f2e7d2'; q.fillRect(x0, gy, ww, h - gy);
+          const g = q.createLinearGradient(0, gy, 0, h); g.addColorStop(0, 'rgba(255,236,200,.9)'); g.addColorStop(1, 'rgba(210,190,160,.9)'); q.fillStyle = g; q.fillRect(x0 + 4, gy + 44, ww - 8, h - gy - 48);
+          for (let i = 0; i < 7; i++) { q.fillStyle = ['#1b1b1b', '#c8102e', '#1f4f9c', '#e9e1d2', '#6a7a3a', '#b37a4c'][(i + k) % 6]; q.fillRect(x0 + 18 + i * (ww - 36) / 7, gy + 78, (ww - 36) / 7 - 10, 70) }
+          q.fillStyle = 'rgba(255,255,255,.25)'; q.fillRect(x0 + 4, gy + 44, ww / 3, h - gy - 48); q.fillStyle = '#0f1012'; q.fillRect(x0, gy, ww, 40); q.fillStyle = '#fff'; q.font = '900 26px Arial'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(BR[(k * 5) % BR.length], x0 + ww / 2, gy + 21);
+          q.fillStyle = '#2a2c30'; for (let m = 1; m < 3; m++) q.fillRect(x0 + m * ww / 3 - 3, gy + 40, 6, h - gy - 40) } });
+      const facM = new T.MeshStandardMaterial({ map: fac, roughness: .85, emissiveMap: fac, emissive: 0x403020, emissiveIntensity: .35, side: T.DoubleSide });
+      // contour poussé de 30 cm vers l'extérieur, découpé en morceaux de 3 m (on laisse la place de l'entrée principale vitrée)
+      let sx = 0, sz = 0; for (const [x, z] of pts) { sx += x; sz += z } sx /= pts.length; sz /= pts.length;
+      const pos = [], uv = [], pieces = []; let U = 0;
+      for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .3) continue; const ux = (bx - ax) / L, uz = (bz - az) / L; let nx = uz, nz = -ux; const mx = (ax + bx) / 2, mz = (az + bz) / 2; if (inside(pts, mx + nx * .8, mz + nz * .8)) { nx = -nx; nz = -nz } pieces.push({ ax, az, bx, bz, L, ux, uz, nx, nz }) }
+      // entrée principale vitrée (portes coulissantes) sur la plus longue façade qui donne sur une rue, au plus près du repère
+      { const street = P => { const x = (P.ax + P.bx) / 2 + P.nx * 8, z = (P.az + P.bz) / 2 + P.nz * 8; if (inBuilding(R, x, z)) return false; const q = roadNear(R, x, z, true); return q && Math.hypot(q.x - x, q.z - z) < 14 }; const ok = pieces.filter(P => P.L > 34 && street(P)).sort((a, b) => Math.hypot((a.ax + a.bx) / 2 - cx0, (a.az + a.bz) / 2 - cz0) - Math.hypot((b.ax + b.bx) / 2 - cx0, (b.az + b.bz) / 2 - cz0));
+        const P = ok[0]; if (P) { const mx = (P.ax + P.bx) / 2, mz = (P.az + P.bz) / 2, pp = { x: mx + P.nx * 3, z: mz + P.nz * 3, face: Math.atan2(-P.nx, -P.nz) }; glassMall(pp, 3.1, C.mall[1], '#c8102e', 13); D = V.mallDoor; V.mallName = C.mall[1]; V.spots.push({ x: pp.x + P.nx * 1, z: pp.z + P.nz * 1, r: 6, kind: 'mallEnter', name: C.mall[1] }) } }
+      for (const Pc of pieces) { const { ax, az, bx, bz, L, ux, uz, nx, nz } = Pc; const n = Math.max(1, Math.round(L / 3));
+        for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, x0 = ax + (bx - ax) * t0 + nx * .3, z0 = az + (bz - az) * t0 + nz * .3, x1 = ax + (bx - ax) * t1 + nx * .3, z1 = az + (bz - az) * t1 + nz * .3, flip = (ux * nz - uz * nx) < 0, u0 = flip ? L * (1 - t0) : L * t0, u1 = flip ? L * (1 - t1) : L * t1;
+          if (D && Math.hypot((x0 + x1) / 2 - D.cx, (z0 + z1) / 2 - D.cz) < 15.5) continue;
+          pos.push(x0, 0, z0, x1, 0, z1, x1, HH, z1, x0, 0, z0, x1, HH, z1, x0, HH, z0); uv.push(u0 / 24, 0, u1 / 24, 0, u1 / 24, 1, u0 / 24, 0, u1 / 24, 1, u0 / 24, 1) }
+        U += L }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+      const wall = new T.Mesh(g, facM); wall.receiveShadow = true; W.add(wall);
+      // auvent continu au-dessus des vitrines + acrotère
+      const can = new T.MeshStandardMaterial({ color: 0x24262a, roughness: .4, metalness: .5 }), par = new T.MeshStandardMaterial({ color: 0xb3a48d, roughness: .9 });
+      for (const P of pieces) { if (P.L < 2) continue; const mx = (P.ax + P.bx) / 2, mz = (P.az + P.bz) / 2, ry = Math.atan2(P.ux, P.uz) + Math.PI / 2;
+        const b = new T.Mesh(new T.BoxGeometry(P.L + .4, .9, .5), par); b.position.set(mx + P.nx * .3, HH + .45, mz + P.nz * .3); b.rotation.y = ry; W.add(b);
+        if (D && Math.hypot(mx - D.cx, mz - D.cz) < 15.5 + P.L / 2) continue;
+        const a = new T.Mesh(new T.BoxGeometry(P.L, .18, 1.6), can); a.position.set(mx + P.nx * 1.1, 4.6, mz + P.nz * 1.1); a.rotation.y = ry; W.add(a) }
+      // toit
+      const roofG = new T.ShapeGeometry(new T.Shape(pts.map(([x, z]) => new T.Vector2(x, -z)))).rotateX(-Math.PI / 2), roof = new T.Mesh(roofG, new T.MeshStandardMaterial({ color: 0x8f8a80, roughness: 1, side: T.DoubleSide })); roof.position.y = HH; roof.receiveShadow = true; W.add(roof);
+      // grandes portes vitrées sur les plus longues façades : on entre par chacune
+      const NAMES = ['PORTE BOUCHUT', 'PORTE GARIBALDI', 'PORTE VIVIER-MERLE', 'PORTE SERVIENT'], gl = new T.MeshStandardMaterial({ color: 0xbfe3ee, transparent: true, opacity: .55, roughness: .04, metalness: .3, emissive: 0xfff1d6, emissiveIntensity: .45 }), st = new T.MeshStandardMaterial({ color: 0xe9e9e6, roughness: .4, metalness: .3 });
+      const cands = pieces.filter(P => P.L > 16).sort((a, b) => b.L - a.L); let np = 0; const used = [];
+      for (const P of cands) { if (np >= 4) break; const mx = (P.ax + P.bx) / 2, mz = (P.az + P.bz) / 2; if (D && Math.hypot(mx - D.cx, mz - D.cz) < 40) continue; if (used.some(([a, b]) => Math.hypot(a - mx, b - mz) < 60)) continue; const ox = mx + P.nx * 6, oz = mz + P.nz * 6; if (inBuilding(R, ox, oz)) continue; { const q = roadNear(R, ox, oz, true); if (!q || Math.hypot(q.x - ox, q.z - oz) > 16) continue } used.push([mx, mz]);
+        const ry = Math.atan2(P.ux, P.uz) + Math.PI / 2, G2 = new T.Group(); G2.position.set(mx + P.nx * .2, 0, mz + P.nz * .2); G2.rotation.y = ry; W.add(G2);
+        // le groupe regarde vers +z local = vers la rue
+        const fl = new T.Vector3(0, 0, 1).applyAxisAngle(new T.Vector3(0, 1, 0), ry); if (fl.x * P.nx + fl.z * P.nz < 0) G2.rotation.y += Math.PI;
+        const bx = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); G2.add(o); return o };
+        bx(14, 9, .1, gl, 0, 4.5, 1.2); bx(.25, 15.4, 3, st, -7, 7.7, 0); bx(.25, 15.4, 3, st, 7, 7.7, 0); bx(14.5, .4, 3.4, st, 0, 15.2, 0); bx(14.5, .3, 3.2, st, 0, 9.1, 0); for (let k = -5; k <= 5; k += 2.5) bx(.1, 9, .14, st, k, 4.5, 1.25);
+        bx(13.6, 5.8, .08, gl, 0, 12.1, 1.2); bx(2.6, 3, .06, gl, -1.4, 1.5, 1.4); bx(2.6, 3, .06, gl, 1.4, 1.5, 1.4); bx(16, .35, 5, can, 0, 3.6, 2.6);
+        const sg = H.sign('WESTFIELD LA PART-DIEU', '#c8102e', '#fff', 13); sg.position.set(0, 10.7, 1.4); G2.add(sg); const sg2 = H.sign(NAMES[np], '#111', '#fff', 7); sg2.position.set(0, 4.5, 2.7); G2.add(sg2);
+        V.spots.push({ x: ox, z: oz, r: 4.5, kind: 'mallPorte', name: 'Westfield La Part-Dieu · ' + NAMES[np], porte: NAMES[np] }); np++ }
+      // toit-terrasse : arbres en bacs, cinéma UGC
+      const leaf = new T.MeshStandardMaterial({ color: 0x46803a, roughness: .9 }), trunk = new T.MeshStandardMaterial({ color: 0x5b4330 });
+      let nt = 0; for (let k = 0; k < 500 && nt < 40; k++) { const x = PQ.x0 + Math.random() * (PQ.x1 - PQ.x0), z = PQ.z0 + Math.random() * (PQ.z1 - PQ.z0); if (!inside(pts, x, z) || Math.hypot(x - sx, z - sz) < 28) continue; let ok = true; for (const [a, b] of pts) if (Math.hypot(a - x, b - z) < 6) { ok = false; break } if (!ok) continue;
+        const tb = new T.Mesh(new T.BoxGeometry(1.6, .8, 1.6), par); tb.position.set(x, HH + .4, z); W.add(tb); const t1 = new T.Mesh(new T.CylinderGeometry(.15, .2, 2.6, 6), trunk); t1.position.set(x, HH + 1.9, z); W.add(t1); const t2 = new T.Mesh(new T.IcosahedronGeometry(1.6, 1), leaf); t2.position.set(x, HH + 3.9, z); t2.scale.y = .8; W.add(t2); nt++ }
+      { const ug = new T.Mesh(new T.BoxGeometry(40, 9, 26), new T.MeshStandardMaterial({ color: 0x1d1f24, roughness: .5, metalness: .3 })); ug.position.set(sx, HH + 4.5, sz); W.add(ug);
+        for (const sd of [-1, 1]) for (const ax of [0, 1]) { const sgu = H.sign('UGC CINÉ CITÉ', '#e30613', '#fff', 14); if (ax) { sgu.position.set(sx + sd * 20.1, HH + 6.5, sz); sgu.rotation.y = sd * Math.PI / 2 } else { sgu.position.set(sx, HH + 6.5, sz + sd * 13.1); sgu.rotation.y = sd > 0 ? 0 : Math.PI } W.add(sgu) } } } }
   return W;
 }
 
