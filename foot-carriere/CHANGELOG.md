@@ -1,4 +1,9 @@
 # Changelog
+## v18.4 — L'autoroute
+- 🛣️ Entrée d'autoroute à la sortie de Lyon, Paris, Marseille (panneau bleu, sur la route de l'aéroport). Choisis ta destination (Lyon → Paris par l'A6 = 465 km, Lyon → Marseille par l'A7…), tu pars avec TA voiture.
+- Péage avec barrières (tu ralentis, tu paies, ça s'ouvre), 2 × 3 voies, terre-plein central, glissières, campagne et collines, camions et voitures dans les deux sens, portiques bleus « PARIS 312 km ».
+- Échelle accélérée (≈ 10 min de route pour Lyon → Paris), l'heure du jeu avance ; boutons ⏩ +50 km et 🏁 Arriver. À l'arrivée tu sors de l'autoroute dans la vraie ville, au volant.
+
 ## v18.3 — Ville vivante, bagarre, police, terrasses
 - Plus de monde : ~40 passants qui restent autour de toi + des passantes (vrais personnages), des gens qui viennent d'eux-mêmes te parler (photo, autographe, compliments, selfie) — plus d'étiquette « fan ».
 - Marche et course plus rapides.

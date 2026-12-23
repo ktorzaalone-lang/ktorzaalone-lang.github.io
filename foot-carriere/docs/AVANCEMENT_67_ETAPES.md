@@ -1,4 +1,4 @@
-# Avancement du master prompt (67 étapes) — mis à jour le 23/12/2026 (v18.0)
+# Avancement du master prompt (67 étapes) — mis à jour le 23/12/2026 (v18.4)
 
 Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 
@@ -14,7 +14,9 @@ Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 - ✅ Murs pleins (on ne traverse plus les immeubles), ciel et reflets (v18.0)
 - ✅ Circulation : voitures sur les vraies rues (v16.5)
 - 🟡 PNJ : passants suivent les vraies rues ; à faire : métiers visibles, terrasses, heures de pointe
-- ⬜ Vêtements réellement modélisés (étape 12)
+- ✅ Vêtements réellement modélisés : doudoune, sweat, veste, jean, jogging, baskets montantes/basses/running, essayage en magasin (v18.1)
+- ✅ Ville vivante : ~40 passants autour de toi, passantes, gens qui viennent te parler, terrasses (v18.3)
+- ✅ Police, avis de recherche, courses-poursuites, bagarre (v18.3)
 
 ## Phase C — Interactions et commerces
 - 🟡 Magasins sur vraies rues, centre commercial réel (Westfield, Centre Bourse) ; intérieurs existants (sneakers, luxe)
@@ -31,11 +33,13 @@ Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 ## Phase F — Transports et monde
 - ✅ Chaque club a sa ville, déménagement au transfert (v15.5)
 - ✅ Gare et aéroport dans chaque vraie ville
+- ✅ Autoroute en voiture entre les villes de France, péage (v18.4)
 - ✅ Madrid et Londres réels (v17.8), Champs-Élysées + Arc de Triomphe (v17.9) ; à faire : Manchester, Barcelone…
 - ✅ Taxi avec toutes les destinations, grand plan de la ville, repères flottants (v17.9)
 
 ## Phase G — Carrière sportive
 - 🟡 Stades réels : Groupama (Lyon), Orange Vélodrome (Marseille), Parc des Princes (Paris)
+- ✅ Stade ouvert à tout moment avec vraies tribunes, sièges où s'asseoir, tunnel, loge (v18.2)
 - 🟡 Entrer dans le vrai stade du club (v16.8) : siège à ton nom, loge, pelouse ; à faire : couloirs, vestiaires, tunnel
 
 ## Phase H — Finition
