@@ -23,6 +23,10 @@ const CAT = {
   bijou: [['Chaîne en or', 2400], ['Bracelet', 1800], ['Bague', 1300], ['Boucles d\'oreilles diamant', 4200]],
   parfum: [['Eau de parfum 100 ml', 145], ['Eau de toilette 50 ml', 85], ['Coffret parfum', 190], ['Déodorant', 35]],
   tech: [['Casque audio', 380], ['Écouteurs sans fil', 249], ['Console de jeu', 549], ['Ordinateur portable', 1899], ['Montre connectée', 449], ['Enceinte', 199]],
+  baskets: [['Sneakers running', 140], ['Sneakers lifestyle', 120], ['Air Jordan 1 High', 190], ['Air Jordan 4', 225], ['Chaussettes x3', 18]],
+  jouet: [['Boîte LEGO', 60], ['Jeu de société', 35], ['Voiture télécommandée', 80], ['Ballon de foot', 25], ['Puzzle 1000 pièces', 22]],
+  optique: [['Lunettes de soleil', 150], ['Lunettes de vue', 220], ['Lentilles (1 mois)', 40]],
+  livre: [['Roman', 20], ['BD', 15], ['Manga', 8], ['Livre sur le foot', 25], ['Magazine', 6]],
   mode: [['Jean', 79], ['T-shirt', 29], ['Chemise', 59], ['Veste en jean', 99], ['Pull', 69], ['Doudoune', 179]]
 };
 // [nom affiché, type, couleur enseigne, couleur intérieure] — trois niveaux
@@ -35,15 +39,117 @@ const SHOPS = [
    ['PATHÉ CINÉMA', 'cine', '#111111', '#1a1020'], ['ARCADE', 'tech', '#3a0f6b', '#1b1030'], ['BASIC-FIT', 'gym', '#111111', '#2a2d33'], ['COIFFEUR', 'coiffeur', '#222222', '#f4f4f4'], ['OPTICIEN', 'bijou', '#0b2a5b', '#f2f5fa'], ['LIBRAIRIE', 'mode', '#5a3a1a', '#f6efe4']]
 ];
 
+// Lyon : le vrai Westfield La Part-Dieu (enseignes réelles, niveaux de couleur comme dans le vrai centre)
+const SHOPS_LYON = [
+  [['GALERIES LAFAYETTE', 'mode', '#111111', '#f4f1ec'], ['ZARA', 'mode', '#000000', '#f4f1ec'], ['PRIMARK', 'mode', '#0aa2d8', '#f3f6f8'], ['UNIQLO', 'mode', '#e60012', '#f6f6f6'], ["LEVI'S", 'mode', '#c41230', '#efe9e2'], ['LACOSTE', 'mode', '#0b5a33', '#f3f6f3'],
+   ['APPLE STORE', '@apple', '#f5f5f7', '#ffffff'], ['ADIDAS', 'sport', '#0d0d0d', '#e9eef2'], ['COURIR', 'baskets', '#111111', '#efefef'], ['VANS', 'baskets', '#c8102e', '#f1f1f1'], ['DIOR', 'parfum', '#111111', '#f7f2ea'], ["L'OCCITANE", 'parfum', '#9a7b3c', '#faf4e8']],
+  [['DECATHLON', 'sport', '#0082c3', '#eef5fa'], ['ABERCROMBIE & FITCH', 'mode', '#1a1a1a', '#e9e4da'], ['CELIO', 'mode', '#1a1a1a', '#f0f0f0'], ['DEVRED', 'mode', '#0b2a5b', '#f1f3f7'], ['DESIGUAL', 'mode', '#c8102e', '#f6f0ea'], ['JD SPORTS', 'baskets', '#111111', '#efefef'],
+   ['DARTY', 'tech', '#e3001b', '#f4f4f4'], ['DYSON', 'tech', '#4a4a4a', '#efefef'], ['LEGO', 'jouet', '#e3000b', '#fff7d6'], ['LA GRANDE RÉCRÉ', 'jouet', '#e2007a', '#fff3f9'], ['ALAIN AFFLELOU', 'optique', '#0b2a5b', '#f2f5fa'], ['CLEOR', 'bijou', '#111111', '#f6efe9']],
+  [['CARREFOUR', '#supermarche', '#004e9f', '#f3f6fb'], ["McDONALD'S", '#fastfood', '#c4161c', '#fff4e0'], ['IT VILLAGGIO', '#pizzeria', '#0d5c2e', '#fff6ea'], ['KUSMI TEA', '#boulangerie', '#2b2b2b', '#f4ebe0'], ['LA CURE GOURMANDE', '#boulangerie', '#6b1f2a', '#fbf1e6'], ['CAFÉ', '#boulangerie', '#3b2416', '#f4ebe0'],
+   ['CINÉMA 18 SALLES', 'cine', '#111111', '#1a1020'], ['ARCADE', 'tech', '#3a0f6b', '#1b1030'], ['SALLE DE SPORT', 'gym', '#111111', '#2a2d33'], ['LA BOUTIQUE DU COIFFEUR', 'coiffeur', '#222222', '#f4f4f4'], ['KRYS', 'optique', '#d6001c', '#f7f7f7'], ['DECITRE', 'livre', '#5a3a1a', '#f6efe4']]
+];
+// niveaux : une couleur par étage pour se repérer (sol, panneaux, plan)
+const LEVELS = [['NIVEAU 0', 'VERT', '#22b36b'], ['NIVEAU 1', 'BLEU', '#2f7fe0'], ['NIVEAU 2', 'ORANGE', '#ff8a2a']];
+const LEVEL_TXT = { def: ['Sport, mode & tech', 'Luxe, montres & bijoux', 'Restos, cinéma & sport'], lyon: ['Mode, Apple & baskets', 'Sport, maison & jouets', 'Carrefour, restos & cinéma'] };
+
 export function makeMall(X) {
   // X : { V, T, label, makePerson, randLook, animate, panel, closePanel, toastV, save, pay, advance, food, shop, enterShoeShop, enterLux, hud }
   const V = X.V, T = X.T;
   let G = null, doors = [], escal = [], npcs = [];
+  const CITY = X.cityId ? X.cityId() : '', PD = CITY === 'lyon', SH = PD ? SHOPS_LYON : SHOPS, LT = LEVEL_TXT[PD ? 'lyon' : 'def'];
+  const INST = {};   // instances (vêtements, chaussures…) : un seul InstancedMesh par forme
+  const inst = (key, geo, x, y, z, ry, col, sc) => { (INST[key] = INST[key] || { geo, list: [] }).list.push([x, y, z, ry || 0, col, sc || 1]) };
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t };
   const M = (o) => new T.MeshStandardMaterial(o);
   const box = (w, h, d, m, x, y, z, parent) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = false; b.receiveShadow = true; (parent || G).add(b); return b };
   const signTex = (txt, bg, fg) => tex(512, 96, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; let s = 58; g.font = `800 ${s}px Barlow, Arial`; while (g.measureText(txt).width > w - 40 && s > 20) { s -= 4; g.font = `800 ${s}px Barlow, Arial` } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 2) });
   const light = c => { const L = new T.Color(c); return L.getHSL({}).l > .55 ? '#111111' : '#ffffff' };
+
+
+  // ---- formes des articles (faites une fois) ----
+  let GEOS = null;
+  function geos() {
+    if (GEOS) return GEOS;
+    const sh = pts => { const S = new T.Shape(); pts.forEach(([x, y], i) => i ? S.lineTo(x, y) : S.moveTo(x, y)); S.closePath(); return S };
+    const ex = (pts, d, bev) => { const g = new T.ExtrudeGeometry(sh(pts), { depth: d, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -d / 2); g.computeVertexNormals(); return g };
+    const neck = [[.09, .34], [.05, .3], [0, .29], [-.05, .3], [-.09, .34]];
+    GEOS = {
+      tee: ex([[-.09, .34], [-.23, .3], [-.34, .16], [-.26, .08], [-.22, .13], [-.22, -.3], [.22, -.3], [.22, .13], [.26, .08], [.34, .16], [.23, .3]].concat(neck), .035, .014),
+      hoodie: ex([[-.09, .36], [-.25, .31], [-.34, .02], [-.37, -.27], [-.28, -.28], [-.25, .0], [-.24, -.33], [.24, -.33], [.25, .0], [.28, -.28], [.37, -.27], [.34, .02], [.25, .31]].concat(neck.map(([x, y]) => [x, y + .02])), .05, .018),
+      pants: ex([[-.2, .46], [.2, .46], [.22, -.5], [.06, -.5], [0, .06], [-.06, -.5], [-.22, -.5]], .04, .014),
+      shoe: (() => { const g = ex([[-.15, 0], [.15, 0], [.155, .035], [.07, .055], [.01, .1], [-.02, .125], [-.13, .13], [-.155, .08]], .1, .012); return g })(),
+      sole: new T.BoxGeometry(.32, .028, .115),
+      hanger: new T.BoxGeometry(.4, .014, .014),
+      fold: new T.BoxGeometry(.34, .05, .27),
+      bag: new T.BoxGeometry(.34, .25, .14),
+      handle: new T.TorusGeometry(.1, .012, 6, 16, Math.PI),
+      bottle: new T.CylinderGeometry(.045, .055, .16, 10),
+      watch: new T.TorusGeometry(.04, .012, 6, 14)
+    };
+    return GEOS;
+  }
+  const hx = c => typeof c === 'number' ? c : parseInt(String(c).replace('#', ''), 16);
+  // vêtements : portants le long des murs + présentation de face au fond + table de pliés
+  function wares(type, f, sx, side, pal) {
+    const y = FLOOR_Y[f], zb = side * (CZ + SD), zIn = d => side * (CZ + d), Gm = geos(), pick = k => pal[k % pal.length];
+    const bar = (len, x, yy, z, alongZ) => box(alongZ ? .04 : len, .04, alongZ ? len : .04, M({ color: 0xb9bcc2, metalness: .8, roughness: .25 }), x, yy, z);
+    const clothes = /mode|sport|jordan|luxe/.test(type), shoes = /baskets|sport|jordan/.test(type);
+    // fond : vêtements présentés de face (haut) + pantalons (bas)   — ou mur de chaussures
+    if (type === 'baskets') shoeWall(y, sx, zb - side * .3, side, pal, 5);
+    else if (clothes) { bar(SW - 1.8, sx, y + 3.05, zb - side * .3); bar(SW - 1.8, sx, y + 1.62, zb - side * .3);
+      for (let k = 0, x = sx - 4.3; x <= sx + 4.3; x += .66, k++) { const z = zb - side * .36; inst('hanger', Gm.hanger, x, y + 3.02, z, 0, 0xdedede); inst(k % 3 === 1 ? 'hoodie' : 'tee', k % 3 === 1 ? Gm.hoodie : Gm.tee, x, y + 2.66, z, 0, pick(k));
+        inst('hanger', Gm.hanger, x, y + 1.6, z, 0, 0xdedede); inst('pants', Gm.pants, x, y + 1.12, z, 0, pick(k + 2)) } }
+    if (shoes && type !== 'baskets') { /* étagère de chaussures sur le mur de droite */ }
+    // murs latéraux : portants avec vêtements de côté (ou chaussures)
+    for (const dx of [-1, 1]) { const xw = sx + dx * (SW / 2 - .55), z0 = 1.3, z1 = dx > 0 ? 4.4 : SD - 1.1;
+      if (type === 'baskets' || (shoes && dx > 0)) { shoeWallSide(y, sx + dx * (SW / 2 - .35), side, z0, z1, dx, pal); continue }
+      if (!clothes) continue;
+      bar(z1 - z0, xw, y + 2.05, side * (CZ + (z0 + z1) / 2), true); for (const zz of [z0, z1]) box(.05, 2.05, .05, M({ color: 0xb9bcc2, metalness: .8 }), xw, y + 1.02, zIn(zz));
+      const step = type === 'luxe' ? .42 : .15;
+      for (let k = 0, d = z0 + .15; d < z1 - .1; d += step, k++) { const g = (k >> 2) % 3, key = g === 0 ? 'tee' : g === 1 ? 'hoodie' : 'pants';
+        inst(key, Gm[key], xw, y + (key === 'pants' ? 1.48 : 1.7), zIn(d), Math.PI / 2, pick(k >> 1)) } }
+    // table centrale : piles de pliés
+    if (clothes && type !== 'luxe') { box(2.6, .78, 1.3, M({ color: 0xc9a77c, roughness: .6 }), sx - .6, y + .39, zIn(4.7));
+      for (let i = 0; i < 6; i++) { const tx = sx - 1.5 + (i % 3) * .9, tz = zIn(4.7 + (i < 3 ? -.32 : .32)); for (let h = 0; h < 6; h++) inst('fold', Gm.fold, tx, y + .81 + h * .05, tz, (h % 2) * .05, pick(i + (h > 2 ? 1 : 0))) } }
+    if (type === 'luxe') { for (let r = 0; r < 2; r++) { box(SW - 2.2, .06, .55, M({ color: 0xf5efe4 }), sx, y + 1.1 + r * 1.15, zb - side * .5);
+        for (let k = 0; k < 7; k++) { const x = sx - 3.6 + k * 1.2, z = zb - side * .5, yy = y + 1.27 + r * 1.15; inst('bag', Gm.bag, x, yy, z, 0, pick(k + r)); inst('handle', Gm.handle, x, yy + .12, z, 0, pick(k + r)) } } }
+    if (type === 'parfum') for (let r = 0; r < 3; r++) { box(SW - 2, .06, .5, M({ color: 0xffffff }), sx, y + 1 + r * 1.1, zb - side * .5); for (let k = 0; k < 18; k++) inst('bottle', Gm.bottle, sx - 4.2 + k * .5, y + 1.11 + r * 1.1, zb - side * .5, 0, pick(k + r)) }
+    if (type === 'montre' || type === 'bijou' || type === 'optique') for (const dx of [-2.6, 0, 2.6]) { box(2, .95, .8, M({ color: 0x1a1a1a, roughness: .4 }), sx + dx, y + .47, zIn(3.6)); box(2, .4, .8, M({ color: 0xcfe8f2, transparent: true, opacity: .3, roughness: .02 }), sx + dx, y + 1.15, zIn(3.6));
+      for (let k = 0; k < 6; k++) inst('watch', Gm.watch, sx + dx - .75 + k * .3, y + 1.0, zIn(3.6), 0, pick(k)) }
+    return clothes || /baskets|luxe|parfum|montre|bijou|optique/.test(type);
+  }
+  function shoeWall(y, sx, z, side, pal, rows) { const Gm = geos();
+    for (let r = 0; r < rows; r++) { box(SW - 1.6, .04, .42, M({ color: 0xf4f4f4, roughness: .3 }), sx, y + .45 + r * .56, z - side * .12);
+      for (let k = 0, x = sx - 4.3; x <= sx + 4.3; x += .4, k++) { const c = pal[(k + r) % pal.length], ry = side < 0 ? 0 : Math.PI; inst('shoe', Gm.shoe, x, y + .49 + r * .56, z - side * .12, ry, c); inst('sole', Gm.sole, x, y + .485 + r * .56, z - side * .12, ry, 0xf2f2f2) } } }
+  function shoeWallSide(y, xw, side, z0, z1, dx, pal) { const Gm = geos();
+    for (let r = 0; r < 5; r++) { box(.42, .04, z1 - z0, M({ color: 0xf4f4f4, roughness: .3 }), xw - dx * .12, y + .45 + r * .56, side * (CZ + (z0 + z1) / 2));
+      for (let k = 0, d = z0 + .2; d < z1 - .1; d += .4, k++) { const z = side * (CZ + d), ry = dx > 0 ? -Math.PI / 2 : Math.PI / 2; inst('shoe', Gm.shoe, xw - dx * .12, y + .49 + r * .56, z, ry, pal[(k + r) % pal.length]); inst('sole', Gm.sole, xw - dx * .12, y + .485 + r * .56, z, ry, 0xf2f2f2) } } }
+  function finishInst() {
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), col = new T.Color();
+    for (const k in INST) { const { geo, list } = INST[k]; const mat = M({ color: 0xffffff, roughness: /bag|handle|watch/.test(k) ? .35 : .85, metalness: k === 'watch' ? .7 : 0, transparent: k === 'bottle', opacity: k === 'bottle' ? .85 : 1 });
+      const im = new T.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, ry, c, s], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); col.setHex(hx(c)); im.setColorAt(i, col) });
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.receiveShadow = true; G.add(im) }
+  }
+  // ---- repérage : panneaux drapeau, totems « vous êtes ici », bandes de couleur du niveau ----
+  function bladeSign(f, sx, side, name, bg) { const L = LEVELS[f];
+    const t = tex(512, 160, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = L[2]; g.fillRect(0, 0, 26, h); g.fillStyle = bg === '#f5f5f7' || bg === '#ffffff' ? '#111' : bg; g.fillRect(26, h - 14, w, 14);
+      g.fillStyle = '#111'; let s = 64; g.font = `800 ${s}px Barlow, Arial`; while (g.measureText(name).width > w - 70 && s > 22) { s -= 4; g.font = `800 ${s}px Barlow, Arial` } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2 + 13, h / 2 - 4) });
+    const m = new T.Mesh(new T.PlaneGeometry(2.1, .66), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })); m.position.set(sx + SW / 2 - 1.2, FLOOR_Y[f] + 4.15, side * (CZ - .75)); m.rotation.y = Math.PI / 2; G.add(m);
+    box(.04, .5, .04, M({ color: 0x222222 }), sx + SW / 2 - 1.2, FLOOR_Y[f] + 4.7, side * (CZ - .75)) }
+  function totem(f, x, z, ry) { const L = LEVELS[f], list = SH[f];
+    const t = tex(512, 1024, (g, w, h) => { g.fillStyle = '#16181d'; g.fillRect(0, 0, w, h); g.fillStyle = L[2]; g.fillRect(0, 0, w, 150);
+      g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '800 58px Barlow, Arial'; g.fillText(L[0] + ' · ' + L[1], 28, 72); g.font = '600 30px Barlow, Arial'; g.fillText(LT[f], 28, 122);
+      g.font = '800 30px Barlow, Arial'; g.fillStyle = '#d9ff3f'; g.fillText('📍 VOUS ÊTES ICI', 28, 200);
+      list.forEach((S, i) => { const yy = 262 + i * 58; g.fillStyle = i < 6 ? '#2a2e36' : '#22262d'; g.fillRect(20, yy - 38, w - 40, 50); g.fillStyle = '#fff'; g.font = '700 30px Barlow, Arial'; g.fillText((i < 6 ? '◀ ' : '▶ ') + S[0], 36, yy) });
+      g.fillStyle = '#9aa3b2'; g.font = '600 24px Barlow, Arial'; g.fillText('◀ à gauche · ▶ à droite (en venant de l’entrée)', 28, h - 40) });
+    const gt = new T.Group(); gt.position.set(x, FLOOR_Y[f], z); gt.rotation.y = ry; G.add(gt);
+    box(1.5, 3, .3, M({ color: 0x16181d, roughness: .4 }), 0, 1.5, 0, gt); for (const sz of [1, -1]) { const pl = new T.Mesh(new T.PlaneGeometry(1.36, 2.72), new T.MeshBasicMaterial({ map: t })); pl.position.set(0, 1.6, sz * .16); if (sz < 0) pl.rotation.y = Math.PI; gt.add(pl) } }
+  function levelDecor(f) { const L = LEVELS[f], y = FLOOR_Y[f], c = M({ color: L[2], emissive: L[2], emissiveIntensity: .35, roughness: .5 });
+    for (const sz of [-1, 1]) box(76, .025, .35, c, 0, y + .013, sz * (CZ - .35));
+    // grand numéro du niveau au-dessus des escalators
+    const t = tex(512, 192, (g, w, h) => { g.fillStyle = L[2]; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 92px Barlow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(L[0], w / 2, 70); g.font = '700 38px Barlow, Arial'; g.fillText(LT[f], w / 2, 150) });
+    for (const sx of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(5.4, 2), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })); m.position.set(sx * 39.3, y + 4.4, 0); m.rotation.y = Math.PI / 2; G.add(m) }
+  }
 
   function build() {
     if (G) return; G = new T.Group(); G.position.set(MO.x, 0, MO.z); V.S.add(G); G.visible = false;
@@ -66,10 +172,11 @@ export function makeMall(X) {
       }
       if (f < 2) { const c = box(L, .3, Wd, ceilM, 0, FLOOR_Y[f + 1] - .55, 0); c.visible = false }   // plafond caché : on voit les étages au-dessus (atrium)
       // magasins des deux côtés
-      SHOPS[f].forEach((S, i) => { const side = i < 6 ? -1 : 1, sx = XS[i % 6]; shopFront(f, sx, side, S) });
+      SH[f].forEach((S, i) => { const side = i < 6 ? -1 : 1, sx = XS[i % 6]; shopFront(f, sx, side, S) });
       // spots lumineux au plafond du couloir
       for (let x = -36; x <= 36; x += 8) for (const z of [-8.5, 8.5]) box(1.2, .08, 1.2, M({ color: 0xffffff, emissive: 0xfff6e0, emissiveIntensity: 1 }), x, y + 6.3, z);
     }
+    for (let f = 0; f < 3; f++) { levelDecor(f); totem(f, -32, -7.5, 0); totem(f, 32, 7.5, Math.PI); if (f === 0) totem(0, -35, 6.5, Math.PI / 2) }
     // murs du bout + verrière
     for (const sx of [-1, 1]) box(.4, 20, Wd, wallM, sx * L / 2, 10, 0);
     box(L, .2, 12, M({ color: 0xbfe0ff, transparent: true, opacity: .25, roughness: .05 }), 0, 19.6, 0);
@@ -84,6 +191,8 @@ export function makeMall(X) {
     for (const x of [-14, 14]) { const pot = box(1.4, .9, 1.4, M({ color: 0x2b2b2e }), x, .45, 0); const tr = new T.Mesh(new T.CylinderGeometry(.15, .2, 4, 8), M({ color: 0x6b4f33 })); tr.position.set(x, 2.8, 0); G.add(tr);
       for (let k = 0; k < 7; k++) { const lf = new T.Mesh(new T.ConeGeometry(.35, 2.4, 4), M({ color: 0x2f6b2c })); lf.position.set(x, 4.6, 0); lf.rotation.set(1.1, k * .9, 0); lf.translateY(.9); G.add(lf) } }
     // passants qui font les boutiques
+    finishInst();
+    if (PD) partDieu(L, Wd, steel);
     for (let k = 0; k < 14; k++) { const P = X.makePerson(X.randLook()); const f = k % 3; P.g.position.set(MO.x - 34 + Math.random() * 68, FLOOR_Y[f], MO.z + (Math.random() < .5 ? -1 : 1) * (6.5 + Math.random() * 3.5)); V.S.add(P.g); npcs.push({ P, f, dir: Math.random() < .5 ? -1 : 1, sp: .8 + Math.random() * .7, pause: 0 }) }
   }
   function shopFront(f, sx, side, S) {
@@ -95,11 +204,12 @@ export function makeMall(X) {
     box(SW, 5.2, .2, inM, sx, y + 2.6, zb); for (const dx of [-1, 1]) box(.2, 5.2, SD, inM, sx + dx * SW / 2, y + 2.6, side * (CZ + SD / 2));
     box(SW, .1, SD, M({ color: 0xffffff, emissive: 0xfffaf0, emissiveIntensity: .55 }), sx, y + 5.2, side * (CZ + SD / 2));
     // rayons avec produits (couleurs selon le type)
-    const palette = { sport: [0xffffff, 0x111111, 0xd7263d, 0x1f4f9c], jordan: [0xb0001e, 0x111111, 0xffffff], luxe: [0x3b2a1a, 0xc9a25c, 0x111111, 0xe9dccb], montre: [0xc9a25c, 0xd9d9d9], bijou: [0xe9c46a, 0xdfe7ef], parfum: [0xf2c6d0, 0xc9a25c, 0xe8e2d6], tech: [0x1c1d22, 0xd0d4da, 0x3a7bd5], mode: [0x2a3550, 0xd9cfc0, 0x8b1a1a, 0x6f747c] }[type.replace(/^[@#]/, '')] || [0xdddddd, 0x999999];
-    for (let r = 0; r < 3; r++) { const shelf = box(SW - 2, .08, .5, M({ color: 0xffffff, roughness: .4 }), sx, y + 1 + r * 1.1, zb - side * .5);
+    const palette = { sport: [0xffffff, 0x111111, 0xd7263d, 0x1f4f9c], jordan: [0xb0001e, 0x111111, 0xffffff], luxe: [0x3b2a1a, 0xc9a25c, 0x111111, 0xe9dccb], montre: [0xc9a25c, 0xd9d9d9], bijou: [0xe9c46a, 0xdfe7ef], parfum: [0xf2c6d0, 0xc9a25c, 0xe8e2d6], tech: [0x1c1d22, 0xd0d4da, 0x3a7bd5], mode: [0x2a3550, 0xd9cfc0, 0x8b1a1a, 0x6f747c, 0xf2f2f2, 0x1c1c1c, 0x4d6b3c], chaussures: [0xffffff, 0x111111, 0xb0001e, 0x1f4f9c, 0xe9e2d6], baskets: [0xffffff, 0x111111, 0xb0001e, 0x1f4f9c, 0xe9e2d6, 0x2f7d32], maillots: [0x0b2a6e, 0xffffff, 0xd7263d, 0x111111], jouet: [0xe3000b, 0xffd500, 0x0057a8, 0x00a651], optique: [0x111111, 0xc9a25c, 0x6f747c], livre: [0x8b1a1a, 0x1f4f9c, 0xe9dccb, 0x2f7d32] }[type.replace(/^[@#]/, '')] || [0xdddddd, 0x999999];
+    if (!wares(type.replace(/^[@#]/, '') === 'maillots' ? 'sport' : type.replace(/^@chaussures$/, 'baskets'), f, sx, side, palette)) for (let r = 0; r < 3; r++) { box(SW - 2, .08, .5, M({ color: 0xffffff, roughness: .4 }), sx, y + 1 + r * 1.1, zb - side * .5);
       for (let k = 0; k < 7; k++) box(.6, .5, .35, M({ color: palette[(k + r) % palette.length], roughness: .5 }), sx - 4 + k * 1.33, y + 1.3 + r * 1.1, zb - side * .5) }
+    bladeSign(f, sx, side, name, bg);
     box(3.2, 1, .8, M({ color: bg, roughness: .4 }), sx + 3, y + .5, zb - side * 2.4);   // caisse
-    if (/sport|jordan|luxe|mode/.test(type)) for (const dx of [-3.2, -1.2]) { const mq = X.makePerson({ skin: 0, hair: 1, hairC: 0, col: '#' + palette[(dx < -2 ? 0 : 1) % palette.length].toString(16).padStart(6, '0'), shorts: '#' + palette[(dx < -2 ? 1 : 2) % palette.length].toString(16).padStart(6, '0'), shoesCol: '#eeeeee' });
+    if (/sport|jordan|luxe|mode/.test(type)) for (const dx of [-3.4, -2.0]) { const mq = X.makePerson({ skin: 0, hair: 1, hairC: 0, col: '#' + palette[(dx < -2 ? 0 : 1) % palette.length].toString(16).padStart(6, '0'), shorts: '#' + palette[(dx < -2 ? 1 : 2) % palette.length].toString(16).padStart(6, '0'), shoesCol: '#eeeeee' });
       mq.root.traverse(o => { if (o.isMesh && /^Body/.test(o.name)) { o.material = o.material.clone(); o.material.color.set(0xd9d9d9); o.material.map = null } }); mq.g.position.set(MO.x + sx + dx, y + .3, MO.z + side * (CZ + 2.2)); mq.g.rotation.y = side < 0 ? 0 : Math.PI;
       const socle = box(.9, .3, .9, M({ color: 0xffffff }), sx + dx, y + .15, side * (CZ + 2.2)); V.S.add(mq.g); npcs.push({ P: mq, f, still: true, frozen: true }) }
     // devanture : 2 vitrines + porte au milieu (2 panneaux coulissants), enseigne lumineuse
@@ -126,6 +236,30 @@ export function makeMall(X) {
     V.mallSpots.push({ x: x1 + sx * 1.5, z, f: f + 1, r: 2.4, kind: 'mall', a: 'down', to: f, esc: escal.length - 1, ic: '⬇️ Descendre' });
   }
 
+
+  // Westfield La Part-Dieu : plafond à lames de bois clair, grandes verrières, façades blanches, Place Centrale
+  function partDieu(L, Wd, steel) {
+    const wood = M({ color: 0xd8b98c, roughness: .7 }), white = M({ color: 0xf6f5f2, roughness: .6 });
+    for (let x = -38; x <= 38; x += 1.1) { box(.32, .32, Wd - 26, wood, x, 19.2, 0); }
+    for (const sz of [-1, 1]) { box(L, 2.2, .3, white, 0, 18.2, sz * 6.4); for (let x = -36; x <= 36; x += 6) box(.5, 18, .5, white, x, 9, sz * 6.1) }
+    const t = tex(1024, 160, (g, w, h) => { g.fillStyle = '#111'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 92px Barlow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Westfield · LA PART-DIEU', w / 2, h / 2 + 4) });
+    for (const sz of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(16, 2.5), new T.MeshBasicMaterial({ map: t })); m.position.set(0, 17.2, sz * 6.25); m.rotation.y = sz < 0 ? 0 : Math.PI; G.add(m) }
+    const pc = tex(512, 96, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = '800 52px Barlow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PLACE CENTRALE', w / 2, h / 2 + 3) });
+    for (const sx of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(5, .95), new T.MeshBasicMaterial({ map: pc, side: T.DoubleSide })); m.position.set(sx * 4, 3.4, 0); m.rotation.y = Math.PI / 2; G.add(m); box(.06, 3.4, .06, steel, sx * 4, 1.7, 0) }
+    // piano de la Place Centrale
+    const pn = new T.Group(); pn.position.set(-7, 0, 3.2); G.add(pn); box(1.5, .95, .6, M({ color: 0x0c0c0c, roughness: .2, metalness: .3 }), 0, .9, 0, pn); box(1.4, .05, .25, M({ color: 0xffffff }), 0, .98, .38, pn); box(1.5, .9, .1, M({ color: 0x0c0c0c, roughness: .2 }), 0, 1.4, -.25, pn);
+  }
+  // le plan du centre : chaque magasin, par niveau, et on y va directement
+  function plan() {
+    const f0 = V.mallF || 0;
+    X.panel(`<h2>🗺️ Plan · ${V.mallName || 'Centre commercial'}</h2><p>Tu es au <b style="color:${LEVELS[f0][2]}">${LEVELS[f0][0]} (${LEVELS[f0][1]})</b>. Touche un magasin pour y aller.</p>
+      ${LEVELS.map((L, f) => `<h3 style="margin:12px 0 6px;color:${L[2]}">● ${L[0]} · ${L[1]} — ${LT[f]}</h3><div class="grid">${SH[f].map((S, i) => `<button class="it" data-v="${f}:${i}" style="border-left:4px solid ${L[2]}">${S[0]}</button>`).join('')}</div>`).join('')}
+      <button class="big" data-v="exit">🚪 Aller à la sortie</button><button class="big sec" data-v="x">Fermer</button>`,
+      v => { X.closePanel(); if (v === 'x') return; if (v === 'exit') return goTo(0, -35.5, 0, Math.PI / 2 * -1, '🚪 Sortie'); const [f, i] = v.split(':').map(Number), side = i < 6 ? -1 : 1, sx = XS[i % 6]; goTo(f, sx, side * (CZ - 2.2), side < 0 ? Math.PI : 0, SH[f][i][0]) });
+  }
+  function goTo(f, x, z, yaw, name) { if (V.riding) return; V.mallF = f; const p = V.me.g.position; p.set(MO.x + x, FLOOR_Y[f], MO.z + z); V.mallPrev = { x: p.x, z: p.z }; V.yaw = yaw; V.me.g.rotation.y = yaw; V.cam.position.set(p.x - Math.sin(yaw) * 6, p.y + 4, p.z - Math.cos(yaw) * 6); roomSpots(); X.toastV(`📍 ${name} · ${LEVELS[f][0]} (${LEVELS[f][1]})`) }
+  function camOk(x, z) { const lx = x - MO.x, lz = z - MO.z; if (Math.abs(lx) > 39.2) return false; if (Math.abs(lz) < CZ - .2) return true; return XS.some(sx => Math.abs(lx - sx) < SW / 2 - .4) && Math.abs(lz) < CZ + SD - .4 }
+
   // collisions : couloir + intérieurs de magasins, on ne passe que par les portes ; l'atrium est vide aux étages
   function allowed(x, z, f) {
     if (Math.abs(x) < 38.5 && Math.abs(z) < CZ - .3) return !(f > 0 && Math.abs(x) < 24.3 && Math.abs(z) < 5.8) && !(f === 0 && Math.hypot(x, z) < 3.7);
@@ -141,9 +275,9 @@ export function makeMall(X) {
   }
   function enter(sp) {
     build(); X.closePanel(); V.mallOut = { x: sp.x, z: sp.z + 3 }; V.mallF = 0;
-    V.inside = true; V.room = { id: 'mall', o: MO, b: [-39, 39, -19, 19], cam: [-45, 45, -24, 24], cy: 6, far: true, spots: [], solids: [], name: '🛍️ ' + (V.mallName || 'Centre commercial'), custom: collide };
+    V.inside = true; V.room = { id: 'mall', o: MO, b: [-39, 39, -19, 19], cam: [-45, 45, -24, 24], cy: 5.6, far: true, spots: [], solids: [], name: '🛍️ ' + (V.mallName || 'Centre commercial'), custom: collide };
     roomSpots(); const p = V.me.g.position; p.set(MO.x - 36, 0, MO.z); V.mallPrev = { x: p.x, z: p.z }; V.yaw = -Math.PI / 2; V.me.g.rotation.y = Math.PI / 2; V.cam.position.set(p.x - 6, 4, p.z);
-    X.toastV('🛍️ Bienvenue ! 3 niveaux : sport & mode · luxe & montres · restos, cinéma, salle de sport. Escalators au bout de l\'atrium');
+    X.toastV(`🛍️ ${V.mallName || 'Bienvenue'} ! ${LEVELS.map((L, f) => L[0] + ' : ' + LT[f]).join(' · ')}. 🗺️ Touche le plan (en haut à gauche) pour aller direct à un magasin`);
   }
   function roomSpots() { V.room.spots = V.mallSpots.filter(s => s.f === (V.mallF || 0)).concat((V.mallF || 0) === 0 ? [{ x: -37, z: 0, r: 2.6, kind: 'mall', a: 'sortir', ic: '🚪 Sortir' }] : []) }
   function exit() { V.inside = false; V.room = null; V.me.g.position.y = 0; const o = V.mallOut || { x: 0, z: 0 }; V.me.g.position.set(o.x, 0, o.z); V.yaw = Math.PI; V.cam.position.set(o.x, 4, o.z + 8) }
@@ -177,7 +311,7 @@ export function makeMall(X) {
     const p = V.me.g.position, lx = p.x - MO.x, lz = p.z - MO.z;
     // escalator en cours
     if (V.riding) { const R = V.riding; R.t = Math.min(1, R.t + dt / 2.6); p.x = MO.x + R.xa + (R.xb - R.xa) * R.t; p.z = MO.z + R.E.z; p.y = R.from + (R.to - R.from) * R.t; V.me.g.rotation.y = R.xb > R.xa ? Math.PI / 2 : -Math.PI / 2;
-      if (R.t >= 1) { V.riding = null; p.x += Math.sign(R.xb - R.xa) * 2; V.mallPrev = { x: p.x, z: p.z }; roomSpots(); X.toastV(['🛒 Rez-de-chaussée · sport & mode', '💎 1er étage · luxe, montres, bijoux', '🍔 2e étage · restos, cinéma, sport'][V.mallF]) } }
+      if (R.t >= 1) { V.riding = null; p.x += Math.sign(R.xb - R.xa) * 2; V.mallPrev = { x: p.x, z: p.z }; roomSpots(); X.toastV(`${LEVELS[V.mallF][0]} · ${LEVELS[V.mallF][1]} — ${LT[V.mallF]}`) } }
     else p.y = FLOOR_Y[V.mallF || 0];
     // portes vitrées automatiques
     for (const d of doors) { const near = (V.mallF || 0) === d.f && Math.abs(lx - d.x) < 3 && Math.abs(lz - d.z) < 3.2; d.o += ((near ? 1 : 0) - d.o) * Math.min(1, dt * 5); d.L.position.x = d.x - .78 - d.o * 1.5; d.R.position.x = d.x + .78 + d.o * 1.5 }
@@ -190,9 +324,9 @@ export function makeMall(X) {
   function minimap(g, sc, W) { // plan de l'étage : couloir, magasins, atrium
     const p = V.me.g.position, f = V.mallF || 0; g.save(); g.translate(W / 2, W / 2); g.rotate(-V.yaw + Math.PI); g.scale(sc, sc); g.translate(-(p.x - MO.x), -(p.z - MO.z));
     g.fillStyle = '#3a3f4b'; g.fillRect(-39, -CZ, 78, 2 * CZ); if (f > 0) { g.fillStyle = '#1d2330'; g.fillRect(-24, -5.5, 48, 11) }
-    for (const sx of XS) for (const sd of [-1, 1]) { g.fillStyle = '#59606e'; g.fillRect(sx - SW / 2 + .3, sd < 0 ? -CZ - SD : CZ, SW - .6, SD) }
+    XS.forEach((sx, i) => { for (const sd of [-1, 1]) { g.fillStyle = '#59606e'; g.fillRect(sx - SW / 2 + .3, sd < 0 ? -CZ - SD : CZ, SW - .6, SD) } }); g.strokeStyle = LEVELS[f][2]; g.lineWidth = .8; g.strokeRect(-39, -CZ, 78, 2 * CZ);
     g.fillStyle = '#d9ff3f'; for (const E of escal) if (E.f === f || E.f + 1 === f) g.fillRect(Math.min(E.x0, E.x1), E.z - .8, Math.abs(E.x1 - E.x0), 1.6);
-    g.restore(); g.fillStyle = '#fff'; g.font = '700 18px Barlow, Arial'; g.fillText(['RDC', '1er', '2e'][f], 8, 22);
+    g.restore(); g.fillStyle = LEVELS[f][2]; g.fillRect(0, 0, W, 26); g.fillStyle = '#fff'; g.font = '800 17px Barlow, Arial'; g.fillText(LEVELS[f][0], 8, 19);
   }
-  return { enter, exit, act, tick, collide, minimap, get G() { return G } };
+  return { enter, exit, act, tick, collide, minimap, plan, camOk, get G() { return G } };
 }

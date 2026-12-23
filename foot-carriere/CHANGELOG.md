@@ -1,4 +1,13 @@
 # Changelog
+## v17.9 — Se repérer, taxi, Part-Dieu, Champs-Élysées, vrais vêtements
+- Caméra : elle se replace toute seule derrière toi quand tu avances, glisser en haut/bas règle la hauteur, plus fluide. Dans le centre commercial elle ne passe plus sous le plancher aux étages (gros bug corrigé).
+- 🚕 Taxi : bouton dans la barre, toutes les destinations de la ville (maison, stade, magasins, restos, monuments…), prix réel, le taxi roule par les vraies rues, ⏩ pour arriver direct.
+- 🗺️ Plan de la ville : touche la mini-carte → grand plan avec tous les lieux, et pour chacun GPS / taxi / téléport. Boussole N sur la mini-carte. Repères flottants au-dessus des lieux importants.
+- Centre commercial : une couleur par niveau (vert, bleu, orange), panneaux drapeau au-dessus de chaque magasin, totems « Vous êtes ici », plan avec accès direct à chaque magasin.
+- Lyon : le vrai Westfield La Part-Dieu (Galeries Lafayette, Zara, Primark, Uniqlo, Apple Store, Decathlon, Lego, Carrefour…), plafond en lames de bois, Place Centrale avec piano.
+- Vrais vêtements dans les magasins : t-shirts, sweats, pantalons sur portants, piles pliées, murs de baskets, sacs, parfums, montres en vitrine.
+- Paris : les Champs-Élysées (2 000 immeubles haussmanniens, alignements d'arbres) et l'Arc de Triomphe sur la place de l'Étoile ; Louis Vuitton, Apple Store, Intersport et Foot Locker sont sur les Champs.
+
 ## v17.8 — Madrid & Londres réels
 - Real Madrid / Atlético / Rayo / Getafe : vrai centre de Madrid (Gran Vía, Puerta del Sol, Preciados…), toits terracotta, Santiago Bernabéu.
 - Arsenal / Chelsea / Tottenham / Crystal Palace / Fulham / Brentford : vrai Westminster (Big Ben, Parlement, Tamise, London Eye, Whitehall).

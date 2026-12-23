@@ -107,15 +107,16 @@ export const REAL = {
   },
   paris: {
     lat0: 48.8585, lon0: 2.2930,
-    osm: '3d/paris/paris_osm.json',
-    glb: ['3d/paris/paris.glb'],
+    osm: ['3d/paris/paris_osm.json', '3d/paris/paris_nord_osm.json'],
+    glb: ['3d/paris/paris.glb', '3d/paris/paris_nord.glb'],
     tree: '3d/lyon/arbre_vrai.glb',
-    ground: [-780, 780, -760, 860],
+    ground: [-780, 780, -760, 860], grounds: [[-780, 780, -760, 860], [-180, 1500, -1950, -740]],
     fog: [220, 1500],
     stadium: { glb: '3d/paris/parc_princes.glb', x: 925, z: 40, w: 216, d: 170, name: 'Parc des Princes' },
     airport: { x: -1150, z: 60 },
-    bounds: [-1400, 1100, -800, 900],
-    extras: [{ glb: '3d/paris/tour_eiffel.glb', at: [48.85826, 2.29448], name: 'Tour Eiffel', solids: [[45, 45, 24], [-45, 45, 24], [45, -45, 24], [-45, -45, 24]] }],
+    bounds: [[-1400, 1100, -800, 900], [-200, 1520, -1970, -720]],
+    sights: [['Avenue des Champs-Élysées', 48.87005, 2.30645], ['Trocadéro', 48.86165, 2.28890]],
+    extras: [{ glb: '3d/paris/arc_triomphe.glb', at: [48.87378, 2.29504], name: 'Arc de Triomphe', double: true, dz: 0, dx: 45, solids: [[0.5, 16.7, 9], [-13.2, 10.2, 9], [13.2, -10.2, 9], [-0.5, -16.7, 9]] }, { glb: '3d/paris/tour_eiffel.glb', at: [48.85826, 2.29448], name: 'Tour Eiffel', solids: [[45, 45, 24], [-45, 45, 24], [45, -45, 24], [-45, -45, 24]] }],
     spots: [
       ['h_studio', 'Rue Scheffer', .5, 1],
       ['h_maison', 'Avenue Rapp', .5, 1],
@@ -126,10 +127,10 @@ export const REAL = {
       ['fastfood', 'Boulevard de Grenelle', .5, 1],
       ['pizzeria', 'Avenue de Suffren', .4, 1],
       ['supermarche', 'Rue de l\'Université', .5, 1],
-      ['apple', 'Avenue de Suffren', .7, 1],
-      ['maillots', 'Avenue de Suffren', .76, 1],
-      ['chaussures', 'Avenue de Suffren', .82, 1],
-      ['luxe', 'Avenue Montaigne', .5, 1],
+      ['apple', 'Avenue des Champs-Élysées', .62, 1],
+      ['maillots', 'Avenue des Champs-Élysées', .55, -1],
+      ['chaussures', 'Avenue des Champs-Élysées', .47, 1],
+      ['luxe', 'Avenue des Champs-Élysées', .36, -1],
       ['immo', 'Avenue Bosquet', .5, 1],
     ],
     landmarks: {},
@@ -138,12 +139,16 @@ export const REAL = {
   }
 };
 export const isReal = id => !!REAL[id];
+const GR = C => C.grounds || [C.ground];
+const inGround = (C, x, z, m = 0) => GR(C).some(([a, b, c, d]) => x > a + m && x < b - m && z > c + m && z < d - m);
+export const groundsOf = GR;
 
 const cache = {};
 export async function loadReal(id) {
   const C = REAL[id]; if (!C) return null;
   if (cache[id]) return cache[id];
-  const osm = await fetch(C.osm).then(r => r.json());
+  const osmL = await Promise.all([].concat(C.osm).map(u => fetch(u).then(r => r.json())));
+  const osm = osmL[0]; for (const o of osmL.slice(1)) for (const k of Object.keys(o)) { const seen = new Set((osm[k] || []).map(e => e.id)); osm[k] = (osm[k] || []).concat(o[k].filter(e => !seen.has(e.id))) }
   const KX = 111320 * Math.cos(C.lat0 * Math.PI / 180), KY = 110540;
   const P = (lat, lon) => [(lon - C.lon0) * KX, -(lat - C.lat0) * KY];
   const R = { id, C, osm, P, polys: [], grid: new Map(), roads: [], nodes: [], adj: [], trees: [] };
@@ -198,7 +203,8 @@ export function collideReal(R, p) {
       if (d < best) { best = d; const l = Math.sqrt(d) || 1; bx = qx + (qx - p.x) / l * .45; bz = qz + (qz - p.z) / l * .45 } }
     p.x = bx; p.z = bz;
   }
-  const B = R.C.bounds; p.x = Math.max(B[0], Math.min(B[1], p.x)); p.z = Math.max(B[2], Math.min(B[3], p.z));
+  const BB = Array.isArray(R.C.bounds[0]) ? R.C.bounds : [R.C.bounds];
+  if (!BB.some(B => p.x >= B[0] && p.x <= B[1] && p.z >= B[2] && p.z <= B[3])) { let bd = 1e18, bx = p.x, bz = p.z; for (const B of BB) { const x = Math.max(B[0], Math.min(B[1], p.x)), z = Math.max(B[2], Math.min(B[3], p.z)), d = (x - p.x) ** 2 + (z - p.z) ** 2; if (d < bd) { bd = d; bx = x; bz = z } } p.x = bx; p.z = bz }
 }
 
 // point le plus proche sur une rue (axe) + direction de la rue
@@ -251,7 +257,7 @@ export function drawRoads(R, g, sc) {
 // un lieu du jeu au bord d'une vraie rue
 function streetPoint(R, name, f, side) {
   // tous les tronçons de la rue qui sont DANS le quartier modélisé (rues voitures d'abord, sinon piétonnes)
-  const [gx0, gx1, gz0, gz1] = R.C.ground, m = 50, ok = ([x, z]) => x > gx0 + m && x < gx1 - m && z > gz0 + m && z < gz1 - m;
+  const ok = ([x, z]) => inGround(R.C, x, z, 50);
   let segs = [];
   for (const car of [true, false]) {
     for (const r of R.roads) if (r.name === name && r.car === car) for (let i = 0; i < r.pts.length - 1; i++) if (ok(r.pts[i]) && ok(r.pts[i + 1])) segs.push([r, i, Math.hypot(r.pts[i + 1][0] - r.pts[i][0], r.pts[i + 1][1] - r.pts[i][1])]);
@@ -279,13 +285,13 @@ export function buildReal(R, W, T, X, V, H) {
   const mat = (c, r = .95) => new T.MeshStandardMaterial({ color: c, roughness: r });
   // sol : campagne, quartier, voie vers le stade et l'aéroport
   const terre = new T.Mesh(new T.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat(0x6f8f55, 1)); terre.position.y = -.06; W.add(terre);
-  const [gx0, gx1, gz0, gz1] = C.ground, pave = new T.Mesh(new T.PlaneGeometry(gx1 - gx0, gz1 - gz0).rotateX(-Math.PI / 2), mat(0x9a958d)); pave.position.set((gx0 + gx1) / 2, .01, (gz0 + gz1) / 2); pave.receiveShadow = true; W.add(pave);
+  for (const [gx0, gx1, gz0, gz1] of GR(C)) { const pave = new T.Mesh(new T.PlaneGeometry(gx1 - gx0, gz1 - gz0).rotateX(-Math.PI / 2), mat(0x9a958d)); pave.position.set((gx0 + gx1) / 2, .01, (gz0 + gz1) / 2); pave.receiveShadow = true; W.add(pave) }
   // plans d'eau (Vieux-Port…) : surface d'eau + quai
   const eauM = new T.MeshStandardMaterial({ color: 0x14506a, roughness: .08, metalness: .25, transparent: true, opacity: .93 });
   for (const Q of R.polys) if (Q.water) { const sh = new T.Shape(Q.pts.map(([x, z]) => new T.Vector2(x, -z))); const g = new T.ShapeGeometry(sh).rotateX(-Math.PI / 2); const m = new T.Mesh(g, eauM); m.position.y = .06; m.receiveShadow = true; W.add(m);
     const ql = new T.Line(new T.BufferGeometry().setFromPoints(Q.pts.map(([x, z]) => new T.Vector3(x, .1, z))), new T.LineBasicMaterial({ color: 0xd8d2c2 })); W.add(ql) }
   const asph = mat(0x34363a, .9), road = (x0, z0, x1, z1, w) => { const L = Math.hypot(x1 - x0, z1 - z0), m = new T.Mesh(new T.PlaneGeometry(L, w).rotateX(-Math.PI / 2), asph); m.position.set((x0 + x1) / 2, .02, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); m.receiveShadow = true; W.add(m) };
-  const S = C.stadium, A = C.airport;
+  const S = C.stadium, A = C.airport, [gx0, gx1] = C.ground;
   road(gx1 - 30, S.z, S.x - S.w / 2, S.z, 14); road(A.x + 30, A.z, gx0 + 30, A.z, 14);
   // ces 2 routes deviennent de vraies rues pour le GPS, les passants et les voitures (une seule fois)
   if (!R.linked) { R.linked = true;
@@ -346,7 +352,7 @@ export function buildReal(R, W, T, X, V, H) {
   }
   // monuments posés à leur vraie place (Notre-Dame de la Garde sur sa colline…)
   for (const E of C.extras || []) { const [ex, ez] = R.P(E.at[0], E.at[1]);
-    load(E.glb).then(gl => { gl.scene.position.set(ex, 0, ez); if (E.rot) gl.scene.rotation.y = E.rot; gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const m = o.material; if (m && m.map && m.transparent) { m.alphaTest = .3; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true; m.map.generateMipmaps = false; m.map.minFilter = T.LinearFilter; m.map.needsUpdate = true } } }); W.add(gl.scene) }).catch(e => console.warn(E.name, e));
+    load(E.glb).then(gl => { gl.scene.position.set(ex, 0, ez); if (E.rot) gl.scene.rotation.y = E.rot; gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const m = o.material; if (m && E.double) m.side = T.DoubleSide; if (m && m.map && m.transparent) { m.alphaTest = .3; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true; m.map.generateMipmaps = false; m.map.minFilter = T.LinearFilter; m.map.needsUpdate = true } } }); W.add(gl.scene) }).catch(e => console.warn(E.name, e));
     if (E.solidR) V.solids.push({ x0: ex - E.solidR * .8, x1: ex + E.solidR * .8, z0: ez - E.solidR * .8, z1: ez + E.solidR * .8 });
     for (const [dx, dz, w] of E.solids || []) V.solids.push({ x0: ex + dx - w / 2, x1: ex + dx + w / 2, z0: ez + dz - w / 2, z1: ez + dz + w / 2 }) }
   // aéroport
@@ -386,11 +392,11 @@ export function buildReal(R, W, T, X, V, H) {
     else V.spots.push({ x: p.x, z: p.z, r: 4.5, kind: 'shop', shop: kind, name: L[0] });
   }
   // lampadaires le long des vraies rues (allumés la nuit), tous les ~28 m, des deux côtés
-  if (H.place) { const [gx0, gx1, gz0, gz1] = C.ground; let n = 0;
+  if (H.place) { let n = 0;
     for (const r of R.roads) { if (!r.car || r.half < 4 || n > 900) continue; let acc = 14;
       for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .5) continue; const ux = (bx - ax) / L, uz = (bz - az) / L;
         for (; acc < L; acc += 28) { for (const sd of [1, -1]) { const off = r.half + 1.3, x = ax + ux * acc - uz * off * sd, z = az + uz * acc + ux * off * sd;
-            if (x < gx0 || x > gx1 || z < gz0 || z > gz1 || inBuilding(R, x, z)) continue; H.place('lampadaire', x, z, Math.atan2(uz * sd, -ux * sd) + Math.PI / 2, 1); n++ } }
+            if (!inGround(C, x, z) || inBuilding(R, x, z)) continue; H.place('lampadaire', x, z, Math.atan2(uz * sd, -ux * sd) + Math.PI / 2, 1); n++ } }
         acc -= L } } }
   if (H.finalize) H.finalize(W);
   // vrai centre commercial de la ville (Westfield La Part-Dieu, Centre Bourse…)
