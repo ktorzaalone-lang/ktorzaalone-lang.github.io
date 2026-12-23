@@ -1,4 +1,9 @@
 # Changelog
+## v18.8 — Garage, météo, sons
+- 🚗 Garage à côté de chez toi : toutes tes voitures garées sur leurs places, tu choisis celle que tu sors (⭐ = celle du moment).
+- 🌧️ Météo : certains jours il pleut (pluie autour de toi, ciel plus sombre, on voit moins loin), d'autres sont nuageux.
+- 🔊 Ambiance sonore générée : rumeur de la ville et des voitures qui passent, pluie, foule au stade (qui explose aux buts), vent sur l'autoroute.
+
 ## v18.7 — Immeubles variés, Champs-Élysées, centre commercial en verre
 - Chaque immeuble a sa propre teinte (pierre claire, ocre, rose, crème, gris…) dans toutes les villes : fini les rues où tout se ressemble.
 - Champs-Élysées : vraies grandes enseignes le long de l'avenue (Apple, Nike, Sephora, Zara, Guerlain, Ladurée, Lacoste, Dior, Cartier, Adidas, Publicis Drugstore, McDonald's, Fouquet's, Abercrombie & Fitch) avec vitrines éclairées et auvents ; on entre et on achète. Dans le plan et le taxi.

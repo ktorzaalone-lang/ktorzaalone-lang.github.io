@@ -1,4 +1,4 @@
-# Avancement du master prompt (67 étapes) — mis à jour le 23/12/2026 (v18.4)
+# Avancement du master prompt (67 étapes) — mis à jour le 23/12/2026 (v18.8)
 
 Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 
@@ -25,7 +25,7 @@ Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 
 ## Phase D — Automobile et immobilier
 - ✅ Conduite : pédales GAZ / FREIN (v16.6), voitures refaites dans Blender (v16.7)
-- ⬜ Garage, catalogue étendu
+- ✅ Garage chez toi avec toutes tes voitures (v18.8)
 
 ## Phase E — Vie quotidienne
 - 🟡 Téléphone, agenda, sorties, immo (modules existants)
@@ -44,4 +44,7 @@ Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 
 ## Phase H — Finition
 - ✅ Nouvelle interface ville + menus (v16.1–16.2), le match n'est pas modifié
-- ⬜ Audio d'ambiance par ville
+- ✅ Ambiance sonore : ville, pluie, foule, autoroute (v18.8)
+- ✅ Météo : pluie, nuages (v18.8)
+- ✅ Coéquipiers (maisons, bande), matchs à voir en tribune, vacances (v18.6)
+- ✅ Immeubles teintés un par un, Champs-Élysées avec boutiques, centre commercial en verre (v18.7)
