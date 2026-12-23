@@ -1,4 +1,9 @@
 # Changelog
+## v19.1 — Plus de panneaux flottants
+- Plus aucune étiquette qui flotte dans la ville : noms au-dessus des gens, « Chez … », noms des maisons, repères des lieux, étiquettes du stade et du garage. On se repère avec le plan, le GPS et le taxi.
+- Le garage est un vrai garage : porte de garage métallique sur la façade à côté de ta porte (appartement) ou garage à côté de ta maison / villa. Tu t'approches de la porte pour entrer.
+- Les magasins restent de vrais magasins (enseigne sur la façade, vitrines, porte), sans panneau en l'air.
+
 ## v19.0 — Vraies maisons
 - Quartier pavillonnaire à la sortie de la ville (route de l'aéroport) : ta « Maison avec jardin » est une vraie maison (2 étages, toit à deux pans, volets, garage, allée, pelouse, haies) et ta « Villa avec piscine » une villa moderne (toit-terrasse, grandes baies, piscine, palmiers). Voisins tout autour. On ne traverse pas les murs.
 

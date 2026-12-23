@@ -296,7 +296,7 @@ function landmarkPoint(R, lat, lon, k = 0) {
 
 // construit la ville réelle dans W (appelé par buildCity). H = fonctions du jeu (sign, label, model, place, …)
 export function buildReal(R, W, T, X, V, H) {
-  const C = R.C; V.real = R; V.solids = []; V.spots = []; V.homes = {};
+  const C = R.C; V.real = R; V.solids = []; V.spots = []; V.homes = {}; V.garageAt = {};
   const mat = (c, r = .95) => new T.MeshStandardMaterial({ color: c, roughness: r });
   // sol : campagne, quartier, voie vers le stade et l'aéroport
   const terre = new T.Mesh(new T.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat(0x6f8f55, 1)); terre.position.y = -.06; W.add(terre);
@@ -418,7 +418,11 @@ export function buildReal(R, W, T, X, V, H) {
     if (kind.startsWith('h_')) {
       const Hs = H.HOUSES.find(h => 'h_' + h.id === kind); if (!Hs) continue;
       front(p, '', '#00000000', '#000', .01);
-      const tag = H.label(Hs.n, '#ffd34d'); tag.position.set(p.x + fx * 2, 6, p.z + fz * 2); tag.scale.set(6, 1.5, 1); W.add(tag); Hs.tag = tag;
+      { const fx2 = Math.sin(p.face), fz2 = Math.cos(p.face), ox = Math.cos(p.face), oz = -Math.sin(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx2 * d, p.z + fz2 * d)) d += .5;
+        const shut = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#7d8086'; q.fillRect(0, 0, 64, 128); for (let y = 0; y < 128; y += 6) { q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(0, y, 64, 2) } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t })();
+        const gd = new T.Mesh(new T.PlaneGeometry(2.8, 2.5), new T.MeshStandardMaterial({ map: shut, roughness: .6, metalness: .4 })); const gx = p.x + fx2 * (d - .31) + ox * 3.2, gz = p.z + fz2 * (d - .31) + oz * 3.2; gd.position.set(gx, 1.25, gz); gd.rotation.y = p.face + Math.PI; W.add(gd);
+        V.garageAt = V.garageAt || {}; V.garageAt[kind.slice(2)] = { x: gx - fx2 * 1.6, z: gz - fz2 * 1.6 } }
+      const tag = H.label(Hs.n, '#ffd34d'); tag.position.set(p.x + fx * 2, 6, p.z + fz * 2); tag.scale.set(6, 1.5, 1); tag.visible = false; W.add(tag); Hs.tag = tag;
       V.spots.push({ x: p.x, z: p.z, r: 4, kind: 'house', house: Hs.id, name: Hs.n });
       V.homes[Hs.id] = [p.x - fx * 2, p.z - fz * 2 - 2];   // on apparaît sur le trottoir devant chez soi
       continue;
@@ -445,13 +449,14 @@ export function buildReal(R, W, T, X, V, H) {
         box(11, 6, 8, wallM, x - 1, 3, z); const roof = add(new T.CylinderGeometry(1, 1, 11.6, 3, 1).rotateZ(Math.PI / 2), roofM, x - 1, 6 + 1.6, z); roof.scale.set(1, 3.2, 5.2); roof.rotation.y = 0;
         for (const wx of [-4, -1, 2]) for (const wy of [1.6, 4.4]) { box(1.3, 1.4, .1, winM, x - 1 + wx, wy, z + fz * 4.02); for (const sx of [-.85, .85]) box(.35, 1.4, .08, mat(0x2f5d3a), x - 1 + wx + sx, wy, z + fz * 4.05) }
         box(1.2, 2.2, .1, wood, x + 1, 1.1, z + fz * 4.03); box(4, 3, 6, wallM, x + 8, 1.5, z); box(3.4, 2.4, .1, mat(0xd8d4cc), x + 8, 1.2, z + fz * 3.03); box(4.4, .3, 6.4, roofM, x + 8, 3.1, z) }
+      if (kind === 'villa') { box(5, 3, 6, wallM, x + 8.5, 1.5, z); box(4.2, 2.4, .1, mat(0x3a3d42, .5), x + 8.5, 1.2, z + fz * 3.03) } L.garage = { x: x + (kind === 'villa' ? 8.5 : 8), z: z + fz * 5 };
       V.solids.push({ x0: x - 9.5, x1: x + 10.5, z0: z - 5.5, z1: z + 5.5 }); return { x: x - (kind === 'villa' ? 2 : 0) + (kind === 'villa' ? 0 : 1), z: z + fz * (kind === 'villa' ? 6.2 : 5.2) } };
     const mine = { maison: lots[2], villa: lots[5] };
     lots.forEach((L, i) => { const k = Object.keys(mine).find(q => mine[q] === L); const door = house(L, k === 'villa' || (!k && i % 5 === 4) ? 'villa' : 'maison');
       if (!k) return; const Hs = H.HOUSES.find(h => h.id === k); if (!Hs) return;
       for (let j = V.spots.length - 1; j >= 0; j--) if (V.spots[j].kind === 'house' && V.spots[j].house === k) V.spots.splice(j, 1); if (Hs.tag) Hs.tag.visible = false;
-      const tag = H.label(Hs.n, '#ffd34d'); tag.position.set(door.x, 8.5, door.z); tag.scale.set(6, 1.5, 1); W.add(tag); Hs.tag = tag;
-      V.spots.push({ x: door.x, z: door.z, r: 4, kind: 'house', house: k, name: Hs.n }); V.homes[k] = [door.x, door.z + (L.sd < 0 ? 2.5 : -2.5)] });
+      const tag = H.label(Hs.n, '#ffd34d'); tag.position.set(door.x, 8.5, door.z); tag.scale.set(6, 1.5, 1); tag.visible = false; W.add(tag); Hs.tag = tag;
+      V.spots.push({ x: door.x, z: door.z, r: 4, kind: 'house', house: k, name: Hs.n }); V.garageAt = V.garageAt || {}; V.garageAt[k] = L.garage; V.homes[k] = [door.x, door.z + (L.sd < 0 ? 2.5 : -2.5)] });
   }
   // grandes enseignes le long d'une avenue (Champs-Élysées…) : vitrines éclairées, auvent, on entre et on achète
   for (const [name, type, bg, where, f, side] of C.boutiques || []) { const p = streetPoint(R, where, f, side); if (!p) continue; front(p, name, bg, '#ffffff', 10);

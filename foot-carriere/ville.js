@@ -438,7 +438,7 @@ function buildCity(S) {
   if (isReal(cityOf().id) && !(V.realR && V.realR.id === cityOf().id)) setTimeout(() => panel(`<h2>⚠️ ${cityOf().n} n'a pas pu se charger</h2><p>Le vrai quartier n'a pas pu être téléchargé${V.realErr ? ' : <small>' + V.realErr + '</small>' : ''}. Vérifie ta connexion puis réessaie.</p><button class="big" data-v="r">🔄 Réessayer</button>`, () => { closePanel(); leave(); V.api.back && V.api.back(); setTimeout(() => location.reload(), 200) }), 600);
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1]; V.cam.far = Math.max(900, f[1] + 150); V.cam.updateProjectionMatrix() }
-    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) } try { const h = V.homes && V.homes[V.save.home]; if (h) { const sg = sign('🚗 GARAGE', '#24262b', '#ffd34d', 4); sg.position.set(h[0] + 5, 3.6, h[1] - 1); W.add(sg); V.spots.push({ x: h[0] + 5, z: h[1], r: 2.6, kind: 'garage', name: 'Ton garage' }) } } catch (e) {}
+    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) } try { const ga = V.garageAt && V.garageAt[V.save.home], h = V.homes && V.homes[V.save.home]; const q = ga || (h && { x: h[0] + 5, z: h[1] }); if (q) V.spots.push({ x: q.x, z: q.z, r: 3, kind: 'garage', name: 'Ton garage' }) } catch (e) {}
     V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_citadine', 'voiture_break', 'voiture_berline', 'voiture_gclass', 'voiture_911'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 18 : 32); try { V.street = makeStreetLife(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_break', 'voiture_gclass'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.realR.C) } catch (e) { console.warn('rue', e); V.street = null }
     return W;
   }
@@ -683,7 +683,7 @@ function closePanel() { if (V.panelEl) { V.panelEl.remove(); V.panelEl = null } 
 
 // ---------------------------------------------------------------- avatar
 function myLook() { const a = V.save.av; return { skin: a.skin, hair: a.hair, beard: a.beard || 0, hairC: a.hairC, kit: a.kit, col: a.col, shoesCol: V.trying ? V.trying.c : shoeColOf(a), shorts: a.shorts || '#1c1f27', h: a.h || 1, top: a.top || 'tee', bot: a.bot || 'short', shoe: V.trying ? (SHAPE_OF_TYPE[V.trying.type] || 'run') : (a.shoeCol && !a.shoeId && a.shoe) ? a.shoe : shoeShapeOf(a) } }
-function rebuildMe() { const old = V.me; const P = makePerson(myLook()); if (V.save.name) { const t = label('⭐ ' + V.save.name, '#ffd34d'); t.position.y = 2.35; P.g.add(t); P.tag = t } if (old) { P.g.position.copy(old.g.position); P.g.rotation.y = old.g.rotation.y; V.S.remove(old.g) } V.S.add(P.g); V.me = P }
+function rebuildMe() { const old = V.me; const P = makePerson(myLook()); if (V.save.name) { const t = label('⭐ ' + V.save.name, '#ffd34d'); t.visible = false; t.position.y = 2.35; P.g.add(t); P.tag = t } if (old) { P.g.position.copy(old.g.position); P.g.rotation.y = old.g.rotation.y; V.S.remove(old.g) } V.S.add(P.g); V.me = P }
 const TENUES = ['#1d4ed8', '#e11d48', '#111827', '#f5f5f5', '#16a34a', '#f59e0b', '#7c3aed', '#0ea5e9'], SHORTS = ['#1c1f27', '#f5f5f5', '#1e3a8a', '#7f1d1d', '#3f3f46'];
 function creator(first) {
   const a = V.save.av, c = V.api.career && V.api.career();
@@ -817,7 +817,7 @@ function spawnNPCs() {
   const roles = ['rencontre', 'pote', 'pote', 'agent', 'coach', 'journaliste', 'pote', 'rencontre'];
   roles.forEach((role, k) => {
     const look = randLook(kits), name = role === 'rencontre' ? ['Inès', 'Sarah', 'Lina', 'Maya', 'Jade', 'Nour'][(k + cityOf().n.length) % 6] : NAMES[(k * 2 + cityOf().n.length) % NAMES.length]; if (role === 'rencontre') { look.hair = 0; look.beard = 0; look.h = .93 }
-    const P = makePerson(look), tag = label((role === 'rencontre' ? '💗 ' : role === 'agent' ? '💼 ' : role === 'coach' ? '🧢 ' : role === 'journaliste' ? '🎤 ' : '') + name, role === 'pote' ? '#7dffb1' : role === 'rencontre' ? '#ff9ad0' : '#9cc3ff'); tag.position.y = 2.3; P.g.add(tag);
+    const P = makePerson(look), tag = label((role === 'rencontre' ? '💗 ' : role === 'agent' ? '💼 ' : role === 'coach' ? '🧢 ' : role === 'journaliste' ? '🎤 ' : '') + name, role === 'pote' ? '#7dffb1' : role === 'rencontre' ? '#ff9ad0' : '#9cc3ff'); tag.position.y = 2.3; tag.visible = false; P.g.add(tag);
     const sp = sidewalkPoint(); P.g.position.set(sp.x, .2, sp.z); V.S.add(P.g);
     V.npcs.push({ P, name, role, mode: 'walk', path: sp.path, horiz: sp.horiz, dir: Math.random() < .5 ? -1 : 1, sp: 1.1 + Math.random() * .6, cool: 0 });
   });
@@ -838,13 +838,13 @@ async function spawnWomen() {
     V.npcs.push({ P, name: ['Inès', 'Sarah', 'Maya', 'Jade', 'Nour', 'Léa', 'Yasmine', 'Clara'][k], role: k % 4 === 0 ? 'rencontre' : 'passant', woman: true, mode: k % 3 === 2 ? 'phone' : 'walk', path: sp.path, horiz: sp.horiz, dir: 1, sp: .9 + Math.random() * .6, cool: 0, pause: 0 }) } catch (e) { console.warn('passante', e); return } }
 }
 const APPROACH = [['📸', 'Excuse-moi… t\'es pas le joueur ? Je peux avoir une photo avec toi ?', 'photo'], ['✍️', 'Wesh ! Tu peux me signer un autographe sur mon téléphone ?', 'photo'], ['🔥', 'Frérot, ton dernier match c\'était trop fort, continue comme ça !', 'merci'], ['👋', 'Bonjour ! Vous savez où est la gare ? Ah mais… c\'est vous ?!', 'photo'], ['😍', 'Salut… je t\'ai reconnu de loin. On prend un selfie ?', 'girl']];
-function fanTag(n, on) { if (on && !n.tag) { n.tag = label('👋', '#ffffff'); n.tag.scale.set(.6, .6, 1); n.tag.position.y = 2.2; n.P.g.add(n.tag) } if (!on && n.tag) { n.P.g.remove(n.tag); n.tag = null } }
+function fanTag(n, on) { if (on && !n.tag) { n.tag = label('👋', '#ffffff'); n.tag.visible = false; n.tag.scale.set(.6, .6, 1); n.tag.position.y = 2.2; n.P.g.add(n.tag) } if (!on && n.tag) { n.P.g.remove(n.tag); n.tag = null } }
 function fanTagOld(n, on) { if (on && !n.tag) { n.tag = label('📸 Fan', '#ffd34d'); n.tag.position.y = 2.3; n.P.g.add(n.tag) } if (!on && n.tag) { n.P.g.remove(n.tag); n.tag = null } }
 function spawnGuests() {
   for (const g of V.guests || []) V.S.remove(g.P.g); V.guests = [];
   const h = V.homes && V.homes[V.save.home]; if (!h) return;
-  const R = V.save.rel; if (R && R.lvl >= 3) { const fam = [[R.n, 1, .94]].concat((R.kids || []).map(k => [k, 0, .6])); fam.forEach(([n, adult, sc], i) => { const P = makePerson({ skin: (n.length + 1) % 6, hair: 0, hairC: n.length % 5, col: adult ? '#d14b8f' : '#3fa9f5', shoesCol: '#fff', h: sc }); const tag = label((adult ? '💗 ' : '👶 ') + n, '#ff9ad0'); tag.position.y = adult ? 2.3 : 1.5; P.g.add(tag); P.g.position.set(h[0] + 3 + i * 1.4, 0, h[1] - 1); V.S.add(P.g); V.guests.push({ P, name: n }) }) }
-  V.save.friends.filter(f => f.inv).forEach((f, i) => { const P = makePerson({ skin: (i * 2 + 1) % 6, hair: 0, hairC: i % 5, col: `hsl(${i * 70},55%,45%)`, shoesCol: '#eee' }); const tag = label(f.n, '#7dffb1'); tag.position.y = 2.3; P.g.add(tag); P.g.position.set(h[0] - 3 + i * 1.6, 0, h[1] + 2); V.S.add(P.g); V.guests.push({ P, name: f.n }) });
+  const R = V.save.rel; if (R && R.lvl >= 3) { const fam = [[R.n, 1, .94]].concat((R.kids || []).map(k => [k, 0, .6])); fam.forEach(([n, adult, sc], i) => { const P = makePerson({ skin: (n.length + 1) % 6, hair: 0, hairC: n.length % 5, col: adult ? '#d14b8f' : '#3fa9f5', shoesCol: '#fff', h: sc }); const tag = label((adult ? '💗 ' : '👶 ') + n, '#ff9ad0'); tag.position.y = adult ? 2.3 : 1.5; tag.visible = false, P.g.add(tag); P.g.position.set(h[0] + 3 + i * 1.4, 0, h[1] - 1); V.S.add(P.g); V.guests.push({ P, name: n }) }) }
+  V.save.friends.filter(f => f.inv).forEach((f, i) => { const P = makePerson({ skin: (i * 2 + 1) % 6, hair: 0, hairC: i % 5, col: `hsl(${i * 70},55%,45%)`, shoesCol: '#eee' }); const tag = label(f.n, '#7dffb1'); tag.position.y = 2.3; tag.visible = false, P.g.add(tag); P.g.position.set(h[0] - 3 + i * 1.6, 0, h[1] + 2); V.S.add(P.g); V.guests.push({ P, name: f.n }) });
 }
 
 // ---------------------------------------------------------------- en ligne : la ville partagée
@@ -1141,8 +1141,8 @@ function buildStade() {
   B(20, 3, .1, M({ color: 0xbfe3ee, transparent: true, opacity: .35, roughness: .05 }), 0, topY + 1.5, R2 - 1.2); B(20, .2, 3, M({ color: 0x222222 }), 0, topY + 3, R2 - .2);
   const nm = V.save.name || (c && c.me) || 'Moi';
   const seat = label('💺 ' + nm, '#ffd34d'); seat.scale.set(1.1, .28, 1); seat.position.set(ST_SEAT.x, standY(ST_SEAT.x, ST_SEAT.z) + 1.6, ST_SEAT.z); g.add(seat);
-  const loge = label('🥂 Loge VIP', '#9cc3ff'); loge.scale.set(1.1, .28, 1); loge.position.set(ST_LOGE.x, standY(0, ST_LOGE.z) + 2.2, ST_LOGE.z); g.add(loge);
-  const out = label('🚪 Sortie · tunnel', '#ffffff'); out.scale.set(1.2, .3, 1); out.position.set(ST_EXIT.x, 3.9, ST_EXIT.z - .8); g.add(out); V.stLabels = [seat, loge, out];
+  const loge = label('🥂 Loge VIP', '#9cc3ff'); loge.visible = false; loge.scale.set(1.1, .28, 1); loge.position.set(ST_LOGE.x, standY(0, ST_LOGE.z) + 2.2, ST_LOGE.z); g.add(loge);
+  const out = label('🚪 Sortie · tunnel', '#ffffff'); out.visible = false; out.scale.set(1.2, .3, 1); out.position.set(ST_EXIT.x, 3.9, ST_EXIT.z - .8); g.add(out); V.stLabels = [seat, loge, out];
   const hl = new T.HemisphereLight(0xffffff, 0x3a5a3a, .4); g.add(hl);
   V.stSpots = [
     { x: ST_EXIT.x, z: ST_EXIT.z - 1, r: 2.6, kind: 'st', a: 'sortir', name: 'Sortie du stade', ic: '🚪 Sortir' },
@@ -1285,7 +1285,7 @@ const SHOP_WP = [[-7.5, -3.6], [-7.5, -1], [-7.5, 1.6], [7.5, -3.6], [7.5, -1], 
 function shopPath(n, to) { const g = n.P.g.position, rz = -3.8 - SH.z * 0; n.path = [[g.x - SH.x, rz], [to[0], rz], to]; n.tgt = to }
 function spawnShopPeople() {
   for (const n of V.shopNpcs || []) V.shopG.remove(n.P.g); V.shopNpcs = []; const kits = Object.values(V.api.KIT_IMG);
-  const mk = (look, name, role, x, z, ry, tagc) => { const P = look.P || makePerson(look); if (name) { const t = label(name, tagc || '#9cc3ff'); t.position.y = 2.3; P.g.add(t) } P.g.position.set(x, 0, z); P.g.rotation.y = ry || 0; V.shopG.add(P.g); const n = { P, name, role, wait: 2 + Math.random() * 5, path: null, cool: 0 }; V.shopNpcs.push(n); return n };
+  const mk = (look, name, role, x, z, ry, tagc) => { const P = look.P || makePerson(look); if (name) { const t = label(name, tagc || '#9cc3ff'); t.visible = false; t.position.y = 2.3; P.g.add(t) } P.g.position.set(x, 0, z); P.g.rotation.y = ry || 0; V.shopG.add(P.g); const n = { P, name, role, wait: 2 + Math.random() * 5, path: null, cool: 0 }; V.shopNpcs.push(n); return n };
   const R = V.shopReal || {}, L = (id, fb) => R[id] ? { P: R[id] } : fb;
   mk(L('karim', { skin: 3, hair: 0, hairC: 0, col: '#111214', shorts: '#111214', shoesCol: '#f2f2f2', h: 1.02 }), '🧑‍💼 Karim · vendeur', 'caissier', 6.2, 2.25, 0);
   mk(L('lina', { skin: 1, hair: 0, hairC: 2, col: '#111214', shorts: '#111214', shoesCol: '#ff6a1a', h: .94 }), '👟 Lina · conseillère', 'conseil', 0, -1.8, 0);
@@ -1529,7 +1529,7 @@ async function luxPeople() {
   V.luxNpcs = [];
   for (const [id, role, name, x, z, ry] of [['client_bernard', 'caissier', '🎩 Bernard · directeur', -5.5, 2.9 + .3, Math.PI], ['client_mei', 'conseil', '💎 Mei · conseillère', 2.5, -2.6, 0]]) {
     try { const P = await makePerso(id); P.root.traverse(o => { if (o.isMesh && !/body|eye|hair|bob|short|lash|brow|nails|lips|ears|nipple|low-poly/i.test(o.name + o.material.name)) { o.material = o.material.clone(); o.material.map = null; o.material.color.set(0x161618); o.material.roughness = .7 } });
-      const t = label(name, '#e8d29a'); t.position.y = 2.3; P.g.add(t); P.g.position.set(x, 0, z); P.g.rotation.y = ry; W.add(P.g); V.luxNpcs.push({ P, role, name }) } catch (e) { console.warn(e) }
+      const t = label(name, '#e8d29a'); t.visible = false; t.position.y = 2.3; P.g.add(t); P.g.position.set(x, 0, z); P.g.rotation.y = ry; W.add(P.g); V.luxNpcs.push({ P, role, name }) } catch (e) { console.warn(e) }
   }
 }
 async function enterLux(s) {
@@ -1919,14 +1919,14 @@ function mateHomes() {
     let best = null, bd = 1e9; for (let i = 0; i < P.pts.length; i++) { const [ax, az] = P.pts[i], [bx, bz] = P.pts[(i + 1) % P.pts.length], L = Math.hypot(bx - ax, bz - az); if (L < 4) continue; const mx = (ax + bx) / 2, mz = (az + bz) / 2, q = realRoadNear(R, mx, mz), d = Math.hypot(q.x - mx, q.z - mz); if (d < bd) { bd = d; best = { mx, mz, q } } }
     if (!best) return; const dx = best.q.x - best.mx, dz = best.q.z - best.mz, dl = Math.hypot(dx, dz) || 1, x = best.mx + dx / dl * 1.6, z = best.mz + dz / dl * 1.6;
     const kind = MATE_KINDS[h % 4], street = (best.q.r && best.q.r.name) || 'le quartier';
-    const tag = label('🏠 Chez ' + m.n.split(' ').slice(-1)[0], '#9cf'); tag.scale.set(4.4, 1.1, 1); tag.position.set(x, 4.4, z); V.world.add(tag);
+    const tag = label('🏠 Chez ' + m.n.split(' ').slice(-1)[0], '#9cf'); tag.scale.set(4.4, 1.1, 1); tag.position.set(x, 4.4, z); tag.visible = false; V.world.add(tag);
     const sp = { x, z, r: 3.4, kind: 'mate', mate: m, house: kind, variant: h % 5, street, name: 'Chez ' + m.n }; V.spots.push(sp); V.mateSpots.push(sp) });
 }
 function lookOf(name) { const h = hashS(name), kits = Object.values(V.api.KIT_IMG || {}); return { skin: h % 6, hair: [0, 0, 2, 3, 4, 1][h % 6], beard: h % 3 === 0 ? 1 + (h >>> 3) % 2 : 0, hairC: (h >>> 5) % 6, col: ['#141416', '#f2f2f2', '#1b2a4a', '#7d8088', '#8b1a1a', '#c8b394'][(h >>> 7) % 6], top: ['hoodie', 'veste', 'doudoune', 'tee'][(h >>> 9) % 4], bot: ['jean', 'jogging', 'jean'][(h >>> 11) % 3], shorts: ['#22304d', '#1a1b1f', '#7d8088'][(h >>> 13) % 3], shoe: ['af1', 'high', 'run'][(h >>> 15) % 3], shoesCol: ['#f4f4f2', '#141416', '#b0001e'][(h >>> 17) % 3], h: .95 + (h % 9) / 100 } }
 function enterMate(sp) {
   const m = sp.mate; buildInterior(sp.house, sp.variant); closePanel(); if (V.driving) exitCar();
   V.inside = true; V.room = { id: 'home', o: IN, b: [-9.5, 9.5, -6.5, 6.6], cam: [-9.4, 9.4, -6.5, 6.5], cy: 3.15, spots: V.inSpots.filter(q => q.a === 'sortir' || q.a === 'canape' || q.a === 'tv').concat([{ x: -4.2, z: .8, r: 1.8, kind: 'in', a: 'mate', name: m.n, ic: '💬 ' + m.n.split(' ').slice(-1)[0] }]), solids: V.inSolids, name: '🏠 Chez ' + m.n, mate: sp };
-  if (V.mateP) V.S.remove(V.mateP.g); V.mateP = makePerson(lookOf(m.n)); const tg = label(m.n + (m.num ? ' · n°' + m.num : ''), '#9cf'); tg.position.y = 2.25; V.mateP.g.add(tg); V.mateP.g.position.set(IN.x - 4.2, 0, IN.z + .2); V.mateP.g.rotation.y = 0; V.S.add(V.mateP.g);
+  if (V.mateP) V.S.remove(V.mateP.g); V.mateP = makePerson(lookOf(m.n)); const tg = label(m.n + (m.num ? ' · n°' + m.num : ''), '#9cf'); tg.visible = false; tg.position.y = 2.25; V.mateP.g.add(tg); V.mateP.g.position.set(IN.x - 4.2, 0, IN.z + .2); V.mateP.g.rotation.y = 0; V.S.add(V.mateP.g);
   V.outPos = { x: sp.x, z: sp.z }; V.me.g.position.set(IN.x - 2, 0, IN.z + 5); V.yaw = Math.PI; V.cam.position.set(IN.x - 2, 2, IN.z + 6.5); roomVis(); placeParty();
   toastV(`🏠 ${m.n} t'ouvre la porte : « Vas-y entre, fais comme chez toi ! »`);
 }
@@ -1939,7 +1939,7 @@ function mateTalk() {
       if (v === 'match') return matchList(); if (v === 'vac') return vacMenu(); if (v === 'stade') { exitHome(); const st = V.spots.find(q => q.kind === 'club'); if (st) enterStade(st) } else toastV(`🚶 ${m.n} vient avec toi`) });
 }
 // ---- la bande : les potes qui te suivent partout
-function joinParty(n) { V.party = V.party || []; if (V.party.some(q => q.n === n)) return; const P = makePerson(lookOf(n)); const tg = label(n.split(' ').slice(-1)[0], '#7dffb1'); tg.scale.set(1.4, .35, 1); tg.position.y = 2.2; P.g.add(tg); const p = V.me.g.position; P.g.position.set(p.x + 1.5, p.y, p.z + 1.5); V.S.add(P.g); V.party.push({ n, P }); partyHud() }
+function joinParty(n) { V.party = V.party || []; if (V.party.some(q => q.n === n)) return; const P = makePerson(lookOf(n)); const tg = label(n.split(' ').slice(-1)[0], '#7dffb1'); tg.visible = false; tg.scale.set(1.4, .35, 1); tg.position.y = 2.2; P.g.add(tg); const p = V.me.g.position; P.g.position.set(p.x + 1.5, p.y, p.z + 1.5); V.S.add(P.g); V.party.push({ n, P }); partyHud() }
 function partyDrop(n) { V.party = (V.party || []).filter(q => { if (n && q.n !== n) return true; V.S.remove(q.P.g); return false }); partyHud(); toastV(n ? `👋 ${n} rentre chez lui` : '👋 Tes potes rentrent chez eux') }
 function partyHud() { const el = V.root.querySelector('.vparty'); if (!el) return; const L = V.party || []; el.style.display = L.length ? '' : 'none'; el.textContent = '👥 ' + L.length }
 function placeParty() { const p = V.me.g.position; (V.party || []).forEach((q, i) => { q.P.g.position.set(p.x + 1.2 + i * .9, p.y, p.z + 1 + (i % 2)) }) }
@@ -2037,7 +2037,7 @@ function enterGarage() {
   V.garSpots = [{ x: 0, z: 5, r: 2, kind: 'gar', a: 'sortir', ic: '🚪 Sortir', name: 'Porte du garage' }];
   cars.forEach((c, i) => { const x = -W2 / 2 + 4 + i * 4.6; const m = carMesh(c.id, c.col); m.position.set(x, 0, -1.5); m.rotation.y = -Math.PI / 2; g.add(m);
     for (const dx of [-1.6, 1.6]) { const ln = new T.Mesh(new T.PlaneGeometry(.12, 6).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffd34d })); ln.position.set(x + dx * 1.4, .01, -1.5); g.add(ln) }
-    const spec = CARS_SHOP.find(q => q.id === c.id) || {}; const tg = label((V.save.car === c.id ? '⭐ ' : '') + (spec.n || c.id), V.save.car === c.id ? '#ffd34d' : '#fff'); tg.scale.set(2.6, .65, 1); tg.position.set(x, 2.6, -1.5); g.add(tg);
+    const spec = CARS_SHOP.find(q => q.id === c.id) || {}; const tg = label((V.save.car === c.id ? '⭐ ' : '') + (spec.n || c.id), V.save.car === c.id ? '#ffd34d' : '#fff'); tg.scale.set(2.6, .65, 1); tg.position.set(x, 2.6, -1.5); tg.visible = false; g.add(tg);
     V.garSpots.push({ x, z: 1.8, r: 2, kind: 'gar', a: 'take', car: c.id, ic: '🔑 ' + (spec.n || c.id), name: spec.n }) });
   closePanel(); V.inside = true; V.room = { id: 'garage', o: GA, b: [-W2 / 2 + .5, W2 / 2 - .5, -5.6, 5.6], cam: [-W2 / 2 + .3, W2 / 2 - .3, -5.8, 5.8], cy: 3.6, spots: V.garSpots, solids: cars.map((c, i) => { const x = -W2 / 2 + 4 + i * 4.6; return { x0: x - 1, x1: x + 1, z0: -3.8, z1: .8 } }), name: '🚗 Ton garage' };
   V.garOut = V.me.g.position.clone(); V.me.g.position.set(GA.x, 0, GA.z + 4); V.yaw = Math.PI; roomVis(); toastV(`🚗 Ton garage · ${n} voiture${n > 1 ? 's' : ''} · choisis celle que tu prends`);
@@ -2153,6 +2153,7 @@ function bigMap() {
 }
 // repères flottants au-dessus des lieux importants (on les voit de loin, à travers les immeubles)
 function buildMarks() {
+  for (const m of V.marks || []) V.S.remove(m.s); V.marks = []; return;   // plus de panneaux flottants dans la ville
   for (const m of V.marks || []) V.S.remove(m.s); V.marks = [];
   for (const d of allDest()) { if (!/Essentiel|Voyager|Monuments/.test(d.grp)) continue; const s = label(d.ic + ' ' + d.name, d.grp === 'Monuments' ? '#ffd34d' : '#d9ff3f'); s.material.sizeAttenuation = false; s.material.fog = false; s.material.needsUpdate = true; s.scale.set(.3, .075, 1); s.position.set(d.sp.x, 15, d.sp.z); V.S.add(s); V.marks.push({ s, d }) }
 }
