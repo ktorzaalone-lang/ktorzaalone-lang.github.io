@@ -1,4 +1,11 @@
 # Changelog
+## v18.9 — Ma vie en ligne avec tes potes + image plus nette
+- 🌐 Nouveau bouton En ligne : crée un SALON PRIVÉ (code à 4 lettres) et donne le code à tes potes, ou reste dans la ville publique.
+- Dans un salon : vous vous voyez partout (même ville, même centre commercial, même stade, même maison), avec vos vrais vêtements ; quand un pote conduit, tu vois SA voiture rouler.
+- Liste des joueurs en ligne (ville + lieu) : 📍 le rejoindre (même s'il est dans une autre ville : train/avion), 📣 l'appeler, 💬 message privé, ⚔️ défi 1 contre 1, 🏠 l'inviter chez toi ; messages rapides à tous.
+- Quand tu prends des billets pour un match dans un salon, tes potes reçoivent « Tu viens ? » et vous êtes au stade ensemble.
+- Image plus nette : ombres douces, textures plus fines de loin, champ de vision plus large, un peu plus lumineux.
+
 ## v18.8 — Garage, météo, sons
 - 🚗 Garage à côté de chez toi : toutes tes voitures garées sur leurs places, tu choisis celle que tu sors (⭐ = celle du moment).
 - 🌧️ Météo : certains jours il pleut (pluie autour de toi, ciel plus sombre, on voit moins loin), d'autres sont nuageux.
