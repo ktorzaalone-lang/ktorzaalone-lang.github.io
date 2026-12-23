@@ -438,7 +438,7 @@ function buildCity(S) {
   if (isReal(cityOf().id) && !(V.realR && V.realR.id === cityOf().id)) setTimeout(() => panel(`<h2>⚠️ ${cityOf().n} n'a pas pu se charger</h2><p>Le vrai quartier n'a pas pu être téléchargé${V.realErr ? ' : <small>' + V.realErr + '</small>' : ''}. Vérifie ta connexion puis réessaie.</p><button class="big" data-v="r">🔄 Réessayer</button>`, () => { closePanel(); leave(); V.api.back && V.api.back(); setTimeout(() => location.reload(), 200) }), 600);
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1]; V.cam.far = Math.max(900, f[1] + 150); V.cam.updateProjectionMatrix() }
-    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) }
+    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) }
     V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_citadine', 'voiture_break', 'voiture_berline', 'voiture_gclass', 'voiture_911'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 18 : 32); try { V.street = makeStreetLife(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_break', 'voiture_gclass'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.realR.C) } catch (e) { console.warn('rue', e); V.street = null }
     return W;
   }
@@ -957,7 +957,7 @@ function travelSpot(sp) {
     ${sp.mode === 'train' ? '<p>Pour l\'étranger, va à l\'aéroport ✈️</p>' : '<p>Pour les villes de France, prends le train 🚆</p>'}<button class="big sec" data-v="x">Rester ici</button>`,
     v => { if (v === 'x') return closePanel(); const C = CITIES.find(c => c.id === v); if (!pay(C.cost, 'voyage')) return; closePanel(); travel(C, sp.mode) });
 }
-function travel(C, mode) {
+function travel(C, mode, cb) {
   V.paused = true; const ov = el(`<div class="panel" style="background:linear-gradient(180deg,${mode === 'avion' ? '#6fb7ea,#cfe9fb' : '#1d2b48,#3a4a6b'})"><div style="text-align:center;width:100%">
     <div style="font-size:15px;opacity:.85">${mode === 'avion' ? 'Vol' : 'TGV'} ${cityOf().n} → ${C.n} · ${C.h}</div>
     <div class="trip" style="position:relative;height:110px;margin:18px 0;overflow:hidden"><div class="veh" style="position:absolute;left:-20%;top:${mode === 'avion' ? 10 : 40}px;font-size:${mode === 'avion' ? 70 : 64}px;transition:left 3.2s ease-in-out${mode === 'avion' ? ',top 3.2s ease-in-out' : ''}">${mode === 'avion' ? '✈️' : '🚄'}</div>
@@ -965,7 +965,7 @@ function travel(C, mode) {
     <h2 style="margin:0">${mode === 'avion' ? 'Atterrissage' : 'Arrivée'} à ${C.n}…</h2><p style="color:#e8eefb">🏟️ ${C.stade} t'attend</p></div></div>`);
   V.root.appendChild(ov); requestAnimationFrame(() => { const v = ov.querySelector('.veh'); v.style.left = '105%'; if (mode === 'avion') v.style.top = '-10px' });
   setTimeout(async () => {
-    await arriveIn(C, mode); nextSlot(mode === 'avion' ? 2 : 1); ov.remove(); V.paused = false;
+    await arriveIn(C, mode); nextSlot(mode === 'avion' ? 2 : 1); ov.remove(); V.paused = false; placeParty(); if (cb) setTimeout(cb, 200);
   }, 3400);
 }
 // ---------------------------------------------------------------- téléphone (iPhone)
@@ -1008,24 +1008,25 @@ function roomVis() {
 // ---------------------------------------------------------------- intérieur de la maison (on s'y déplace vraiment)
 const IN = { x: 3000, z: 3000 };
 // intérieur de luxe fait à la main : marbre, grandes baies vitrées, salon, cuisine îlot, chambre, dressing avec tes affaires, vue selon le logement
-function buildInterior(hid) {
-  const H = HOUSES.find(h => h.id === (hid || V.save.home)) || HOUSES[0], kind = H.kind;
-  if (V.inter && V.interKind === kind) return; if (V.inter) { V.S.remove(V.inter); for (const l of V.interLights || []) V.S.remove(l) }
-  const g = new T.Group(); g.position.set(IN.x, 0, IN.z); V.S.add(g); V.inter = g; V.interKind = kind;
+function buildInterior(hid, variant = 0, vac) {
+  const H = HOUSES.find(h => h.id === (hid || V.save.home)) || HOUSES[0], kind = H.kind, IK = kind + ':' + variant + (vac ? ':v' : '');
+  if (V.inter && V.interKind === IK) return; if (V.inter) { V.S.remove(V.inter); for (const l of V.interLights || []) V.S.remove(l) }
+  const g = new T.Group(); g.position.set(IN.x, 0, IN.z); V.S.add(g); V.inter = g; V.interKind = IK; const VT = [[0x3a3c42, 0x8a6440, 0xf3f1ed], [0x6b4e37, 0x5a4330, 0xefe6d8], [0x1f3a5a, 0xb8925f, 0xf6f6f2], [0x7a7f87, 0x3b2a1f, 0xe9eef2], [0x8b1a1a, 0x9a7b55, 0xf2ede6]][variant % 5];
   const M = o => new T.MeshStandardMaterial(o), B = (w, h, d, m, x, y, z, ry) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); if (ry) b.rotation.y = ry; b.castShadow = false; b.receiveShadow = true; g.add(b); return b };
   const CY = Math.PI * 2, HT = 3.4;
   const marble = canvasTex(512, 512, (q, w, h) => { q.fillStyle = '#ece9e4'; q.fillRect(0, 0, w, h); for (let k = 0; k < 2; k++) for (let l = 0; l < 2; l++) { q.fillStyle = (k + l) % 2 ? '#e6e2dc' : '#efece8'; q.fillRect(k * 256, l * 256, 256, 256) } q.strokeStyle = 'rgba(140,130,120,.28)'; q.lineWidth = 1.5; for (let n = 0; n < 26; n++) { q.beginPath(); let x = Math.random() * w, y = Math.random() * h; q.moveTo(x, y); for (let t = 0; t < 7; t++) { x += (Math.random() - .5) * 70; y += (Math.random() - .3) * 50; q.lineTo(x, y) } q.stroke() } q.strokeStyle = 'rgba(0,0,0,.08)'; q.strokeRect(0, 0, 256, 256); q.strokeRect(256, 256, 256, 256) });
   marble.wrapS = marble.wrapT = T.RepeatWrapping; marble.repeat.set(5, 3.5);
   const wood = canvasTex(256, 256, (q, w, h) => { q.fillStyle = '#8a6440'; q.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { q.fillStyle = `rgba(${60 + Math.random() * 40 | 0},${40 + Math.random() * 25 | 0},20,${.08 + Math.random() * .12})`; q.fillRect(0, y, w, 2) } }); wood.wrapS = wood.wrapT = T.RepeatWrapping;
-  const mFloor = M({ map: marble, roughness: .18, metalness: .05 }), mWall = M({ color: 0xf3f1ed, roughness: .85 }), mWood = M({ map: wood, roughness: .55 }), mDark = M({ color: 0x1b1c20, roughness: .45 }), mFab = M({ color: 0x3a3c42, roughness: .95 }), mCream = M({ color: 0xe9e1d2, roughness: .9 }), mGold = M({ color: 0xc9a25c, metalness: .9, roughness: .25 }), mGlass = M({ color: 0xcfe8f2, transparent: true, opacity: .18, roughness: .02, metalness: .2 }), mMarbleB = M({ map: marble, roughness: .12, color: 0xdcd6ce });
+  const mFloor = M({ map: marble, roughness: .18, metalness: .05 }), mWall = M({ color: VT[2], roughness: .85 }), mWood = M({ map: wood, roughness: .55, color: VT[1] === 0x8a6440 ? 0xffffff : VT[1] }), mDark = M({ color: 0x1b1c20, roughness: .45 }), mFab = M({ color: VT[0], roughness: .95 }), mCream = M({ color: 0xe9e1d2, roughness: .9 }), mGold = M({ color: 0xc9a25c, metalness: .9, roughness: .25 }), mGlass = M({ color: 0xcfe8f2, transparent: true, opacity: .18, roughness: .02, metalness: .2 }), mMarbleB = M({ map: marble, roughness: .12, color: 0xdcd6ce });
   // sol, plafond en bois, murs
   B(19.2, .1, 13.4, mFloor, 0, -.05, 0); const ceil = B(19.2, .12, 13.4, mWood, 0, HT, 0); wood.repeat.set(6, 4);
   B(19.2, HT, .2, mWall, 0, HT / 2, 6.7); B(.2, HT, 13.4, mWall, -9.6, HT / 2, 0); B(.2, HT, 13.4, mWall, 9.6, HT / 2, 0);
   // baie vitrée plein mur au fond + vue
   for (let x = -9.6; x <= 9.6; x += 2.4) B(.08, HT, .12, mDark, x, HT / 2, -6.65); B(19.2, .12, .14, mDark, 0, .06, -6.65); B(19.2, HT, .04, mGlass, 0, HT / 2, -6.65);
-  const night = !V.save.day, view = canvasTex(1024, 384, (q, w, h) => {
+  const night = vac ? false : !V.save.day, view = canvasTex(1024, 384, (q, w, h) => {
     const sky = q.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, night ? '#0b1430' : '#7fb6e8'); sky.addColorStop(.7, night ? '#2a2445' : '#cfe4f5'); q.fillStyle = sky; q.fillRect(0, 0, w, h);
-    if (kind === 'villa') { q.fillStyle = night ? '#0d2a3a' : '#2b8fc4'; q.fillRect(0, h * .62, w, h); q.fillStyle = night ? '#1d3a2a' : '#4f8a45'; for (let k = 0; k < 14; k++) { const x = k * 80 + 20; q.fillRect(x, h * .35, 6, h * .3); q.beginPath(); q.arc(x + 3, h * .35, 26, 0, CY); q.fill() } }
+    if (vac) { q.fillStyle = '#1e9bd6'; q.fillRect(0, h * .55, w, h); q.fillStyle = '#f2e3b8'; q.fillRect(0, h * .78, w, h); q.fillStyle = '#2f6b2c'; for (let k = 0; k < 9; k++) { const x = k * 120 + 30; q.fillRect(x, h * .4, 6, h * .4); q.beginPath(); q.arc(x + 3, h * .4, 30, 0, CY); q.fill() } }
+    else if (kind === 'villa') { q.fillStyle = night ? '#0d2a3a' : '#2b8fc4'; q.fillRect(0, h * .62, w, h); q.fillStyle = night ? '#1d3a2a' : '#4f8a45'; for (let k = 0; k < 14; k++) { const x = k * 80 + 20; q.fillRect(x, h * .35, 6, h * .3); q.beginPath(); q.arc(x + 3, h * .35, 26, 0, CY); q.fill() } }
     else if (kind === 'maison') { q.fillStyle = night ? '#16261a' : '#5e9a4e'; q.fillRect(0, h * .6, w, h); for (let k = 0; k < 10; k++) { q.fillStyle = night ? '#0f1d12' : '#3f7536'; q.beginPath(); q.arc(k * 110 + 40, h * .55, 40 + (k % 3) * 12, 0, CY); q.fill() } }
     else { for (let k = 0; k < 60; k++) { const bw = 20 + Math.random() * 50, bh = (kind === 'tour' ? 60 : 110) + Math.random() * (kind === 'tour' ? 140 : 180), x = Math.random() * w; q.fillStyle = night ? '#14172a' : '#9aa6b5'; q.fillRect(x, h - bh, bw, bh); if (night) for (let y = h - bh + 6; y < h; y += 9) for (let xx = x + 4; xx < x + bw - 3; xx += 7) if (Math.random() < .45) { q.fillStyle = '#ffd98a'; q.fillRect(xx, y, 3, 4) } } }
   });
@@ -1075,7 +1076,7 @@ function enterHome() {
   const fam = V.guests || []; fam.forEach((g, i) => g.P.g.position.set(IN.x - 6.5 + i * 1.2, 0, IN.z - 1.2));
   toastV('🏠 Tu es chez toi : canapé, télé, cuisine, chambre, dressing');
 }
-function exitHome() { if (V.room && V.room.id === 'visit' && V.IMMO) return V.IMMO.leaveVisit(); V.inside = false; V.room = null; const h = V.homes[V.save.home]; V.me.g.position.set(h[0], 0, h[1] + 1); V.yaw = Math.PI; spawnGuests() }
+function exitHome() { if (V.room && V.room.id === 'visit' && V.IMMO) return V.IMMO.leaveVisit(); const mt = V.room && V.room.mate; V.inside = false; V.room = null; if (V.mateP) { V.S.remove(V.mateP.g); V.mateP = null } if (mt) { V.me.g.position.set(mt.x, 0, mt.z); V.yaw = Math.PI; roomVis(); placeParty(); return } const h = V.homes[V.save.home]; V.me.g.position.set(h[0], 0, h[1] + 1); V.yaw = Math.PI; spawnGuests(); placeParty() }
 // ---------------------------------------------------------------- stade du club ouvert à tout moment (modèle existant « stade_grand », aucune nouvelle 3D)
 // le bol de stade_grand (échelle .78) : pied des gradins à ~47 m en x et ~33 m en z du centre → on reste dans une ellipse 40 × 28 m
 const ST = { x: 6000, z: 0 }, ST_LOGE = { x: 0, z: 48.6 }, ST_SEAT = { x: 4, z: 36.5 }, ST_EXIT = { x: 0, z: 32 };
@@ -1084,9 +1085,9 @@ const SG = { hx: 46, hz: 31, rows: 22, dep: .85, rise: .45, base: .6 };
 function standRow(x, z) { const d = Math.max(Math.abs(x) - SG.hx, Math.abs(z) - SG.hz); if (d < 0) return -1; return Math.min(SG.rows - 1, Math.floor(d / SG.dep)) }
 function standY(x, z) { const r = standRow(x, z); return r < 0 ? 0 : SG.base + r * SG.rise }
 function buildStade() {
-  const C = cityOf(); if (V.stadeG && V.stadeC === C.id) return; if (V.stadeG) { V.S.remove(V.stadeG); V.stadeG = null }
-  const g = new T.Group(); g.position.set(ST.x, 0, ST.z); V.S.add(g); V.stadeG = g; V.stadeC = C.id; g.visible = false;
-  const c = V.api.career && V.api.career(), col1 = new T.Color(c && c.col || '#1f3f8f'), col2 = new T.Color(c && c.col2 || '#ffffff');
+  const C = cityOf(), SPK = C.id + (V.spec ? ':' + V.spec.home.n : ''); if (V.stadeG && V.stadeC === SPK) return; if (V.stadeG) { V.S.remove(V.stadeG); V.stadeG = null }
+  const g = new T.Group(); g.position.set(ST.x, 0, ST.z); V.S.add(g); V.stadeG = g; V.stadeC = SPK; g.visible = false;
+  const c0 = V.api.career && V.api.career(), c = V.spec ? { col: V.spec.home.c1, col2: V.spec.home.c2, club: V.spec.home.n, short: V.spec.home.n } : c0, col1 = new T.Color(c && c.col || '#1f3f8f'), col2 = new T.Color(c && c.col2 || '#ffffff');
   const M = (o) => new T.MeshStandardMaterial(o), B = (w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.receiveShadow = true; g.add(b); return b };
   // pelouse tondue en bandes + lignes
   const grass = canvasTex(1024, 660, (q, w, h) => { for (let k = 0; k < 18; k++) { q.fillStyle = k % 2 ? '#2f8f3a' : '#37a043'; q.fillRect(k * w / 18, 0, w / 18 + 1, h) } q.strokeStyle = 'rgba(255,255,255,.92)'; q.lineWidth = 5; const m = 12; q.strokeRect(m, m, w - 2 * m, h - 2 * m); q.beginPath(); q.moveTo(w / 2, m); q.lineTo(w / 2, h - m); q.stroke(); q.beginPath(); q.arc(w / 2, h / 2, 92, 0, 7); q.stroke();
@@ -1099,7 +1100,7 @@ function buildStade() {
   const ledM = M({ map: led, emissive: 0xffffff, emissiveMap: led, emissiveIntensity: .7 });
   for (const sz of [-1, 1]) B(88, .9, .15, ledM, 0, .45, sz * 29.6); for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const b = B(.15, .9, 22, ledM, sx * 44.6, .45, sz * 15) }
   // gradins : 22 marches tout autour (une seule géométrie instanciée), sièges aux couleurs du club, allées tous les 14 m
-  const steps = [], seats = [], backs = [];
+  const steps = [], seats = [], backs = []; V.stSeats = [];
   for (let r = 0; r < SG.rows; r++) { const y = SG.base + r * SG.rise, a = SG.hx + r * SG.dep, b2 = SG.hz + r * SG.dep, a1 = a + SG.dep, b1 = b2 + SG.dep;
     for (const sz of [-1, 1]) steps.push([0, sz * (b2 + SG.dep / 2), a1 * 2, SG.dep, y]); for (const sx of [-1, 1]) steps.push([sx * (a + SG.dep / 2), 0, SG.dep, b2 * 2, y]);
     const sa = a + SG.dep * .55, sb = b2 + SG.dep * .55, per = 4 * (sa + sb) * 2 / 2, sp = .6;
@@ -1109,7 +1110,7 @@ function buildStade() {
       if (Math.abs(x) % 14 < 1.1 && Math.abs(z) > sb - .1 || Math.abs(z) % 14 < 1.1 && Math.abs(x) > sa - .1) continue;   // allées / escaliers
       if (Math.abs(x) < 3.2 && z > 0 && r < 5) continue;   // tunnel des joueurs
       const cc = (r % 6 === 5) || (Math.abs(x) < 10 && z < 0 && r > 6 && r < 16) ? col2 : col1;
-      seats.push([x, z, ry, y + .22, cc]); backs.push([x - Math.sin(ry) * .26, z - Math.cos(ry) * .26, ry, y + .5, cc]) } }
+      seats.push([x, z, ry, y + .22, cc]); if (r % 1 === 0) V.stSeats.push([x, z, ry, y, r]); backs.push([x - Math.sin(ry) * .26, z - Math.cos(ry) * .26, ry, y + .5, cc]) } }
   const inst = (list, geo, mat, fn) => { const im = new T.InstancedMesh(geo, mat, list.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(); list.forEach((it, i) => fn(it, m4, q, e, v, sc, im, i)); im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.receiveShadow = true; g.add(im); return im };
   inst(steps, new T.BoxGeometry(1, 1, 1), M({ color: 0x9c9fa5, roughness: .85 }), ([x, z, w, d, y], m4, q, e, v, sc, im, i) => { v.set(x, y / 2, z); sc.set(w, y, d); m4.compose(v, q.identity(), sc); im.setMatrixAt(i, m4) });
   const seatM = M({ color: 0xffffff, roughness: .5 });
@@ -1121,7 +1122,8 @@ function buildStade() {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const mast = new T.Mesh(new T.CylinderGeometry(.5, .7, topY + 22, 10), M({ color: 0x9aa0a8, metalness: .6, roughness: .4 })); mast.position.set(sx * (R1 + 3), (topY + 22) / 2, sz * (R2 + 3)); g.add(mast);
     const lp = B(7, 3.5, .6, M({ color: 0xffffff, emissive: 0xfff6dd, emissiveIntensity: 1.2 }), sx * (R1 + 2), topY + 22, sz * (R2 + 2)); lp.lookAt(ST.x, 0, ST.z) }
   // écrans géants avec le nom du club
-  const scr = canvasTex(512, 256, (q, w, h) => { q.fillStyle = '#05070c'; q.fillRect(0, 0, w, h); q.fillStyle = '#' + col1.getHexString(); q.fillRect(0, 0, w, 56); q.fillStyle = '#fff'; q.font = '900 40px Arial'; q.textAlign = 'center'; q.fillText((c && c.short || 'CLUB').toUpperCase(), w / 2, 42); q.font = '900 96px Arial'; q.fillText('0 - 0', w / 2, 170); q.font = '700 28px Arial'; q.fillText((C.stade || '').toUpperCase(), w / 2, 232) });
+  const drawScr = (q, w, h) => { const S = V.spec; q.fillStyle = '#05070c'; q.fillRect(0, 0, w, h); q.fillStyle = '#' + col1.getHexString(); q.fillRect(0, 0, w, 56); q.fillStyle = '#fff'; q.textAlign = 'center'; q.font = '900 34px Arial'; q.fillText(S ? (S.home.n + ' – ' + S.away.n).toUpperCase().slice(0, 30) : (c && c.short || 'CLUB').toUpperCase(), w / 2, 40); q.font = '900 96px Arial'; q.fillText(S ? S.sc[0] + ' - ' + S.sc[1] : '0 - 0', w / 2, 170); q.font = '700 28px Arial'; q.fillText(S ? (S.min >= 90 ? 'FIN DU MATCH' : Math.floor(S.min) + "'") : (C.stade || '').toUpperCase(), w / 2, 232) };
+  const scr = canvasTex(512, 256, drawScr); V.stScr = { tex: scr, draw: drawScr };
   for (const sx of [-1, 1]) { const s2 = new T.Mesh(new T.PlaneGeometry(14, 7), new T.MeshBasicMaterial({ map: scr })); s2.position.set(sx * (R1 - 1), topY + 9, 0); s2.rotation.y = -sx * Math.PI / 2; g.add(s2) }
   // tunnel des joueurs + loge VIP vitrée en haut de la tribune principale
   B(6.4, 3, 4.2, M({ color: 0x15171c, roughness: .6 }), 0, 1.5, SG.hz + 2.1); const tn = sign('VESTIAIRES', '#111', '#fff', 5); tn.position.set(0, 3.4, SG.hz - .02); tn.rotation.y = Math.PI; g.add(tn);
@@ -1143,7 +1145,7 @@ function sitAt(x, z) {
   const r = standRow(x, z); if (r < 0) return; const d = SG.dep, ax = Math.abs(x) - SG.hx, az = Math.abs(z) - SG.hz, onZ = az >= ax;
   const y = SG.base + r * SG.rise, ry = onZ ? (z > 0 ? Math.PI : 0) : (x > 0 ? -Math.PI / 2 : Math.PI / 2), mid = r * d + d * .55;
   let sx = x, sz = z; if (onZ) sz = Math.sign(z) * (SG.hz + mid); else sx = Math.sign(x) * (SG.hx + mid); if (onZ) sx = Math.round(sx / .6) * .6; else sz = Math.round(sz / .6) * .6;
-  const p = V.me.g.position; p.set(ST.x + sx + Math.sin(ry) * .12, y - .5, ST.z + sz + Math.cos(ry) * .12); V.me.g.rotation.y = ry; V.yaw = ry; V.seated = { y: y - .5, t: 0 };
+  const p = V.me.g.position; p.set(ST.x + sx + Math.sin(ry) * .12, y - .5, ST.z + sz + Math.cos(ry) * .12); V.me.g.rotation.y = ry; V.yaw = ry; V.pitch = Math.max(V.pitch || 0, .3); V.seated = { y: y - .5, t: 0 };
   toastV('💺 Assis · bouge le joystick pour te lever');
 }
 function seatPose(P) { // plie les jambes (cuisses à l'horizontale, tibias vers le bas)
@@ -1162,7 +1164,7 @@ function enterStade(sp) {
 function exitStade() { V.inside = false; V.room = null; V.seated = null; V.me.g.position.y = 0; const o = V.stadeOut || V.spots.find(s => s.kind === 'club') || { x: 0, z: 0 }; V.me.g.position.set(o.x, 0, o.z); V.yaw = Math.PI; V.cam.position.set(o.x, 4, o.z + 8) }
 function stAction(a) {
   const k = V.save.cal, c = V.api.career && V.api.career();
-  if (a === 'sortir') return exitStade();
+  if (a === 'sortir') return V.spec ? endSpectate() : exitStade();
   if (a === 'bureau') { const sp = V.spots.find(q => q.kind === 'club'); if (sp) return clubSpot(sp, true); return }
   if (a === 'sitany') return sitAt(V.me.g.position.x - ST.x, V.me.g.position.z - ST.z);
   if (a === 'siege') return panel(`<h2>💺 Ton siège</h2><p>Une place en tribune avec une plaque à ton nom : <b>${V.save.name || (c && c.me) || 'toi'}</b>. Le stade est vide et silencieux…</p><button class="big" data-v="ok">🪑 M'asseoir 20 min (souvenirs, calme)</button><button class="big sec" data-v="x">Plus tard</button>`,
@@ -1185,6 +1187,7 @@ function stAction(a) {
   }
 }
 function inAction(a) {
+  if (a === 'mate') return mateTalk(); if (a === 'vacday' || a === 'vacend') return vacAct(a);
   const id = V.save.home;
   if (a === 'sortir') return exitHome();
   if (a === 'canape') return house(id);
@@ -1868,6 +1871,122 @@ function autorouteSpot() { // entrée d'autoroute à la sortie de la ville (Fran
   for (const dx of [-5.5, 5.5]) { const pl = new T.Mesh(new T.CylinderGeometry(.15, .15, 6.5, 8), new T.MeshStandardMaterial({ color: 0x9aa0a8, metalness: .6 })); pl.position.set(q.x + dx, 3.25, q.z - 8); V.world.add(pl) }
   V.spots.push({ x: q.x, z: q.z, r: 9, kind: 'autoroute', name: 'Entrée d\'autoroute' });
 }
+// ---------------------------------------------------------------- 👥 COÉQUIPIERS : chacun a sa maison dans la ville, on va chez eux, on sort ensemble
+const hashS = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 };
+const MATE_KINDS = ['studio', 'maison', 'villa', 'penthouse'];
+function mateHomes() {
+  V.mateSpots = []; const c = V.api.career && V.api.career(), R = V.real; if (!c || !R || !c.mates || (c.city && c.city !== cityOf().id)) return;
+  const C = R.C, cand = R.polys.filter(P => !P.water && (P.x1 - P.x0) * (P.z1 - P.z0) > 140 && (P.x1 - P.x0) * (P.z1 - P.z0) < 2400 && P.x0 > C.ground[0] + 70 && P.x1 < C.ground[1] - 70 && P.z0 > C.ground[2] + 70 && P.z1 < C.ground[3] - 70);
+  if (!cand.length) return; const used = new Set();
+  c.mates.slice(0, 14).forEach(m => { let h = hashS(m.n), P = null; for (let t = 0; t < 12 && !P; t++) { const q = cand[(h + t * 7919) % cand.length]; if (!used.has(q)) P = q } if (!P) return; used.add(P);
+    // porte : milieu du mur le plus proche d'une rue
+    let best = null, bd = 1e9; for (let i = 0; i < P.pts.length; i++) { const [ax, az] = P.pts[i], [bx, bz] = P.pts[(i + 1) % P.pts.length], L = Math.hypot(bx - ax, bz - az); if (L < 4) continue; const mx = (ax + bx) / 2, mz = (az + bz) / 2, q = realRoadNear(R, mx, mz), d = Math.hypot(q.x - mx, q.z - mz); if (d < bd) { bd = d; best = { mx, mz, q } } }
+    if (!best) return; const dx = best.q.x - best.mx, dz = best.q.z - best.mz, dl = Math.hypot(dx, dz) || 1, x = best.mx + dx / dl * 1.6, z = best.mz + dz / dl * 1.6;
+    const kind = MATE_KINDS[h % 4], street = (best.q.r && best.q.r.name) || 'le quartier';
+    const tag = label('🏠 Chez ' + m.n.split(' ').slice(-1)[0], '#9cf'); tag.scale.set(4.4, 1.1, 1); tag.position.set(x, 4.4, z); V.world.add(tag);
+    const sp = { x, z, r: 3.4, kind: 'mate', mate: m, house: kind, variant: h % 5, street, name: 'Chez ' + m.n }; V.spots.push(sp); V.mateSpots.push(sp) });
+}
+function lookOf(name) { const h = hashS(name), kits = Object.values(V.api.KIT_IMG || {}); return { skin: h % 6, hair: [0, 0, 2, 3, 4, 1][h % 6], beard: h % 3 === 0 ? 1 + (h >>> 3) % 2 : 0, hairC: (h >>> 5) % 6, col: ['#141416', '#f2f2f2', '#1b2a4a', '#7d8088', '#8b1a1a', '#c8b394'][(h >>> 7) % 6], top: ['hoodie', 'veste', 'doudoune', 'tee'][(h >>> 9) % 4], bot: ['jean', 'jogging', 'jean'][(h >>> 11) % 3], shorts: ['#22304d', '#1a1b1f', '#7d8088'][(h >>> 13) % 3], shoe: ['af1', 'high', 'run'][(h >>> 15) % 3], shoesCol: ['#f4f4f2', '#141416', '#b0001e'][(h >>> 17) % 3], h: .95 + (h % 9) / 100 } }
+function enterMate(sp) {
+  const m = sp.mate; buildInterior(sp.house, sp.variant); closePanel(); if (V.driving) exitCar();
+  V.inside = true; V.room = { id: 'home', o: IN, b: [-9.5, 9.5, -6.5, 6.6], cam: [-9.4, 9.4, -6.5, 6.5], cy: 3.15, spots: V.inSpots.filter(q => q.a === 'sortir' || q.a === 'canape' || q.a === 'tv').concat([{ x: -4.2, z: .8, r: 1.8, kind: 'in', a: 'mate', name: m.n, ic: '💬 ' + m.n.split(' ').slice(-1)[0] }]), solids: V.inSolids, name: '🏠 Chez ' + m.n, mate: sp };
+  if (V.mateP) V.S.remove(V.mateP.g); V.mateP = makePerson(lookOf(m.n)); const tg = label(m.n + (m.num ? ' · n°' + m.num : ''), '#9cf'); tg.position.y = 2.25; V.mateP.g.add(tg); V.mateP.g.position.set(IN.x - 4.2, 0, IN.z + .2); V.mateP.g.rotation.y = 0; V.S.add(V.mateP.g);
+  V.outPos = { x: sp.x, z: sp.z }; V.me.g.position.set(IN.x - 2, 0, IN.z + 5); V.yaw = Math.PI; V.cam.position.set(IN.x - 2, 2, IN.z + 6.5); roomVis(); placeParty();
+  toastV(`🏠 ${m.n} t'ouvre la porte : « Vas-y entre, fais comme chez toi ! »`);
+}
+function mateTalk() {
+  const m = V.room.mate.mate, inP = (V.party || []).some(q => q.n === m.n);
+  panel(`<h2>💬 ${m.n}</h2><p>« Wesh ! Qu'est-ce qu'on fait ? »</p>
+    <button class="big" data-v="match">🏟️ On va voir un match ensemble</button><button class="big sec" data-v="vac">✈️ On part en vacances</button><button class="big sec" data-v="stade">⚽ On va s'entraîner au stade</button>
+    ${inP ? '<button class="big sec" data-v="bye">👋 Tu peux rester chez toi</button>' : '<button class="big sec" data-v="come">🚶 Viens avec moi en ville</button>'}<button class="big sec" data-v="x">Rien, je passais</button>`,
+    v => { closePanel(); if (v === 'x') return; if (v === 'bye') return partyDrop(m.n); joinParty(m.n);
+      if (v === 'match') return matchList(); if (v === 'vac') return vacMenu(); if (v === 'stade') { exitHome(); const st = V.spots.find(q => q.kind === 'club'); if (st) enterStade(st) } else toastV(`🚶 ${m.n} vient avec toi`) });
+}
+// ---- la bande : les potes qui te suivent partout
+function joinParty(n) { V.party = V.party || []; if (V.party.some(q => q.n === n)) return; const P = makePerson(lookOf(n)); const tg = label(n.split(' ').slice(-1)[0], '#7dffb1'); tg.scale.set(1.4, .35, 1); tg.position.y = 2.2; P.g.add(tg); const p = V.me.g.position; P.g.position.set(p.x + 1.5, p.y, p.z + 1.5); V.S.add(P.g); V.party.push({ n, P }); partyHud() }
+function partyDrop(n) { V.party = (V.party || []).filter(q => { if (n && q.n !== n) return true; V.S.remove(q.P.g); return false }); partyHud(); toastV(n ? `👋 ${n} rentre chez lui` : '👋 Tes potes rentrent chez eux') }
+function partyHud() { const el = V.root.querySelector('.vparty'); if (!el) return; const L = V.party || []; el.style.display = L.length ? '' : 'none'; el.textContent = '👥 ' + L.length }
+function placeParty() { const p = V.me.g.position; (V.party || []).forEach((q, i) => { q.P.g.position.set(p.x + 1.2 + i * .9, p.y, p.z + 1 + (i % 2)) }) }
+function partyTick(dt) { const L = V.party; if (!L || !L.length) return; const p = V.me.g.position, f = V.me.g.rotation.y;
+  L.forEach((q, i) => { const g = q.P.g; if (q.seat) { g.position.set(q.seat.x, q.seat.y, q.seat.z); g.rotation.y = q.seat.ry; animate(q.P, 0, dt); seatPose(q.P); return }
+    if (V.driving || V.taxi) { g.visible = false; return } g.visible = true;
+    const tx = p.x - Math.sin(f) * (1.6 + (i >> 1) * 1.2) + Math.cos(f) * (i % 2 ? 1 : -1) * 1.1, tz = p.z - Math.cos(f) * (1.6 + (i >> 1) * 1.2) - Math.sin(f) * (i % 2 ? 1 : -1) * 1.1, dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz);
+    if (d > 25) { g.position.set(tx, p.y, tz); return } const sp = d > .4 ? Math.min(9, d * 2.2) : 0; if (sp) { g.position.x += dx / d * sp * dt; g.position.z += dz / d * sp * dt; g.rotation.y = Math.atan2(dx, dz) } g.position.y = p.y; animate(q.P, sp, dt) }) }
+function partyMenu() { const L = V.party || []; panel(`<h2>👥 Ta bande</h2><p>${L.map(q => q.n).join(', ') || 'Personne'}</p><button class="big" data-v="m">🏟️ Aller voir un match</button><button class="big sec" data-v="v">✈️ Partir en vacances</button><button class="big sec" data-v="d">👋 Tout le monde rentre</button><button class="big sec" data-v="x">Fermer</button>`, v => { closePanel(); if (v === 'm') matchList(); if (v === 'v') vacMenu(); if (v === 'd') partyDrop() }) }
+// ---------------------------------------------------------------- 🎟️ LES MATCHS À ALLER VOIR (Ligue des Champions + championnats), en tribune avec les potes
+const WCLUBS = [['Real Madrid', 'madrid', 'Santiago Bernabéu', '#ffffff', '#1b2a6b', 92], ['Atlético de Madrid', 'madrid', 'Metropolitano', '#cb3524', '#ffffff', 84], ['FC Barcelone', 'barcelone', 'Spotify Camp Nou', '#a50044', '#004d98', 89], ['Arsenal', 'londres', 'Emirates Stadium', '#ef0107', '#ffffff', 88], ['Chelsea', 'londres', 'Stamford Bridge', '#034694', '#ffffff', 83], ['Tottenham', 'londres', 'Tottenham Hotspur Stadium', '#ffffff', '#132257', 80], ['Paris SG', 'paris', 'Parc des Princes', '#004170', '#da291c', 88], ['Olympique de Marseille', 'marseille', 'Orange Vélodrome', '#2faee0', '#ffffff', 80], ['Olympique Lyonnais', 'lyon', 'Groupama Stadium', '#ffffff', '#1b3f8f', 79], ['AS Monaco', 'monaco', 'Stade Louis-II', '#e51b22', '#ffffff', 78], ['Bayern Munich', 'munich', 'Allianz Arena', '#dc052d', '#ffffff', 90], ['Manchester City', 'manchester', 'Etihad Stadium', '#6cabdd', '#ffffff', 91], ['Liverpool', 'liverpool', 'Anfield', '#c8102e', '#ffffff', 89], ['Inter Milan', 'milan', 'San Siro', '#0068a8', '#111111', 86], ['Juventus', 'turin', 'Allianz Stadium', '#111111', '#ffffff', 83], ['Borussia Dortmund', 'dortmund', 'Signal Iduna Park', '#fde100', '#111111', 82]]
+  .map(([n, city, st, c1, c2, f]) => ({ n, city, st, c1, c2, f }));
+function upcomingMatches() {
+  const k = V.save.cal, out = [], mine = new Set(); for (let d = k.d; d < k.d + 15; d++) if (dayEvents(d).some(e => e.k === 'match')) mine.add(d);
+  const ok = c => CITIES.some(x => x.id === c.city);
+  for (let d = k.d; d < k.d + 15; d++) { const dow = d % 7; if (mine.has(d)) continue; const comp = dow === 1 || dow === 2 ? 'Ligue des Champions' : dow === 5 || dow === 6 ? 'Championnat' : null; if (!comp) continue;
+    const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(d * 97 + 13), pool = WCLUBS.filter(ok).slice().sort(() => rnd() - .5);
+    const same = comp === 'Championnat' ? (a, b) => countryOf(a.city) === countryOf(b.city) : () => true;
+    for (let i = 0; i < pool.length - 1 && out.filter(o => o.d === d).length < 3; i++) { const a = pool[i], b = pool.slice(i + 1).find(x => same(a, x) && !out.some(o => o.d === d && (o.home === x || o.away === x))); if (!b || out.some(o => o.d === d && (o.home === a || o.away === a))) continue; out.push({ d, t: comp === 'Ligue des Champions' ? 1260 : 1200 + ((rnd() * 3) | 0) * 60, comp, home: a, away: b, price: comp === 'Ligue des Champions' ? 120 : 55 }) } }
+  return out;
+}
+function countryOf(city) { return { lyon: 'FR', paris: 'FR', marseille: 'FR', monaco: 'FR', madrid: 'ES', barcelone: 'ES', londres: 'EN', manchester: 'EN', liverpool: 'EN', munich: 'DE', dortmund: 'DE', milan: 'IT', turin: 'IT' }[city] || city }
+function matchList() {
+  const L = upcomingMatches(), k = V.save.cal, n = (V.party || []).length;
+  panel(`<h2>🎟️ Matchs à aller voir</h2><p>Les jours où tu ne joues pas. Billets pour toi${n ? ` + ${n} pote${n > 1 ? 's' : ''}` : ''}. ${n ? '' : 'Va chercher des coéquipiers chez eux pour venir avec toi.'}</p>
+    ${L.map((m, i) => `<button class="it" style="width:100%;text-align:left;margin-bottom:6px" data-v="${i}"><b>${m.comp === 'Ligue des Champions' ? '⭐ LDC' : '🏆'} ${m.home.n} – ${m.away.n}</b><br><small>${m.d === k.d ? 'Aujourd\'hui' : DOW[m.d % 7]} ${hm(m.t)} · ${m.home.st} (${(CITIES.find(c => c.id === m.home.city) || {}).n || m.home.city}) · ${eur(m.price * (n + 1))}</small></button>`).join('') || '<p>Aucun match dans les 2 semaines.</p>'}
+    <button class="big sec" data-v="x">Fermer</button>`,
+    v => { closePanel(); if (v === 'x') return; goMatch(L[+v]) });
+}
+function goMatch(m) {
+  const n = (V.party || []).length; if (!pay(m.price * (n + 1), 'billets')) return; const k = V.save.cal;
+  const mins = (m.d - k.d) * 1440 + (m.t - 30 - k.t); if (mins > 0) advance(mins, true);
+  const C = CITIES.find(c => c.id === m.home.city), go = () => spectate(m);
+  if (C && C.id !== cityOf().id) { toastV(`${C.tr === 'avion' ? '✈️' : '🚆'} Direction ${C.n} pour le match !`); travel(C, C.tr || 'train', go) } else go();
+}
+function spectate(m) {
+  V.spec = { home: m.home, away: m.away, comp: m.comp, sc: [0, 0], min: 0, ev: 0 }; if (V.stadeG) { V.S.remove(V.stadeG); V.stadeG = null } buildStade();
+  const st = V.spots.find(q => q.kind === 'club') || { x: 0, z: 0 }; enterStade(st);
+  const g = V.stadeG, cr = new T.Group(); g.add(cr); V.specG = cr;
+  // tribunes pleines : supporters (couleurs des deux clubs)
+  const S = V.stSeats.filter(([x, z]) => Math.random() < .8 && !(Math.abs(x - 4) < 4 && z > 33 && z < 42)), body = new T.InstancedMesh(new T.BoxGeometry(.42, .55, .3), new T.MeshStandardMaterial({ roughness: .9 }), S.length), head = new T.InstancedMesh(new T.SphereGeometry(.14, 8, 6), new T.MeshStandardMaterial({ roughness: .8 }), S.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), col = new T.Color();
+  const H1 = new T.Color(m.home.c1), H2 = new T.Color(m.home.c2), A1 = new T.Color(m.away.c1), skins = [0xf1c27d, 0xc68642, 0x8d5524, 0xe0ac69, 0x5c3a21];
+  S.forEach(([x, z, ry, y], i) => { const away = x > 30 && z < -10; e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y + .78, z); m4.compose(v, q, one); body.setMatrixAt(i, m4); body.setColorAt(i, away ? A1 : Math.random() < .7 ? H1 : Math.random() < .5 ? H2 : col.setHex(0x2a2d33)); v.set(x, y + 1.2, z); m4.compose(v, q, one); head.setMatrixAt(i, m4); head.setColorAt(i, col.setHex(skins[i % 5])) });
+  cr.add(body, head); V.specCrowd = cr;
+  // les 22 joueurs et le ballon
+  V.specP = []; const N = V.lo ? 7 : 11;
+  for (let t = 0; t < 2; t++) for (let i = 0; i < N; i++) { const tm = t ? m.away : m.home, P = makePerson({ skin: (i * 3 + t) % 6, hair: i % 5, hairC: i % 6, col: tm.c1, shorts: tm.c2, shoesCol: '#111', kit: null, h: .97 + (i % 5) / 50 }); const home = [(t ? 1 : -1) * (i === 0 ? 40 : 8 + (i % 4) * 9), ((i % 5) - 2) * 10]; P.g.position.set(ST.x + home[0], 0, ST.z + home[1]); g.add(P.g); P.g.position.set(home[0], 0, home[1]); V.specP.push({ P, t, home, i }) }
+  const ball = new T.Mesh(new T.SphereGeometry(.22, 14, 10), new T.MeshStandardMaterial({ color: 0xffffff, roughness: .4 })); ball.position.set(0, .22, 0); g.add(ball); V.specBall = { m: ball, tx: 0, tz: 0, t: 0 };
+  // toi et ta bande, assis côte à côte dans la tribune principale
+  sitAt(4, 36.5); (V.party || []).forEach((q, i) => { const x = 4 + (i + 1) * .6 * (i % 2 ? -1 : 1) * Math.ceil((i + 1) / 2); q.seat = { x: ST.x + x, y: SG.base + 6 * SG.rise - .5, z: ST.z + 31 + 6 * SG.dep + SG.dep * .55, ry: Math.PI } });
+  V.room.name = `🏟️ ${m.comp} · ${m.home.n} – ${m.away.n}`; specBar(true);
+  toastV(`🏟️ ${m.home.st} plein à craquer ! ${m.home.n} – ${m.away.n}, coup d'envoi…`);
+}
+function specBar(on) { const el = V.root.querySelector('.vspec'); if (el) el.style.display = on ? 'flex' : 'none' }
+function specTick(dt) {
+  const S = V.spec; if (!S || !V.specP || !(V.inside && V.room && V.room.id === 'stade')) return;
+  const before = Math.floor(S.min); S.min = Math.min(90, S.min + dt * (S.fast ? 6 : .6)); const B = V.specBall;
+  // le ballon va de joueur en joueur, avance vers un but ; le plus proche de chaque équipe le suit
+  B.t -= dt; if (B.t <= 0) { const att = Math.random() < .5 ? 0 : 1, dir = att ? -1 : 1; B.tx = Math.max(-40, Math.min(40, B.m.position.x + dir * (6 + Math.random() * 16))); B.tz = Math.max(-24, Math.min(24, B.m.position.z + (Math.random() - .5) * 24)); B.t = 1 + Math.random() * 1.4 }
+  B.m.position.x += (B.tx - B.m.position.x) * Math.min(1, dt * 1.6); B.m.position.z += (B.tz - B.m.position.z) * Math.min(1, dt * 1.6);
+  for (const p of V.specP) { const g = p.P.g, bx = B.m.position.x, bz = B.m.position.z; let tx = p.home[0] + bx * .35, tz = p.home[1] * .8 + bz * .3; if (p.i === 0) { tx = p.home[0]; tz = Math.max(-3, Math.min(3, bz * .1)) }
+    const near = V.specP.filter(q => q.t === p.t && q.i).sort((a, b) => a.P.g.position.distanceToSquared(B.m.position) - b.P.g.position.distanceToSquared(B.m.position))[0]; if (near === p) { tx = bx; tz = bz }
+    const dx = tx - g.position.x, dz = tz - g.position.z, d = Math.hypot(dx, dz), sp = d > .5 ? Math.min(7, d * 1.5) : 0; if (sp) { g.position.x += dx / d * sp * dt; g.position.z += dz / d * sp * dt; g.rotation.y = Math.atan2(dx, dz) } else g.rotation.y = Math.atan2(bx - g.position.x, bz - g.position.z); animate(p.P, sp, dt) }
+  // occasions et buts (selon le niveau des clubs)
+  if (Math.floor(S.min) !== before && S.min < 90) { const ph = S.home.f / (S.home.f + S.away.f); if (Math.random() < .03) { const t = Math.random() < ph + .05 ? 0 : 1; S.sc[t]++; S.jump = 2.5; B.tx = t ? -42 : 42; B.tz = 0; buzz(120); toastV(`⚽ BUUUT ! ${t ? S.away.n : S.home.n} (${Math.floor(S.min)}') · ${S.sc[0]} - ${S.sc[1]}`) } }
+  if (S.jump > 0) { S.jump -= dt; V.specCrowd.position.y = Math.abs(Math.sin(S.jump * 9)) * .35 } else V.specCrowd.position.y = 0;
+  if (Math.floor(S.min) !== before && V.stScr) { const cv = V.stScr.tex.image; V.stScr.draw(cv.getContext('2d'), cv.width, cv.height); V.stScr.tex.needsUpdate = true }
+  const bar = V.root.querySelector('.vspec .t'); if (bar) bar.textContent = `${S.home.n} ${S.sc[0]} - ${S.sc[1]} ${S.away.n} · ${Math.floor(S.min)}'`;
+  if (S.min >= 90 && !S.done) { S.done = true; panel(`<h2>🏁 Fin du match</h2><p>${S.comp} · <b>${S.home.n} ${S.sc[0]} - ${S.sc[1]} ${S.away.n}</b></p><p>${(V.party || []).length ? 'Une super soirée au stade avec tes potes 🔥' : 'Quelle ambiance !'}</p><button class="big" data-v="x">Sortir du stade</button>`, () => { closePanel(); endSpectate() }) }
+}
+function endSpectate() { for (const q of V.party || []) q.seat = null; V.spec = null; specBar(false); if (V.stadeG) { V.S.remove(V.stadeG); V.stadeG = null } V.specP = null; exitStade(); placeParty() }
+// ---------------------------------------------------------------- ✈️ VACANCES avec les potes : vol + villa de vacances
+const VACS = [['Marbella', '🇪🇸', 'villa', 3800], ['Dubaï', '🇦🇪', 'penthouse', 6500], ['Mykonos', '🇬🇷', 'villa', 4200], ['Miami', '🇺🇸', 'penthouse', 7200], ['Marrakech', '🇲🇦', 'villa', 2600]];
+function vacMenu() { const n = (V.party || []).length + 1;
+  panel(`<h2>✈️ Partir en vacances</h2><p>${n > 1 ? `Toi + ${n - 1} pote${n > 2 ? 's' : ''}.` : 'Seul ? Va chercher des coéquipiers chez eux.'} 3 jours, vol + villa (attention aux entraînements !).</p><div class="grid">${VACS.map(([v, f, k, p], i) => `<button class="it" data-v="${i}">${f} <b>${v}</b><br><small>${eur(p + 650 * n)}</small></button>`).join('')}</div><button class="big sec" data-v="x">Plus tard</button>`,
+    v => { closePanel(); if (v === 'x') return; const [nm, f, kind, p] = VACS[+v]; if (!pay(p + 650 * n, 'vacances')) return; vacGo(nm, f, kind) }) }
+function vacGo(nm, f, kind) {
+  V.paused = true; const ov = el(`<div class="panel" style="background:linear-gradient(180deg,#6fb7ea,#cfe9fb)"><div style="text-align:center;width:100%"><div style="font-size:64px">✈️</div><h2 style="margin:6px 0">Vol pour ${nm} ${f}</h2><p>Villa de vacances avec piscine…</p></div></div>`); V.root.appendChild(ov);
+  setTimeout(() => { ov.remove(); V.paused = false; advance(180, true); buildInterior(kind, 2, 'vac'); V.inside = true; V.vac = nm;
+    V.room = { id: 'home', o: IN, b: [-9.5, 9.5, kind === 'villa' ? -13 : -6.5, 6.6], cam: [-9.4, 9.4, kind === 'villa' ? -14 : -6.5, 6.5], cy: 3.15, spots: V.inSpots.filter(q => q.a !== 'sortir').concat([{ x: -2, z: 6.1, r: 1.6, kind: 'in', a: 'vacend', name: 'Rentrer', ic: '✈️ Rentrer' }, { x: 0, z: kind === 'villa' ? -8.5 : 4, r: 2.5, kind: 'in', a: 'vacday', name: 'Profiter', ic: '☀️ Profiter' }]), solids: V.inSolids, name: `🏝️ Vacances à ${nm}`, vac: true };
+    V.me.g.position.set(IN.x - 2, 0, IN.z + 4); V.yaw = Math.PI; roomVis(); placeParty(); toastV(`🏝️ Bienvenue à ${nm} ! Piscine, soleil… ☀️ Profiter = une journée de vacances`) }, 2600);
+}
+function vacAct(a) { if (a === 'vacday') { advance(1440, true); V.save.forme = Math.min(100, (V.save.forme || 0) + 25); save(); toastV('☀️ Une journée au soleil avec la bande · forme +25 %') } if (a === 'vacend') { V.vac = null; const home = CITIES.find(c => c.id === (V.save.homeCity || V.save.city)) || cityOf(); toastV('✈️ Retour à la maison'); travel(home, home.tr === 'avion' ? 'avion' : 'avion') } }
 // ---------------------------------------------------------------- 🚕 TAXI · 🗺️ GRAND PLAN · repères 3D
 const TAXI_COL = { paris: 0x15171b, londres: 0x111111, lyon: 0xf2f2f2, marseille: 0xf2f2f2, madrid: 0xf4f4f4 };
 const fmtD = d => d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
@@ -1881,6 +2000,7 @@ function allDest() {
   add('🚆', 'Gare', F(s => s.kind === 'travel' && s.mode === 'train'), 'Voyager'); add('✈️', 'Aéroport', F(s => s.kind === 'travel' && s.mode === 'avion'), 'Voyager'); add('🛩️', 'Jet privé', F(s => s.kind === 'pilot'), 'Voyager');
   add('🚗', 'Concession auto', F(s => s.kind === 'cars'), 'Voyager'); add('🚓', 'Commissariat', F(s => s.kind === 'police'), 'Essentiel');
   const SI = { apple: '📱', maillots: '👕', chaussures: '👟', luxe: '💎', immo: '🏡' };
+  for (const s of V.mateSpots || []) add('🏠', s.name, s, 'Coéquipiers');
   for (const s of V.spots) if (s.kind === 'shop' && s.name) add(SI[s.shop] || '🛒', s.name, s, 'Magasins');
   for (const s of V.spots) if (s.kind === 'food' && s.name) add('🍽️', s.name, s, 'Manger');
   for (const s of V.spots) if (s.fmt) add('⚽', { city: 'City stade', five: 'Five (foot à 5)', plage: 'Foot sur la plage' }[s.fmt] || 'Terrain', s, 'Sport');
@@ -1895,7 +2015,7 @@ const routePts = (x0, z0, x1, z1, car) => V.real ? realRoute(V.real, x0, z0, x1,
 function taxiMenu() {
   if (V.taxi) return toastV('🚕 Tu es déjà dans le taxi');
   if (V.inside && !(V.room && V.room.id === 'mall')) return toastV('🚕 Sors d\'abord pour prendre un taxi');
-  const L = allDest().filter(d => d.d > 30).sort((a, b) => a.d - b.d), groups = ['Essentiel', 'Voyager', 'Monuments', 'Magasins', 'Manger', 'Sport'].filter(g => L.some(d => d.grp === g));
+  const L = allDest().filter(d => d.d > 30).sort((a, b) => a.d - b.d), groups = ['Essentiel', 'Coéquipiers', 'Voyager', 'Monuments', 'Magasins', 'Manger', 'Sport'].filter(g => L.some(d => d.grp === g));
   panel(`<h2>🚕 Commander un taxi</h2><p>Choisis où tu vas : le taxi arrive, tu montes et il t'emmène par les vraies rues. Pendant le trajet tu peux appuyer sur ⏩ pour arriver direct. Solde : <b>${eur(V.save.money)}</b></p>
     ${groups.map(g => `<h3 style="margin:12px 0 6px">${g}</h3><div class="grid">${L.map((d, i) => [d, i]).filter(([d]) => d.grp === g).map(([d, i]) => `<button class="it" data-v="${i}">${d.ic} <b>${d.name}</b><br><small>${fmtD(d.d)} · ${taxiPrice(d.d)} €</small></button>`).join('')}</div>`).join('')}
     <button class="big sec" data-v="x">Annuler</button>`, v => { closePanel(); if (v !== 'x') taxiGo(L[+v]) });
@@ -2008,6 +2128,7 @@ function onAction() {
   if (s.kind === 'cars') return carShop();
   if (s.kind === 'travel') return travelSpot(s);
   if (s.kind === 'police') return policeStation(s);
+  if (s.kind === 'mate') return enterMate(s);
   if (s.kind === 'autoroute') { if (V.HWY) return V.HWY.menu(s); return toastV('🛣️ Autoroute indisponible') }
   if (s.kind === 'terrasse') return sitTerrace(s);
   if (s.kind === 'club') return clubSpot(s);
@@ -2070,7 +2191,7 @@ function frame(now) {
     if (V.IMMO && V.inside && V.room && V.room.id === 'visit') V.IMMO.tick(dt);
     if (V.inside && V.room && V.room.id === 'lux') for (const n of V.luxNpcs || []) { const g = n.P.g, me = V.me.g.position, a = Math.atan2(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z); if (Math.hypot(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z) < 5) g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 3); animate(n.P, 0, dt) }
     for (const g of V.guests || []) { const a = Math.atan2(V.me.g.position.x - g.P.g.position.x, V.me.g.position.z - g.P.g.position.z); g.P.g.rotation.y = a; animate(g.P, 0, dt) }
-    if (V.MALL) V.MALL.tick(dt); if (V.HWY) V.HWY.tick(dt);
+    if (V.MALL) V.MALL.tick(dt); if (V.HWY) V.HWY.tick(dt); try { partyTick(dt); specTick(dt) } catch (e) { console.warn('bande', e) }
     try { policeTick(dt) } catch (e) { console.warn('police', e) } if (V.street && V.street.tick && !V.inside) V.street.tick(performance.now() / 1000);
     if (V.traffic && !V.inside) { V.traffic.tick(dt, V.driving ? null : V.me.g.position, V.me.g.position); if (!V.driving && !V.fly) V.traffic.push(V.me.g.position) }
     if (V.SO) try { V.SO.frame(dt) } catch (e) { console.error(e); V.SO = null }
@@ -2080,7 +2201,7 @@ function frame(now) {
   if (!V.paused) tickClock(dt);
   if (!V.paused) { gpsTick(dt); V.mmT = (V.mmT || 0) + dt; if (V.mmT > .1) { V.mmT = 0; minimap() }
     V.near = V.fly ? { t: 'fly' } : V.driving ? { t: 'exit' } : nearest(); if (!V.driving && !V.near && V.car && Math.hypot(V.car.x - V.me.g.position.x, V.car.z - V.me.g.position.z) < 3.2) V.near = { t: 'car' }; const b = V.actBtn;
-    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' || V.near.t === 'snpc' ? '💬 Parler' : V.near.t === 'lnpc' ? '💬 Parler' : V.near.t === 'bay' || V.near.t === 'lbay' ? '👀 Regarder' : V.near.t === 'peer' ? '🌐 ' + V.near.name : V.near.t === 'out' ? '🎉 Mes amis' : ({ in: V.near.s && V.near.s.ic, vis: V.near.s && V.near.s.ic, st: V.near.s && V.near.s.ic, mall: V.near.s && V.near.s.ic, mallEnter: '🛍️ Entrer', terrasse: '☕ S\'asseoir', police: '🚓 Entrer', autoroute: '🛣️ Autoroute', sh: V.near.s && V.near.s.ic, lx: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
+    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' || V.near.t === 'snpc' ? '💬 Parler' : V.near.t === 'lnpc' ? '💬 Parler' : V.near.t === 'bay' || V.near.t === 'lbay' ? '👀 Regarder' : V.near.t === 'peer' ? '🌐 ' + V.near.name : V.near.t === 'out' ? '🎉 Mes amis' : ({ in: V.near.s && V.near.s.ic, vis: V.near.s && V.near.s.ic, st: V.near.s && V.near.s.ic, mall: V.near.s && V.near.s.ic, mallEnter: '🛍️ Entrer', terrasse: '☕ S\'asseoir', police: '🚓 Entrer', autoroute: '🛣️ Autoroute', mate: '🏠 Toquer', sh: V.near.s && V.near.s.ic, lx: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
     V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : V.near && V.near.t === 'out' ? '🎉 ' + V.near.name : V.near && (V.near.t === 'bay' || V.near.t === 'lbay') ? (V.near.t === 'lbay' ? '💎 ' : '👟 ') + V.near.b.name : V.inside ? V.room.name : V.fly ? '✈️ En vol' : '📍 ' + cityOf().n;
   }
   // caméra 3e personne
@@ -2108,7 +2229,7 @@ function bindControls() {
   let jid = null, cid = null, cx0 = 0, cy0 = 0;
   const jmove = (t) => { const r = joy.getBoundingClientRect(), x = t.clientX - r.left - r.width / 2, y = t.clientY - r.top - r.height / 2, l = Math.min(1, Math.hypot(x, y) / 55), a = Math.atan2(y, x); V.joy.x = -Math.cos(a) * l; V.joy.z = -Math.sin(a) * l; knob.style.transform = `translate(${Math.cos(a) * l * 45}px,${Math.sin(a) * l * 45}px)` };
   V.root.addEventListener('pointerdown', e => {
-    if (V.paused || e.target.closest('button,.panel,.mini,.vtaxibar,.vzoom,.vfight,.vhw')) return; const r = joy.getBoundingClientRect();
+    if (V.paused || e.target.closest('button,.panel,.mini,.vtaxibar,.vzoom,.vfight,.vhw,.vspec')) return; const r = joy.getBoundingClientRect();
     if (e.clientX < innerWidth * .45 && e.clientY > innerHeight * .35 || (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom)) { jid = e.pointerId; jmove(e) }
     else { cid = e.pointerId; cx0 = e.clientX; cy0 = e.clientY; V.camDrag = true }
   });
@@ -2127,7 +2248,7 @@ function leave() {
   save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { v: () => V, punch: () => punch(), shoot: () => shoot(), home: () => enterHome(), stade: sp => enterStade(sp), sit: (x, z) => sitAt(x, z), rebuild: () => rebuildMe(), jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { v: () => V, enterMate: s => enterMate(s), join: n => joinParty(n), matches: () => upcomingMatches(), spectate: m => spectate(m), punch: () => punch(), shoot: () => shoot(), home: () => enterHome(), stade: sp => enterStade(sp), sit: (x, z) => sitAt(x, z), rebuild: () => rebuildMe(), jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load(); V.inside = false; V.room = null; V.inter = null; V.interLights = null; V.shopG = null; V.luxG = null; V.stadeG = null; V.stadeC = null;   // nouvelle scène à chaque ouverture : les pièces en cache (intérieur, boutiques, stade) sont reconstruites dedans ; une pièce (stade, maison…) restée active en quittant ne doit pas suivre à la réouverture
   { const raw = api.career; if (raw && !raw.__club) { api.career = function () { const c = raw.apply(this, arguments); if (c && c.short) { const id = CLUB_CITY[c.short]; if (id) c.city = id; if (CLUB_STADE[c.short]) c.stade = CLUB_STADE[c.short] } return c }; api.career.__club = 1 } }
@@ -2146,8 +2267,8 @@ export async function open(api) {
   if (!document.getElementById('ville-css')) { const s = document.createElement('style'); s.id = 'ville-css'; s.textContent = css; document.head.appendChild(s) }
   V.root = el(`<div id="ville"><canvas></canvas>
     <div class="vtop"><div class="vstat"><span class="chip vcal">--:--</span><span class="sep"></span><span class="chip vmoney">€</span><button class="btn vspd">×1</button></div><span class="chip vplace">Ville</span><span class="chip vnet"></span></div>
-    <div class="vdock"><button class="btn vgpsb" aria-label="GPS"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button><button class="btn vtaxib" aria-label="Taxi" style="font-size:20px">🚕</button><button class="btn vcarb" aria-label="Voiture"><svg viewBox="0 0 24 24"><path d="M5 16V12l2-5h10l2 5v4"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16.5" r=".6"/><circle cx="16.5" cy="16.5" r=".6"/></svg></button><button class="btn vphone" aria-label="Téléphone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button class="btn vlook" aria-label="Style"><svg viewBox="0 0 24 24"><path d="M8 3l-4 3 2 4 2-1v12h8V9l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg></button><button class="btn vhome" aria-label="Maison"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button><button class="btn vquit" aria-label="Quitter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="vgps" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:58px;background:#0b2a3acc;border:1px solid #22d3ff88;border-radius:14px;padding:8px 14px;text-align:center;font-weight:700;min-width:220px"></div><canvas class="mini" width="240" height="240"></canvas><div class="vwanted" style="display:none"></div><div class="vhw" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 40px);background:rgba(20,50,120,.82);border:1px solid #8fb4ff;border-radius:16px;padding:8px 10px;gap:8px;align-items:center;font-weight:800;pointer-events:auto"><span class="t">🛣️</span><button class="btn" data-h="50">⏩ +50 km</button><button class="btn" data-h="all">🏁 Arriver</button><button class="btn" data-h="q">✖</button></div><div class="vfight"><button class="btn vpunch" aria-label="Coup de poing">👊</button><button class="btn vkick" aria-label="Coup de pied">🦶</button><button class="btn vgun" aria-label="Tirer" style="display:none">🔫</button></div><div class="vzoom"><button class="btn" data-z="in">＋</button><button class="btn" data-z="out">－</button></div><div class="vtaxibar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(12,14,20,.78);border:1px solid #ffd21f88;border-radius:18px;padding:10px 12px;gap:10px;align-items:center;font-weight:800;pointer-events:auto"><span class="vtaxit">🚕</span><button class="btn" data-t="skip">⏩ Arriver</button><button class="btn" data-t="stop">🛑 Descendre ici</button></div><div class="vspeed" style="position:absolute;right:150px;bottom:150px;font:900 22px Barlow,Arial;text-shadow:0 2px 6px #000"></div><div class="joy"><i></i></div><button class="run">SPRINT</button><div class="vsteer" style="display:none"><button class="stl" aria-label="Gauche">◀</button><button class="str" aria-label="Droite">▶</button></div><div class="vped" style="display:none"><button class="park">🅿️<small>Se garer</small></button><button class="brk">FREIN<small>recul</small></button><button class="gas">GAZ</button></div><button class="act">Parler</button>
+    <div class="vdock"><button class="btn vgpsb" aria-label="GPS"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button><button class="btn vtaxib" aria-label="Taxi" style="font-size:20px">🚕</button><button class="btn vticket" aria-label="Matchs" style="font-size:20px">🎟️</button><button class="btn vcarb" aria-label="Voiture"><svg viewBox="0 0 24 24"><path d="M5 16V12l2-5h10l2 5v4"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16.5" r=".6"/><circle cx="16.5" cy="16.5" r=".6"/></svg></button><button class="btn vphone" aria-label="Téléphone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button class="btn vlook" aria-label="Style"><svg viewBox="0 0 24 24"><path d="M8 3l-4 3 2 4 2-1v12h8V9l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg></button><button class="btn vhome" aria-label="Maison"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button><button class="btn vquit" aria-label="Quitter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="vgps" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:58px;background:#0b2a3acc;border:1px solid #22d3ff88;border-radius:14px;padding:8px 14px;text-align:center;font-weight:700;min-width:220px"></div><canvas class="mini" width="240" height="240"></canvas><div class="vwanted" style="display:none"></div><button class="btn vparty" style="display:none;position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 250px);font-weight:800">👥</button><div class="vspec" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 40px);background:rgba(10,12,20,.82);border:1px solid #ffd34d88;border-radius:16px;padding:8px 10px;gap:8px;align-items:center;font-weight:800;pointer-events:auto"><span class="t">🏟️</span><button class="btn" data-s="fast">⏩ Accélérer</button><button class="btn" data-s="out">🚪 Partir</button></div><div class="vhw" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 40px);background:rgba(20,50,120,.82);border:1px solid #8fb4ff;border-radius:16px;padding:8px 10px;gap:8px;align-items:center;font-weight:800;pointer-events:auto"><span class="t">🛣️</span><button class="btn" data-h="50">⏩ +50 km</button><button class="btn" data-h="all">🏁 Arriver</button><button class="btn" data-h="q">✖</button></div><div class="vfight"><button class="btn vpunch" aria-label="Coup de poing">👊</button><button class="btn vkick" aria-label="Coup de pied">🦶</button><button class="btn vgun" aria-label="Tirer" style="display:none">🔫</button></div><div class="vzoom"><button class="btn" data-z="in">＋</button><button class="btn" data-z="out">－</button></div><div class="vtaxibar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(12,14,20,.78);border:1px solid #ffd21f88;border-radius:18px;padding:10px 12px;gap:10px;align-items:center;font-weight:800;pointer-events:auto"><span class="vtaxit">🚕</span><button class="btn" data-t="skip">⏩ Arriver</button><button class="btn" data-t="stop">🛑 Descendre ici</button></div><div class="vspeed" style="position:absolute;right:150px;bottom:150px;font:900 22px Barlow,Arial;text-shadow:0 2px 6px #000"></div><div class="joy"><i></i></div><button class="run">SPRINT</button><div class="vsteer" style="display:none"><button class="stl" aria-label="Gauche">◀</button><button class="str" aria-label="Droite">▶</button></div><div class="vped" style="display:none"><button class="park">🅿️<small>Se garer</small></button><button class="brk">FREIN<small>recul</small></button><button class="gas">GAZ</button></div><button class="act">Parler</button>
     <div class="panel vload"><div class="card"><h2>🏙️ Alonek City</h2><p>Chargement de la ville…</p></div></div></div>`);
   document.body.appendChild(V.root);
   V.actBtn = V.root.querySelector('.act'); V.hudPlace = V.root.querySelector('.vplace'); V.hudNet = V.root.querySelector('.vnet');
@@ -2156,7 +2277,7 @@ export async function open(api) {
   V.root.querySelector('.vphone').onclick = () => phone();
   V.root.querySelector('.vcal').onclick = () => { V.tab = 'agenda'; phone() };
   V.root.querySelector('.vspd').onclick = () => speedBtn();
-  V.root.querySelector('.vgpsb').onclick = () => gpsMenu(); V.root.querySelector('.mini').onclick = () => (V.inside && V.room && V.room.id === 'mall' && V.MALL) ? V.MALL.plan() : bigMap(); V.root.querySelector('.vtaxib').onclick = () => taxiMenu(); V.root.querySelector('.vhw').onclick = e => { const b = e.target.closest('[data-h]'); if (!b || !V.HWY) return; const h = b.dataset.h; if (h === 'q') V.HWY.quit(); else V.HWY.skip(h === 'all' ? 1e5 : 50) }; V.root.querySelector('.vpunch').onclick = () => punch(); V.root.querySelector('.vkick').onclick = () => kick(); V.root.querySelector('.vgun').onclick = () => shoot(); combatHud(); V.root.querySelector('.vzoom').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * (b.dataset.z === 'in' ? 1 / 1.4 : 1.4))); toastV(V.zoom > 2.5 ? '🔭 Vue de loin' : V.zoom < .9 ? '🔍 Vue rapprochée' : '🎥 Vue normale') }; { let pd = 0; const two = e => { const t = e.touches; if (t.length !== 2 || [...t].some(q => q.clientX < innerWidth * .45 && q.clientY > innerHeight * .35)) return 0; return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) };   // pincer pour zoomer / dézoomer
+  V.root.querySelector('.vgpsb').onclick = () => gpsMenu(); V.root.querySelector('.mini').onclick = () => (V.inside && V.room && V.room.id === 'mall' && V.MALL) ? V.MALL.plan() : bigMap(); V.root.querySelector('.vtaxib').onclick = () => taxiMenu(); V.root.querySelector('.vticket').onclick = () => matchList(); V.root.querySelector('.vparty').onclick = () => partyMenu(); V.root.querySelector('.vspec').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || !V.spec) return; if (b.dataset.s === 'fast') { V.spec.fast = !V.spec.fast; b.textContent = V.spec.fast ? '▶️ Normal' : '⏩ Accélérer' } else endSpectate() }; V.root.querySelector('.vhw').onclick = e => { const b = e.target.closest('[data-h]'); if (!b || !V.HWY) return; const h = b.dataset.h; if (h === 'q') V.HWY.quit(); else V.HWY.skip(h === 'all' ? 1e5 : 50) }; V.root.querySelector('.vpunch').onclick = () => punch(); V.root.querySelector('.vkick').onclick = () => kick(); V.root.querySelector('.vgun').onclick = () => shoot(); combatHud(); V.root.querySelector('.vzoom').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * (b.dataset.z === 'in' ? 1 / 1.4 : 1.4))); toastV(V.zoom > 2.5 ? '🔭 Vue de loin' : V.zoom < .9 ? '🔍 Vue rapprochée' : '🎥 Vue normale') }; { let pd = 0; const two = e => { const t = e.touches; if (t.length !== 2 || [...t].some(q => q.clientX < innerWidth * .45 && q.clientY > innerHeight * .35)) return 0; return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) };   // pincer pour zoomer / dézoomer
     V.root.addEventListener('touchstart', e => { pd = two(e) }, { passive: true }); V.root.addEventListener('touchmove', e => { const d = two(e); if (d && pd) { V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * pd / d)); pd = d } }, { passive: true }) }
   V.root.addEventListener('wheel', e => { V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * (e.deltaY > 0 ? 1.12 : 1 / 1.12))) }, { passive: true });
   V.root.querySelector('.vcarb').onclick = () => { if (!V.save.car) { toastV('Pas encore de voiture : va à la concession (🧭 GPS → Concession)'); gpsStart(V.spots.find(s => s.kind === 'cars'), 'Concession') } else if (V.driving) exitCar(); else callCar(false) };

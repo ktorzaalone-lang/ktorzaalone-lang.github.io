@@ -1,4 +1,10 @@
 # Changelog
+## v18.6 — Coéquipiers, matchs à voir, vacances
+- 🏠 Tes coéquipiers habitent dans ta ville : chacun a sa maison (studio, maison, villa ou penthouse, déco différente) sur une vraie rue, étiquette « Chez … » au-dessus de la porte, dans le plan et le taxi (rubrique Coéquipiers). Tu toques, tu entres, tu discutes.
+- 👥 La bande : invite un coéquipier à venir avec toi ; il te suit en ville, au stade, en voyage (bouton 👥 pour gérer).
+- 🎟️ Matchs à aller voir (nouveau bouton) : Ligue des Champions le mardi/mercredi, championnats le week-end, les jours où tu ne joues pas. Billets pour toi et ta bande, train/avion si c'est dans une autre ville, puis tu es en tribune : stade plein aux couleurs du club, 22 joueurs, ballon, buts, tableau d'affichage, le public saute à chaque but, tes potes assis à côté de toi. ⏩ pour accélérer.
+- ✈️ Vacances avec les potes : Marbella, Dubaï, Mykonos, Miami, Marrakech — vol, villa avec vue mer et piscine, « Profiter » une journée (forme +25 %), puis retour.
+
 ## v18.5 — Vraies rues
 - Vrai coup de poing (le bras part vers l'avant : direct puis crochet, l'autre bras en garde). 🦶 Coup de pied à part. Certains passants encaissent et se défendent.
 - Voitures : uniquement sur les vraies rues (plus dans les cours, passages ni immeubles), sur la voie de DROITE, elles préfèrent aller tout droit, s'arrêtent aux feux rouges.
