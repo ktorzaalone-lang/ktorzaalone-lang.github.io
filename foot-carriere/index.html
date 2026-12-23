@@ -320,7 +320,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='19.8.1';
+const APP_VER='19.9';
 
 // =====================================================================  données
 function parse(src){
@@ -837,6 +837,15 @@ function dataMigrate(k){try{if(!k||k.dv>=2||!k.table)return;const li=k.L;if(!LEA
     if(k.cl&&k.cl.teams)k.cl.teams=k.cl.teams.map(([a,b])=>{const mm=dupMap(a);return[a,b<mm.length?mm[b]:Math.min(b,LEAGUES[a].clubs.length-1)]})}
   if(k.cl&&k.cl.teams)k.cl.teams=k.cl.teams.map(([a,b])=>[a,Math.min(b,LEAGUES[a]?LEAGUES[a].clubs.length-1:0)]);k.dv=2}catch(e){}}
 function load(){try{const s=localStorage.getItem(SAVE);if(s){const k=JSON.parse(s);dataMigrate(k);if(k&&(k.v===2||k.v===3)&&LEAGUES[k.L]&&LEAGUES[k.L].clubs[k.C]){if(k.v===2){k.v=3;k.troph={lg:0,cl:0};k.prevPos=null}if(!k.eu&&!k.temp){delete k.cl;clSetup(k)}trApply(k);K=k;if(!K.lineup||!K.lineup.length)autoLineup(K)}}}catch(e){}}
+// ---------------------------------------------------------------- 💾 carrières sauvegardées (au choix) : jusqu'à 6 emplacements, chacun garde la carrière ET la vie en ville
+const SLOTS='fc_slots';
+function slotsGet(){try{return JSON.parse(localStorage.getItem(SLOTS)||'[]')}catch(e){return[]}}
+function slotsSet(a){try{localStorage.setItem(SLOTS,JSON.stringify(a));return true}catch(e){toast('Plus de place pour sauvegarder 😕 supprime une ancienne carrière');return false}}
+function slotLabel(k){try{const c=LEAGUES[k.L].clubs[k.C];return(k.mode==='M'?'🧑‍💼 Manager':'⚽ '+((k.me&&k.me.name)||'Joueur'))+' · '+c.name+' · saison '+(k.season||2026)+'/'+String((k.season||2026)+1).slice(2)}catch(e){return'Carrière'}}
+function slotSave(){if(!K||K.temp)return false;save();const a=slotsGet(),seed=K.seed,o={seed,at:Date.now(),label:slotLabel(K),K:localStorage.getItem(SAVE),vie:localStorage.getItem('fc_vie')};const i=a.findIndex(x=>x.seed===seed);if(i>=0)a[i]=o;else{if(a.length>=6){toast('6 carrières max · supprime-en une d\'abord');return false}a.unshift(o)}return slotsSet(a)}
+function slotLoad(sd){const o=slotsGet().find(x=>String(x.seed)===String(sd));if(!o)return;try{localStorage.setItem(SAVE,o.K);if(o.vie)localStorage.setItem('fc_vie',o.vie);else localStorage.removeItem('fc_vie')}catch(e){}K=null;load();toast('📂 Carrière chargée : '+o.label);go(K?'hub':'menu')}
+function slotDel(sd){slotsSet(slotsGet().filter(x=>String(x.seed)!==String(sd)))}
+function afterAsk(n){if(n==='J')go('create');else if(n==='M')go('league',{mode:'M'});else if(n&&n.startsWith('load:'))slotLoad(n.slice(5))}
 const app=document.getElementById('app');
 let S={s:'intro'};
 function go(s,extra){const kq={};if(S)for(const k of['qcl','qdur','qf','qlv','qme','qop','qxiC','qxiN'])if(S[k]!=null)kq[k]=S[k];S=Object.assign({s},kq,extra||{});render();app.scrollTop=0}
@@ -857,11 +866,19 @@ menu(){return`<div class="wrap"><div style="height:38vh"></div>
   <p class="dim" style="margin:6px 0 20px">Trace tes passes et tes frappes au doigt. Monte de la Ligue 1 au sommet de l'Europe, comme joueur ou comme coach.</p>
   <div class="stack">
   ${K?`<button class="hot" data-a="go" data-v="hub">Continuer · ${esc(clubOf(K).name)}</button>`:''}
-  <button ${K?'':'class="hot"'} data-a="go" data-v="create">Nouvelle carrière joueur</button>
-  <button data-a="newM">Nouvelle carrière manager</button>
+  <button ${K?'':'class="hot"'} data-a="newAsk" data-v="J">Nouvelle carrière joueur</button>
+  <button data-a="newAsk" data-v="M">Nouvelle carrière manager</button>
+  <button class="ghost" data-a="go" data-v="saves">💾 Mes carrières sauvegardées</button>
   <button class="ghost" data-a="go" data-v="help">Comment jouer</button>
   <div class="row"><button class="ghost" data-a="snd">${AU.on?'🔊 Son activé':'🔇 Son coupé'}</button></div>
   <p class="small dim" style="text-align:center">${cloudLine()}</p><p class="small" style="text-align:center;color:var(--gold);font-weight:700">Alonek27 Football · version ${APP_VER}</p></div></div>`},
+saveAsk(){const n=S.next,cur=K&&!K.temp?slotLabel(K):'';const saved=K&&slotsGet().some(x=>x.seed===K.seed);return`<div class="wrap">${top('Ta carrière actuelle','menu')}<div class="card stack">
+  <p>Tu as une carrière en cours :<br><b>${esc(cur)}</b></p><p class="dim small">${n&&n.startsWith('load:')?'Tu vas charger une autre carrière.':'Tu vas commencer une nouvelle carrière.'} Tu veux garder celle-ci pour pouvoir la reprendre plus tard ?${saved?' (elle est déjà dans tes sauvegardes, elle sera mise à jour)':''}</p>
+  <button class="hot" data-a="askSave" data-v="${esc(n)}">💾 Oui, sauvegarder ma carrière</button><button data-a="askNo" data-v="${esc(n)}">🗑️ Non, ne pas la garder</button><button class="ghost" data-a="go" data-v="menu">Annuler</button></div></div>`},
+saves(){const a=slotsGet();return`<div class="wrap">${top('Mes carrières','menu')}<div class="stack">
+  ${K&&!K.temp?`<div class="card"><p class="small dim">En cours</p><p><b>${esc(slotLabel(K))}</b></p><button class="hot" data-a="slotSave">💾 Sauvegarder maintenant</button></div>`:''}
+  ${a.length?a.map((o,i)=>`<div class="card"><p><b>${esc(o.label)}</b><br><span class="small dim">Sauvegardée le ${new Date(o.at).toLocaleDateString('fr-FR')} à ${new Date(o.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}${K&&o.seed===K.seed?' · c\'est ta carrière en cours':''}</span></p><div class="row"><button data-a="slotLoad" data-v="${o.seed}">📂 Reprendre</button><button class="ghost" data-a="slotDel" data-v="${o.seed}">🗑️ Supprimer</button></div></div>`).join(''):'<p class="dim">Aucune carrière sauvegardée pour l\'instant.</p>'}
+  <p class="small dim">Jusqu'à 6 carrières. Chaque sauvegarde garde aussi ta vie en ville (maison, voitures, argent, missions).</p></div></div>`},
 help(){return`<div class="wrap">${top('Comment jouer','menu')}<div class="card stack">
   <h3>Les matchs</h3><p>En temps réel, en <b>11 contre 11</b> sur un vrai terrain (touches, corners, sorties de but, coups francs) ou en <b>5 contre 5</b> sur petit terrain avec bandes. Choisis le format dans le menu.</p>
   <h3>Commandes</h3><p><b>Joystick</b> (pouce gauche) : bouger. <b>SPRINT</b> : accélérer (le ballon part devant ton pied, attention à ne pas le perdre).</p>
@@ -1027,6 +1044,12 @@ function act(a,v){
   case'pos':S.pos=v;render();break;
   case'createGo':{const n=(S.name||'').trim();if(!n){toast('Écris ton nom d\'abord');return}go('league',{mode:'J',me:newMe(n.slice(0,20),S.pos||'A'),name:n,pos:S.pos});break}
   case'newM':go('league',{mode:'M'});break;
+  case'newAsk':if(K&&!K.temp)go('saveAsk',{next:v});else afterAsk(v);break;
+  case'askSave':if(slotSave())toast('💾 Carrière sauvegardée');afterAsk(v);break;
+  case'askNo':afterAsk(v);break;
+  case'slotSave':if(slotSave())toast('💾 Carrière sauvegardée');render();break;
+  case'slotLoad':{const o=slotsGet().find(x=>String(x.seed)===v);if(K&&!K.temp&&o&&o.seed!==K.seed&&!slotsGet().some(x=>x.seed===K.seed))go('saveAsk',{next:'load:'+v});else slotLoad(v);break}
+  case'slotDel':slotDel(v);render();break;
   case'league':S.league=+v;S.s='club';render();break;
   case'club':KC=null;K=newCareer(S.mode,S.league,+v,S.me||null,(Date.now()^R.below(1e9))>>>0);K.lvl=S.lvl!=null?S.lvl:lvlPref();K.conf=60;save();if(window.__HD3)villeOpen(null,{create:true});else go('hub');break;
   case'play':{const cl=!!clMyTie(K);go('pre',{cl});break}
@@ -2224,10 +2247,11 @@ menu(){const C=KC||K,car=C&&!C.temp?C:null,cc=car?LEAGUES[car.L].clubs[car.C]:nu
     ${car?tile('ville','','#2fd17a','net','Ma carrière','Ma ville','Maison · boutiques · voitures · agenda'):''}
     ${car?tile('go','quick','#ff8a4c','ball','Contre le bot','Match rapide',`${lv} · ${fm}`):tile('go','create','#ffd34d','shirt','Carrière','Joueur','Du centre de formation au Ballon d\'Or')}
     ${tile('go','chal','#ffd34d','star','Mode','Défis',`${st} / ${stMax} étoiles`,`<span class="bar"><i style="width:${Math.round(st/Math.max(1,stMax)*100)}%"></i></span>`)}
-    ${car?tile('go','create','#c9ffd9','shirt','Nouvelle carrière','Joueur','Repartir de zéro'):tile('newM','','#5ee08c','board','Carrière','Manager','Compo, tactique, mercato')}
+    ${car?tile('newAsk','J','#c9ffd9','shirt','Nouvelle carrière','Joueur','Tu choisis de garder l\'ancienne'):tile('newM','','#5ee08c','board','Carrière','Manager','Compo, tactique, mercato')}
+    ${tile('go','saves','#9fe3ff','board','Sauvegardes','Mes carrières',`${slotsGet().length} / 6 sauvegardées`)}
     ${tile('volta','','#ff3d8b','ball','Foot de rue','Volta','5 contre 5 · murs · la nuit en ville')}
     ${tile('go','wc','#f2c14e','cup','Tournoi','Coupe du Monde','16 sélections')}
-    ${car?tile('newM','','#5ee08c','board','Nouvelle carrière','Manager','Compo, tactique, mercato'):tile('go','pens','#9cc3ff','goal','Duel','Penaltys','Tirs au but')}
+    ${car?tile('newAsk','M','#5ee08c','board','Nouvelle carrière','Manager','Compo, tactique, mercato'):tile('go','pens','#9cc3ff','goal','Duel','Penaltys','Tirs au but')}
     ${tile('go','online','#7fb2ff','net','Multijoueur','En ligne','Défi du jour · 1 contre 1','','on')}
   </div>
   <footer class="hm-foot"><span style="display:flex;gap:8px"><button data-a="go" data-v="help">Comment jouer</button>${car?'<button data-a="go" data-v="pens">Penaltys</button>':''}</span><span>${cloudLine()}</span><span>v${APP_VER}</span></footer></div>`},

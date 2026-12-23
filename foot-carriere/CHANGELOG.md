@@ -1,4 +1,8 @@
 # Changelog
+## v19.9 — Sauvegarder sa carrière (au choix)
+- Nouvelle carrière : le jeu te demande si tu veux garder ta carrière actuelle avant d'en commencer une autre.
+- « Mes carrières » : jusqu'à 6 carrières sauvegardées, chacune avec sa vie en ville (maison, voitures, argent, missions). Reprendre ou supprimer en un appui, sauvegarder quand tu veux.
+
 ## v19.8 — Vraies portes, on entre dans les immeubles
 - Chaque immeuble de la ville a sa vraie porte sur la rue (encadrement pierre, deux battants en bois, imposte vitrée, marche, poignées laiton) : 580 portes à Lyon.
 - La porte s'ouvre toute seule quand tu approches, et tu entres en la passant : plus de bouton « Entrer ».
