@@ -2235,7 +2235,7 @@ function audioInit() {
 }
 function audioTick() { const U = V.au; if (!U) return; const id = V.inside && V.room ? V.room.id : null, near = V.traffic ? V.traffic.cars.reduce((m, c) => Math.min(m, c.g.position.distanceTo(V.me.g.position)), 1e9) : 1e9, S = V.spec;
   const set = (g, v) => g.gain.setTargetAtTime(v, U.A.currentTime, .4);
-  set(U.city, !id ? .05 + (near < 30 ? .1 * (1 - near / 30) : 0) : 0); set(U.rain, !id && V.wx === 'pluie' ? .12 : 0); set(U.crowd, id === 'stade' && S ? (S.jump > 0 ? .45 : .14) : id === 'stade' ? .015 : 0); set(U.wind, id === 'autoroute' ? .08 + Math.min(.12, Math.abs(V.car ? V.car.v : 0) / 300) : 0) }
+  set(U.city, 0); set(U.rain, !id && V.wx === 'pluie' ? .12 : 0); set(U.crowd, id === 'stade' && S ? (S.jump > 0 ? .45 : .14) : id === 'stade' ? .015 : 0); set(U.wind, id === 'autoroute' ? .08 + Math.min(.12, Math.abs(V.car ? V.car.v : 0) / 300) : 0) }
 // ---------------------------------------------------------------- 🚕 TAXI · 🗺️ GRAND PLAN · repères 3D
 const TAXI_COL = { paris: 0x15171b, londres: 0x111111, lyon: 0xf2f2f2, marseille: 0xf2f2f2, madrid: 0xf4f4f4 };
 const fmtD = d => d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
