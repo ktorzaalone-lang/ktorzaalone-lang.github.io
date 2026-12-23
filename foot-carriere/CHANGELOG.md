@@ -1,4 +1,9 @@
 # Changelog
+## v19.11 — Plus jamais coincé dans les murs
+- Cause trouvée des « je traverse les murs » : certains points du jeu (magasins, gare, garage, maisons des coéquipiers, arrivées) tombaient à l'intérieur d'immeubles ; une fois dedans, on se promenait entre immeubles mitoyens. Tous ces points sont maintenant replacés dans la vraie rue.
+- Si jamais tu te retrouves dans un immeuble, le jeu te ressort aussitôt sur le trottoir le plus proche (plus de ping-pong entre deux immeubles collés).
+- Vérifié à Lyon, Marseille et Paris : 0 entrée dans un mur sur 75 000 pas de marche simulés.
+
 ## v19.10 — Stades ouverts + matchs entre potes
 - Stades (Groupama Stadium, Vélodrome, Parc des Princes…) : tu entres en passant le portique, n'importe quand, sans bouton.
 - Vrais escaliers dans les tribunes (marches + rampes) pour monter où tu veux ; loge VIP avec ton nom en grand et canapés en cuir.

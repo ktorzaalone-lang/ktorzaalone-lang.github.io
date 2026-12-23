@@ -239,6 +239,12 @@ export function inBuilding(R, x, z) { const L = R.grid.get(Math.floor(x / CELL) 
 // pousse p hors des vrais bâtiments + garde dans la carte
 // murs pleins : on teste le corps (centre + 8 points autour, rayon r) ; si le pas entre dans un mur, on glisse le long du mur ou on reste où on était
 const blockedAt = (R, x, z, r) => { if (inBuilding(R, x, z)) return true; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (inBuilding(R, x + Math.cos(a) * r, z + Math.sin(a) * r)) return true } return false };
+
+// le point dehors le plus proche (pas dans un immeuble, pas dans une cour fermée : près d'une vraie rue)
+export function escapeOut(R, x, z) {
+  for (let rad = 1; rad < 120; rad += 1.5) { const n = Math.max(12, Math.round(rad * 2)); for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, px = x + Math.cos(a) * rad, pz = z + Math.sin(a) * rad; if (blockedAt(R, px, pz, .55)) continue; const q = roadNear(R, px, pz, false); if (Math.hypot(q.x - px, q.z - pz) < 14) return { x: px, z: pz } } }
+  return { x, z };
+}
 export function collideReal(R, p, o, r = .5) {
   if (o && !blockedAt(R, o.x, o.z, r * .6)) {
     if (blockedAt(R, p.x, p.z, r)) { if (!blockedAt(R, p.x, o.z, r)) p.z = o.z; else if (!blockedAt(R, o.x, p.z, r)) p.x = o.x; else { p.x = o.x; p.z = o.z } }
@@ -250,6 +256,7 @@ export function collideReal(R, p, o, r = .5) {
     for (let i = 0; i < n; i++) { const [ax, az] = P.pts[i], [cx, cz] = P.pts[(i + 1) % n], dx = cx - ax, dz = cz - az, L2 = dx * dx + dz * dz || 1;
       const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.z - az) * dz) / L2)), qx = ax + dx * t, qz = az + dz * t, d = (qx - p.x) ** 2 + (qz - p.z) ** 2;
       if (d < best) { best = d; const l = Math.sqrt(d) || 1; bx = qx + (qx - p.x) / l * .45; bz = qz + (qz - p.z) / l * .45 } }
+    if (blockedAt(R, bx, bz, r * .6)) { const q = escapeOut(R, p.x, p.z); bx = q.x; bz = q.z }   // coincé entre deux immeubles mitoyens : on ressort vraiment dans la rue
     p.x = bx; p.z = bz;
   }
   const BB = Array.isArray(R.C.bounds[0]) ? R.C.bounds : [R.C.bounds];
