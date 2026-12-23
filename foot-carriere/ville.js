@@ -812,7 +812,7 @@ function randLook(kits) { return { skin: (Math.random() * 6) | 0, hair: [0, 0, 1
 function sidewalkPoint() { if (V.real) { const r = realSidewalk(V.real); return { horiz: true, x: r.x, z: r.z, path: r.path } } const road = (Math.random() * (N + 1)) | 0, horiz = Math.random() < .5, c = -HALF + ROAD / 2 + road * (BLOCK + ROAD) + (Math.random() < .5 ? -1 : 1) * (ROAD / 2 + 1.1), p = (Math.random() - .5) * SPAN * .9; return { horiz, x: horiz ? p : c, z: horiz ? c : p } }
 function sidewalkNear(cx, cz, dmin, dmax) { for (let t = 0; t < 30; t++) { const sp = sidewalkPoint(), d = Math.hypot(sp.x - cx, sp.z - cz); if (d >= dmin && d <= dmax) return sp } return null }
 function spawnNPCs() {
-  for (const n of V.npcs || []) V.S.remove(n.P.g);
+  for (const n of V.npcs || []) { V.S.remove(n.P.g); if (n.dog) V.S.remove(n.dog) }
   V.npcs = []; const kits = Object.values(V.api.KIT_IMG);
   // personnages avec qui on peut vraiment parler (étiquette au-dessus de la tête)
   const roles = ['rencontre', 'pote', 'pote', 'agent', 'coach', 'journaliste', 'pote', 'rencontre'];
@@ -828,7 +828,7 @@ function spawnNPCs() {
     const P = makePerson(randLook(kits)), sp = (V.real && sidewalkNear(home[0], home[1], 0, 160)) || sidewalkPoint(), mode = k < NP * .62 ? 'walk' : k < NP * .84 ? 'chat' : 'phone';
     P.g.position.set(sp.x, .2, sp.z); V.S.add(P.g);
     const n = { P, name: NAMES[(k * 5 + 3) % NAMES.length], role: 'passant', mode, path: sp.path, horiz: sp.horiz, dir: Math.random() < .5 ? -1 : 1, sp: .9 + Math.random() * .9, cool: 0, pause: 0 };
-    V.npcs.push(n);
+    V.npcs.push(n); if (mode === 'walk') giveJob(n, k);
     if (mode === 'chat' && k % 2 === 1 && V.npcs[V.npcs.length - 2].mode === 'chat') { const a = V.npcs[V.npcs.length - 2]; P.g.position.set(a.P.g.position.x + (a.horiz ? 1.1 : 0), .2, a.P.g.position.z + (a.horiz ? 0 : 1.1)); a.P.g.lookAt(P.g.position.x, .2, P.g.position.z); P.g.lookAt(a.P.g.position.x, .2, a.P.g.position.z) }
   }
 }
@@ -1880,7 +1880,7 @@ function npcHurtTick(n, dt) { // un PNJ frappé tombe, se relève et s'enfuit ; 
 // arrivée dans une ville (train, avion ou autoroute) : on reconstruit la vraie ville
 async function arriveIn(C, mode) {
   V.save.city = C.id; V.realR = await loadRealSafe(C.id); save();
-  for (const n of V.npcs || []) V.S.remove(n.P.g); for (const g of V.guests || []) V.S.remove(g.P.g); if (V.SO) V.SO.clear(); for (const c of V.cops || []) V.S.remove(c.g); V.cops = []; V.wanted = 0; wantedHud();
+  for (const n of V.npcs || []) { V.S.remove(n.P.g); if (n.dog) V.S.remove(n.dog) } for (const g of V.guests || []) V.S.remove(g.P.g); if (V.SO) V.SO.clear(); for (const c of V.cops || []) V.S.remove(c.g); V.cops = []; V.wanted = 0; wantedHud();
   gpsStop(); if (V.driving) exitCar(true); V.fly = null; V.inside = false; V.room = null; V.seated = null; V.me.g.visible = true; V.me.g.position.y = 0; if (V.car) { V.S.remove(V.car.g); V.car = null }
   if (V.world) V.S.remove(V.world); V.world = buildCity(V.S); setDay(); spawnNPCs(); spawnWomen(); spawnGuests(); try { buildMarks() } catch (e) {}
   const st = mode === 'route' ? V.spots.find(s => s.kind === 'autoroute') : V.spots.find(s => s.kind === 'travel' && s.mode === mode); const s0 = st || V.spots[0]; V.me.g.position.set(s0.x, 0, s0.z + 3); V.yaw = Math.PI;
@@ -1917,6 +1917,24 @@ function nationMatch() { const s = V.save, k = s.cal, N = s.nat = s.nat || { cap
   const lvl = (s.pop || 0) / 100 + (s.forme || 70) / 200, g = Math.random() < lvl * .55 ? (Math.random() < .25 ? 2 : 1) : 0, a = Math.max(0, Math.round(Math.random() * 2.2 - .4)), b = Math.round(Math.random() * 1.8); const us = Math.max(g, a + g), them = b, note = Math.min(10, 5.5 + g * 1.4 + Math.random() * 1.5).toFixed(1);
   N.caps++; N.goals += g; N.last = k.d; s.pop = Math.min(100, (s.pop || 0) + 2 + g * 2); s.money += 250000 + g * 150000; (s.presse = s.presse || []).unshift({ d: k.d, t: 0, txt: `Équipe de France : ${us}-${them} contre ${o}${g ? ', ' + (s.name || 'il') + ' a marqué ' + (g > 1 ? 'un doublé' : '') : ''}. Note ${note}/10.` }); advance(150, true); save();
   closePanel(); panel(`<h2>🇫🇷 France ${us} - ${them} ${o}</h2><p>${us > them ? '🏆 Victoire des Bleus !' : us === them ? '🤝 Match nul' : '😤 Défaite'}<br>${g ? '⚽ Tu as marqué ' + (g > 1 ? 'deux fois' : 'un but') + ' !' : 'Pas de but cette fois.'}<br>⭐ Ta note : <b>${note}</b> · popularité +${2 + g * 2} · prime ${eur(250000 + g * 150000)}</p><button class="big" data-v="x">Retour</button>`, () => closePanel()) }
+
+
+// ---------------------------------------------------------------- 🧑‍🔧 métiers visibles dans la rue : livreurs, joggeurs, agents de propreté, promeneurs de chien, touristes
+const JOBM = {};
+const jm = (k, c, o) => JOBM[k] || (JOBM[k] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .7 }, o || {})));
+function jbox(g, w, h, d, m, x, y, z) { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o }
+function giveJob(n, k) {
+  const j = ['livreur', 'joggeur', 'proprete', 'chien', 'touriste', null, null][k % 7]; if (!j) return; n.job = j; const g = n.P.g, h = (n.P.h || 1);
+  if (j === 'livreur') { jbox(g, .46, .46, .36, jm('lv', 0x2fa84f), 0, 1.28 * h, -.3); jbox(g, .47, .05, .37, jm('lv2', 0x1e7a37), 0, 1.52 * h, -.3); n.sp = 1.9; n.name = 'Livreur' }
+  if (j === 'joggeur') { jbox(g, .2, .06, .2, jm('jg', 0xff3d7f), 0, 1.78 * h, .02); n.sp = 3.1; n.name = 'Joggeur' }
+  if (j === 'proprete') { jbox(g, .46, .5, .27, jm('pv', 0xff8a00, { emissive: 0x552200 }), 0, 1.2 * h, 0); for (const y of [1.1, 1.3]) jbox(g, .47, .05, .28, jm('pv2', 0xdfe6ea, { emissive: 0x666666 }), 0, y * h, 0);
+    const br = jbox(g, .04, 1.4, .04, jm('br', 0x7a5a32), .32, .75, .35); br.rotation.x = -.5; jbox(g, .4, .1, .12, jm('br2', 0x2a2a2a), .32, .12, .68); n.sp = .55; n.name = 'Agent de propreté' }
+  if (j === 'touriste') { jbox(g, .36, .46, .2, jm('ts', 0x2f5d8a), 0, 1.25 * h, -.24); jbox(g, .13, .09, .06, jm('ts2', 0x111111), 0, 1.25 * h, .17); n.sp = .7; n.name = 'Touriste' }
+  if (j === 'chien') { const d = new T.Group(), c = jm('dg' + (k % 3), [0xb8863b, 0x2b2b2b, 0xe9e1d2][k % 3]); jbox(d, .22, .22, .55, c, 0, .3, 0); jbox(d, .17, .17, .2, c, 0, .45, .34); for (const [x, z] of [[-.07, .2], [.07, .2], [-.07, -.2], [.07, -.2]]) jbox(d, .06, .22, .06, c, x, .1, z); jbox(d, .05, .05, .2, c, 0, .4, -.32);
+    V.S.add(d); n.dog = d; n.sp = .8; n.name = 'Promeneur' }
+}
+function dogTick(n, dt, stop) { const g = n.P.g, f = g.rotation.y, t = performance.now() / 1000; const tx = g.position.x + Math.sin(f) * 1.6 + Math.cos(f) * .7, tz = g.position.z + Math.cos(f) * 1.6 - Math.sin(f) * .7, D = n.dog;
+  D.position.x += (tx - D.position.x) * Math.min(1, dt * 3); D.position.z += (tz - D.position.z) * Math.min(1, dt * 3); D.rotation.y = f; D.position.y = stop ? 0 : Math.abs(Math.sin(t * 10)) * .04 }
 
 // ---------------------------------------------------------------- 📱 le perso tient vraiment son téléphone en main quand tu l'utilises
 function phonePose(P, on) {
@@ -2385,7 +2403,7 @@ function frame(now) {
       if (!stop && n.path && V.real) { const ox = g.position.x, oz = g.position.z; walkStep(n, g, dt); if (inBuilding(V.real, g.position.x, g.position.z) || (V.street && V.street.hit(g.position.x, g.position.z, .2))) { g.position.x = ox; g.position.z = oz; n.path.dir *= -1; n.path.side *= -1 } }
       else if (!stop) { if (n.horiz) g.position.x += n.dir * n.sp * dt; else g.position.z += n.dir * n.sp * dt; const lim = HALF - 4; if ((n.horiz ? g.position.x : g.position.z) * n.dir > lim) n.dir *= -1; g.rotation.y = n.horiz ? (n.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (n.dir > 0 ? 0 : Math.PI) }
       else if (talky && d < 2.4) { const a = Math.atan2(me.x - g.position.x, me.z - g.position.z); g.rotation.y = a }
-      if (d < 72) animate(n.P, stop ? 0 : n.sp, dt * (n.mode === 'walk' ? 1 : .7));
+      if (d < 72) { animate(n.P, stop ? 0 : n.sp, dt * (n.mode === 'walk' ? 1 : .7)); if (n.mode === 'phone' && d < 30) phonePose(n.P, true); if (n.dog) dogTick(n, dt, stop) }
     }
     if (V.inside && V.room && V.room.id === 'shoes') shopPeopleTick(dt);
     if (V.IMMO && V.inside && V.room && V.room.id === 'visit') V.IMMO.tick(dt);

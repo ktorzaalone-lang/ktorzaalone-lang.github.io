@@ -1,4 +1,9 @@
 # Changelog
+## v19.7 — Des métiers dans la rue
+- Passants avec un vrai métier visible : livreurs à vélo-sac vert, joggeurs, agents de propreté (gilet orange + balai), promeneurs avec leur chien, touristes avec sac à dos.
+- Les passants au téléphone le tiennent vraiment en main.
+- Barcelone réelle préparée (Plaça de Catalunya, Passeig de Gràcia, Sagrada Família, Camp Nou) : activée dès que les fichiers 3D sont récupérés.
+
 ## v19.6 — Magasins, missions, téléphone, sélection, météo
 - Magasins du centre commercial : vraies portes visibles (cadre acier, poignées, « POUSSEZ »), elles s'ouvrent seules quand tu approches ; un appui sur 🚪 te fait entrer ou sortir à coup sûr ; cabine d'essayage dans les boutiques de mode et de sport.
 - 📅 Carte « Aujourd'hui » à l'écran : ton programme du jour (statut de chaque rendez-vous), le prochain match, et 3 missions du jour récompensées (argent + popularité, bonus si les 3 sont faites).
