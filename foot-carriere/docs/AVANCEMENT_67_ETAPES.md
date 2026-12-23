@@ -1,4 +1,4 @@
-# Avancement du master prompt (67 étapes) — mis à jour le 22/12/2026
+# Avancement du master prompt (67 étapes) — mis à jour le 23/12/2026 (v18.0)
 
 Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 
@@ -10,13 +10,15 @@ Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 ## Phase B — Fondations du monde
 - ✅ Ville de référence = vraie ville (Lyon, Marseille, Paris) : OSM + Blender, plus de ville inventée (v15.8 → v16.4)
 - ✅ Personnages : coiffures et barbes Blender (v16.0)
-- ✅ Navigation : GPS et minicarte sur les vraies rues
+- ✅ Navigation : GPS et minicarte sur les vraies rues, boussole, caméra qui suit (v17.9)
+- ✅ Murs pleins (on ne traverse plus les immeubles), ciel et reflets (v18.0)
 - ✅ Circulation : voitures sur les vraies rues (v16.5)
 - 🟡 PNJ : passants suivent les vraies rues ; à faire : métiers visibles, terrasses, heures de pointe
 - ⬜ Vêtements réellement modélisés (étape 12)
 
 ## Phase C — Interactions et commerces
 - 🟡 Magasins sur vraies rues, centre commercial réel (Westfield, Centre Bourse) ; intérieurs existants (sneakers, luxe)
+- ✅ Vrais vêtements en rayon, niveaux de couleur, plan du centre, Westfield La Part-Dieu à Lyon (v17.9)
 - ✅ Centre commercial à 3 étages, escalators, 36 magasins avec portes automatiques et intérieurs (v17.4)
 
 ## Phase D — Automobile et immobilier
@@ -29,7 +31,8 @@ Légende : ✅ fait · 🟡 commencé / partiel · ⬜ pas encore
 ## Phase F — Transports et monde
 - ✅ Chaque club a sa ville, déménagement au transfert (v15.5)
 - ✅ Gare et aéroport dans chaque vraie ville
-- ⬜ Autres grandes villes en réel (Madrid, Londres, Manchester…)
+- ✅ Madrid et Londres réels (v17.8), Champs-Élysées + Arc de Triomphe (v17.9) ; à faire : Manchester, Barcelone…
+- ✅ Taxi avec toutes les destinations, grand plan de la ville, repères flottants (v17.9)
 
 ## Phase G — Carrière sportive
 - 🟡 Stades réels : Groupama (Lyon), Orange Vélodrome (Marseille), Parc des Princes (Paris)
