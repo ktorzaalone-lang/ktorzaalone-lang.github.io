@@ -1,4 +1,7 @@
 # Changelog
+## v19.13 — La ville continue au loin
+- Paris, Lyon, Marseille : au bord de la carte, plus de grand plat d'herbe vide. Des pâtés d'immeubles (couleurs de chaque ville, toits zinc à Paris, tuiles à Lyon et Marseille) continuent jusqu'à l'horizon et se fondent dans la brume.
+- Rien n'est posé sur une vraie rue ni à un endroit où l'on peut marcher.
 ## v19.12 — Vrais ponts sur la Seine
 - Paris : les ponts (Iéna, Bir-Hakeim, passerelles…) ont maintenant un vrai tablier en pierre avec chaussée, trottoirs et parapets ; plus de routes dessinées sur l'eau.
 - On peut traverser la Seine à pied ou en voiture par les ponts (avant, l'eau bloquait).
