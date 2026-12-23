@@ -68,7 +68,7 @@ export function makeImmo(X) {
     dressing: i => `« Le dressing : de la place pour tes sneakers et tes tenues. »${i.plus ? ` Et en plus : ${i.plus}.` : ''}` };
   function enter(id) {
     if (!open()) return X.toastV('🔒 Visites de 9h à 19h');
-    const H = H_(id); X.buildInterior(); X.closePanel(); if (V.driving && X.exitCar) X.exitCar();
+    const H = H_(id); X.buildInterior(id); X.closePanel(); if (V.driving && X.exitCar) X.exitCar();
     const out = spotOf(id); vis = { id, seen: new Set(), out: out ? { x: out.x, z: out.z + 2 } : null, t0: V.save.cal.t };
     V.inside = true; V.room = { id: 'visit', o: IN, b: [-9.5, 9.5, -6.5, 6.6], cam: [-9.6, 9.6, -6.6, 6.7], cy: 3.1, spots: SPOTS, solids: V.inSolids, name: '🔑 Visite · ' + H.n };
     V.me.g.position.set(IN.x - 2, 0, IN.z + 5); V.yaw = Math.PI; V.cam.position.set(IN.x - 2, 2, IN.z + 6.5);

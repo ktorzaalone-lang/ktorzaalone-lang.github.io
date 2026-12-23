@@ -14,7 +14,7 @@ export const REAL = {
     osm: '3d/lyon/lyon_recamier_osm.json',
     glb: ['3d/lyon/lyon_recamier.glb', '3d/lyon/lyon_reperes.glb'],
     tree: '3d/lyon/arbre_vrai.glb',
-    ground: [-500, 500, -560, 740],             // zone du quartier (x0,x1,z0,z1) – repère du jeu : z = -nord
+    ground: [-500, 500, -560, 740], fog: [220, 1500],   // zone du quartier (x0,x1,z0,z1) – repère du jeu : z = -nord
     stadium: { glb: '3d/lyon/groupama.glb', x: 930, z: 60, w: 236, d: 200, name: 'Groupama Stadium' },
     airport: { x: -760, z: 60 },
     bounds: [-1010, 1360, -720, 780],
@@ -291,7 +291,23 @@ export function buildReal(R, W, T, X, V, H) {
   const mat = (c, r = .95) => new T.MeshStandardMaterial({ color: c, roughness: r });
   // sol : campagne, quartier, voie vers le stade et l'aéroport
   const terre = new T.Mesh(new T.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat(0x6f8f55, 1)); terre.position.y = -.06; W.add(terre);
-  for (const [gx0, gx1, gz0, gz1] of GR(C)) { const pave = new T.Mesh(new T.PlaneGeometry(gx1 - gx0, gz1 - gz0).rotateX(-Math.PI / 2), mat(0x9a958d)); pave.position.set((gx0 + gx1) / 2, .01, (gz0 + gz1) / 2); pave.receiveShadow = true; W.add(pave) }
+  const paveM = mat(0x9a958d); paveM.polygonOffset = true; paveM.polygonOffsetFactor = 2; paveM.polygonOffsetUnits = 4;   // le trottoir passe toujours sous la route (plus de sol qui scintille)
+  for (const [gx0, gx1, gz0, gz1] of GR(C)) { const pave = new T.Mesh(new T.PlaneGeometry(gx1 - gx0, gz1 - gz0).rotateX(-Math.PI / 2), paveM); pave.position.set((gx0 + gx1) / 2, .01, (gz0 + gz1) / 2); pave.receiveShadow = true; W.add(pave) }
+  // vraies bordures de trottoir le long des rues + lignes blanches au milieu des grandes avenues
+  { const kerb = [], dash = [], SGd = new Map(), GC = 20, key = (x, z) => Math.floor(x / GC) + ',' + Math.floor(z / GC);
+    for (const r of R.roads) { if (!r.car) continue; for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1]; for (let cx = Math.floor(Math.min(ax, bx) / GC) - 1; cx <= Math.floor(Math.max(ax, bx) / GC) + 1; cx++) for (let cz = Math.floor(Math.min(az, bz) / GC) - 1; cz <= Math.floor(Math.max(az, bz) / GC) + 1; cz++) { const k = cx + ',' + cz; (SGd.get(k) || SGd.set(k, []).get(k)).push([r, ax, az, bx, bz]) } } }
+    const onOther = (x, z, r0) => { for (const [r, ax, az, bx, bz] of SGd.get(key(x, z)) || []) { if (r === r0) continue; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r.half + .4) return true } return false };
+    for (const r of R.roads) { if (!r.car || r.half < 3) continue;
+      for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .8) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, mx = (ax + bx) / 2, mz = (az + bz) / 2, ry = -Math.atan2(uz, ux);
+        if (!inGround(C, mx, mz)) continue;
+        // bordure coupée en morceaux de ~3 m : on n'en pose pas là où une autre rue croise (carrefours ouverts)
+        const n = Math.max(1, Math.round(L / 3)), cl = L / n;
+        for (const sd of [1, -1]) for (let k = 0; k < n; k++) { const t = (k + .5) * cl, x = ax + ux * t - uz * r.half * sd, z = az + uz * t + ux * r.half * sd; if (!onOther(x, z, r)) kerb.push([x, z, ry, cl + .05]) }
+        if (r.half >= 5.5) for (let t = 2; t < L - 1; t += 9) dash.push([ax + ux * t + ux * 1.5, az + uz * t + uz * 1.5, ry, 3]) } }
+    const put = (list, geo, m, y) => { if (!list.length) return; const im = new T.InstancedMesh(geo, m, list.length), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+      list.forEach(([x, z, ry, L], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, 1); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; W.add(im) };
+    put(kerb, new T.BoxGeometry(1, .15, .32), mat(0xc9c5bc, .8), .075);
+    const dm = new T.MeshBasicMaterial({ color: 0xe8e8e8 }); dm.polygonOffset = true; dm.polygonOffsetFactor = -2; dm.polygonOffsetUnits = -4; put(dash, new T.PlaneGeometry(1, .18).rotateX(-Math.PI / 2), dm, .045) }
   // plans d'eau (Vieux-Port…) : surface d'eau + quai
   const eauM = new T.MeshStandardMaterial({ color: 0x14506a, roughness: .08, metalness: .25, transparent: true, opacity: .93 });
   for (const Q of R.polys) if (Q.water) { const sh = new T.Shape(Q.pts.map(([x, z]) => new T.Vector2(x, -z))); const g = new T.ShapeGeometry(sh).rotateX(-Math.PI / 2); const m = new T.Mesh(g, eauM); m.position.y = .06; m.receiveShadow = true; W.add(m);
@@ -432,7 +448,12 @@ export function makeTraffic(R, T, W, models, n = 22) {
     return { x: A[0] + dx * c.t + (-dz / L) * -2.2, z: A[1] + dz * c.t + (dx / L) * -2.2, L, dx: dx / L, dz: dz / L } };
   return {
     cars,
-    tick(dt, me) {
+    tick(dt, me, ctr) {
+      const cc = ctr || me;
+      // les voitures restent autour de toi : celles qui sont trop loin réapparaissent sur une rue proche (on voit toujours la circulation)
+      if (cc && (this.rt = (this.rt || 0) + dt) > .7) { this.rt = 0; const me = cc;
+        for (const c of cars) { if (Math.hypot(c.g.position.x - me.x, c.g.position.z - me.z) < 240) continue;
+          for (let tr = 0; tr < 25; tr++) { const a = pool[(Math.random() * pool.length) | 0], q = R.nodes[a], d = Math.hypot(q[0] - me.x, q[1] - me.z); if (d < 55 || d > 200) continue; const nb = R.adj[a].filter(([j]) => ok(j)); if (!nb.length) continue; c.a = a; c.b = nb[(Math.random() * nb.length) | 0][0]; c.t = 0; c.v = c.vmax * .6; const P0 = pos(c); c.g.position.set(P0.x, 0, P0.z); c.g.rotation.y = Math.atan2(-P0.dz, P0.dx); break } } }
       for (const c of cars) {
         let p = pos(c);
         // freine si le joueur ou une autre voiture est juste devant

@@ -1,4 +1,10 @@
 # Changelog
+## v18.2 — Stades ouverts, maison de luxe, circulation, zoom
+- Stade : tu entres quand tu veux (plus de restriction), directement en touchant l'entrée. Nouveau stade aux couleurs du club : 22 rangées de tribunes tout autour, ~14 000 sièges, allées, tunnel des joueurs, toit, projecteurs, écrans géants, panneaux LED. Tu montes dans les tribunes et tu t'assois où tu veux (vraie pose assise), ton siège à ton nom, loge VIP en haut, bureau du club près du tunnel.
+- Maison : nouvel intérieur de luxe (marbre, grande baie vitrée avec vue, plafond bois, canapé d'angle, mur TV, cuisine îlot, salle à manger, cloison en lames de bois, chambre avec grand lit, dressing avec tes baskets, vitrine de trophées). Villa : terrasse et piscine derrière la baie ; penthouse : vue sur la ville.
+- Ville : la circulation reste autour de toi (on voit toujours des voitures passer), plus de voitures ; vraies bordures de trottoir et lignes blanches au milieu des avenues ; sol qui ne scintille plus ; on voit plus loin à Lyon (stade visible).
+- Zoom : boutons ＋ / － à côté de la mini-carte, pincer avec deux doigts ou molette ; en vue de loin la caméra passe au-dessus des immeubles (Tour Eiffel en entier).
+
 ## v18.1 — Vrais vêtements sur le joueur
 - Vêtements 3D par-dessus le corps (plus collés à la peau) : doudoune matelassée, sweat à capuche, veste/blouson, jean, jogging, t-shirt, short.
 - Chaussures en vraies formes : baskets montantes (Jordan 1), basses (Air Force 1, Dunk, Samba, 550…), running (Air Max…).
