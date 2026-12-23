@@ -182,12 +182,12 @@ export async function loadReal(id) {
   for (const w of osm.h) {
     const t = w.tags || {}, g = w.geometry; if (!g || g.length < 2) continue;
     const hw = t.highway; if (!WIDE[hw] || t.tunnel || t.layer < 0) continue;
-    const pts = g.map(q => P(q.lat, q.lon)), car = !/footway|cycleway|pedestrian/.test(hw);
+    const pts = g.map(q => P(q.lat, q.lon)), car = !/footway|cycleway|pedestrian/.test(hw) && t.covered !== 'yes' && t.access !== 'private' && t.access !== 'no';
     const r = { pts, name: t.name || '', hw, half: WIDE[hw], car, len: 0 }; R.roads.push(r);
     let prev = node(...pts[0]);
-    for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { const wc = car ? d * (r.half >= 5.5 ? 1 : r.half >= 4.5 ? 1.3 : 1.8) : d; R.adj[prev].push([cur, d, car, wc]); R.adj[cur].push([prev, d, car, wc]) } prev = cur }
+    for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { const wc = car ? d * (r.half >= 5.5 ? 1 : r.half >= 4.5 ? 1.3 : 1.8) : d; R.adj[prev].push([cur, d, car, wc, r.half]); R.adj[cur].push([prev, d, car, wc, r.half]) } prev = cur }
   }
-  R.addRoad = (pts, half = 7) => { const r = { pts, name: '', hw: 'primary', half, car: true, len: 0 }; R.roads.push(r); let prev = node(...pts[0]); for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d, true, d * .9]); R.adj[cur].push([prev, d, true, d * .9]) } prev = cur } R.path2d = null; return r };
+  R.addRoad = (pts, half = 7) => { const r = { pts, name: '', hw: 'primary', half, car: true, len: 0 }; R.roads.push(r); let prev = node(...pts[0]); for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d, true, d * .9, half]); R.adj[cur].push([prev, d, true, d * .9, half]) } prev = cur } R.path2d = null; return r };
   for (const t of osm.t || []) {
     if (t.lon != null) R.trees.push(P(t.lat, t.lon));
     else if (t.geometry) for (let i = 0; i < t.geometry.length; i += 3) R.trees.push(P(t.geometry[i].lat, t.geometry[i].lon));
@@ -299,7 +299,7 @@ export function buildReal(R, W, T, X, V, H) {
   const paveM = mat(0x9a958d); paveM.polygonOffset = true; paveM.polygonOffsetFactor = 2; paveM.polygonOffsetUnits = 4;   // le trottoir passe toujours sous la route (plus de sol qui scintille)
   for (const [gx0, gx1, gz0, gz1] of GR(C)) { const pave = new T.Mesh(new T.PlaneGeometry(gx1 - gx0, gz1 - gz0).rotateX(-Math.PI / 2), paveM); pave.position.set((gx0 + gx1) / 2, .01, (gz0 + gz1) / 2); pave.receiveShadow = true; W.add(pave) }
   // vraies bordures de trottoir le long des rues + lignes blanches au milieu des grandes avenues
-  { const kerb = [], dash = [], SGd = new Map(), GC = 20, key = (x, z) => Math.floor(x / GC) + ',' + Math.floor(z / GC);
+  { const kerb = [], dash = [], walk = [], SGd = new Map(), GC = 20, key = (x, z) => Math.floor(x / GC) + ',' + Math.floor(z / GC);
     for (const r of R.roads) { if (!r.car) continue; for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1]; for (let cx = Math.floor(Math.min(ax, bx) / GC) - 1; cx <= Math.floor(Math.max(ax, bx) / GC) + 1; cx++) for (let cz = Math.floor(Math.min(az, bz) / GC) - 1; cz <= Math.floor(Math.max(az, bz) / GC) + 1; cz++) { const k = cx + ',' + cz; (SGd.get(k) || SGd.set(k, []).get(k)).push([r, ax, az, bx, bz]) } } }
     const onOther = (x, z, r0) => { for (const [r, ax, az, bx, bz] of SGd.get(key(x, z)) || []) { if (r === r0) continue; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r.half + .4) return true } return false };
     for (const r of R.roads) { if (!r.car || r.half < 3) continue;
@@ -307,11 +307,15 @@ export function buildReal(R, W, T, X, V, H) {
         if (!inGround(C, mx, mz)) continue;
         // bordure coupée en morceaux de ~3 m : on n'en pose pas là où une autre rue croise (carrefours ouverts)
         const n = Math.max(1, Math.round(L / 3)), cl = L / n;
-        for (const sd of [1, -1]) for (let k = 0; k < n; k++) { const t = (k + .5) * cl, x = ax + ux * t - uz * r.half * sd, z = az + uz * t + ux * r.half * sd; if (!onOther(x, z, r)) kerb.push([x, z, ry, cl + .05]) }
+        for (const sd of [1, -1]) for (let k = 0; k < n; k++) { const t = (k + .5) * cl, x = ax + ux * t - uz * r.half * sd, z = az + uz * t + ux * r.half * sd; if (onOther(x, z, r)) continue; kerb.push([x, z, ry, cl + .05]);
+          const wx = x - uz * 1.75 * sd, wz = z + ux * 1.75 * sd; if (!onOther(wx, wz, r) && !inBuilding(R, wx, wz)) walk.push([wx, wz, ry, cl + .05]) }
         if (r.half >= 5.5) for (let t = 2; t < L - 1; t += 9) dash.push([ax + ux * t + ux * 1.5, az + uz * t + uz * 1.5, ry, 3]) } }
     const put = (list, geo, m, y) => { if (!list.length) return; const im = new T.InstancedMesh(geo, m, list.length), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
       list.forEach(([x, z, ry, L], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, 1); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; W.add(im) };
-    put(kerb, new T.BoxGeometry(1, .15, .32), mat(0xc9c5bc, .8), .075);
+    put(kerb, new T.BoxGeometry(1, .14, .3), mat(0xc9c5bc, .8), .07);
+    // trottoir surélevé (dalles) le long des rues
+    const dal = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#a8a49c'; q.fillRect(0, 0, 128, 128); for (let i = 0; i < 600; i++) { const v = 140 + Math.random() * 40 | 0; q.fillStyle = `rgba(${v},${v - 4},${v - 10},.4)`; q.fillRect(Math.random() * 128, Math.random() * 128, 2, 2) } q.strokeStyle = 'rgba(70,66,60,.45)'; q.lineWidth = 2; q.strokeRect(1, 1, 126, 62); q.strokeRect(1, 65, 126, 62); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t })();
+    put(walk, new T.BoxGeometry(1, .1, 3.2), new T.MeshStandardMaterial({ map: dal, roughness: .9 }), .05);
     const dm = new T.MeshBasicMaterial({ color: 0xe8e8e8 }); dm.polygonOffset = true; dm.polygonOffsetFactor = -2; dm.polygonOffsetUnits = -4; put(dash, new T.PlaneGeometry(1, .18).rotateX(-Math.PI / 2), dm, .045) }
   // plans d'eau (Vieux-Port…) : surface d'eau + quai
   const eauM = new T.MeshStandardMaterial({ color: 0x14506a, roughness: .08, metalness: .25, transparent: true, opacity: .93 });
@@ -436,42 +440,54 @@ export function buildReal(R, W, T, X, V, H) {
 // ---------------------------------------------------------------- circulation : des voitures roulent sur les vraies rues
 // Elles vont de carrefour en carrefour sur le graphe des rues (voie de droite), ralentissent derrière une autre voiture
 // et s'arrêtent si tu es devant elles.
+// réseau « voitures » : seulement les vraies rues (pas les passages, cours, parkings privés), jamais à travers un immeuble
+function carNet(R) {
+  if (R.cnet) return R.cnet; const D = R.nodes.map(() => []);
+  R.adj.forEach((L, u) => { for (const [v, d, car, wc, half] of L) { if (!car || (half || 0) < 4.5 || d < .5) continue; const A = R.nodes[u], B = R.nodes[v]; let bad = false; for (const f of [.25, .5, .75]) if (inBuilding(R, A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f)) { bad = true; break } if (!bad) D[u].push([v, d, half]) } });
+  const pool = []; D.forEach((L, i) => { if (L.length) pool.push(i) });
+  // feux tricolores aux grands carrefours (au moins 3 rues, dont une avenue)
+  const lights = new Set(); D.forEach((L, i) => { if (L.length >= 3 && L.some(e => e[2] >= 5.5)) lights.add(i) });
+  return R.cnet = { D, pool, lights };
+}
+// phase des feux (même horloge partout) : groupe A = rues plutôt est-ouest, groupe B = nord-sud
+export const lightGroup = (dx, dz) => Math.abs(dx) >= Math.abs(dz) ? 0 : 1;
+export function lightState(g, t) { const c = t % 26; if (g === 0) return c < 10 ? 'G' : c < 13 ? 'Y' : 'R'; return c < 13 ? 'R' : c < 23 ? 'G' : c < 26 ? 'Y' : 'R' }
 export function makeTraffic(R, T, W, models, n = 22) {
-  const carNodes = []; R.nodes.forEach((p, i) => { if (R.adj[i].length) carNodes.push(i) });
-  const carOK = new Set(); for (const r of R.roads) if (r.car && r.half >= 3.5) for (const p of r.pts) carOK.add(Math.round(p[0] * 2) + ',' + Math.round(p[1] * 2));
-  const ok = i => carOK.has(Math.round(R.nodes[i][0] * 2) + ',' + Math.round(R.nodes[i][1] * 2));
-  const pool = carNodes.filter(ok); if (!pool.length) return null;
+  const N = carNet(R), D = N.D, pool = N.pool; if (!pool.length) return null;
   const COLS = [0xd8d8dc, 0x1c1d22, 0x8b1a1a, 0x1f4f9c, 0x6f747c, 0xeeeeee, 0x2f5d3a, 0xc4a35a];
-  const cars = [];
+  const cars = [], edge = (a, b) => D[a].find(e => e[0] === b);
+  const pick = (a, prev) => { const L = D[a].filter(e => e[0] !== prev); const C = L.length ? L : D[a]; if (!C.length) return null;
+    if (prev == null) return C[(Math.random() * C.length) | 0][0]; const P = R.nodes[prev], A = R.nodes[a], ux = A[0] - P[0], uz = A[1] - P[1], ul = Math.hypot(ux, uz) || 1;
+    // on préfère continuer tout droit, parfois tourner
+    const w = C.map(e => { const B = R.nodes[e[0]], vx = B[0] - A[0], vz = B[1] - A[1], vl = Math.hypot(vx, vz) || 1, cos = (ux * vx + uz * vz) / ul / vl; return Math.max(.08, cos > .7 ? 3 : cos > -.3 ? 1 : .15) }), tot = w.reduce((x, y) => x + y, 0); let r = Math.random() * tot; for (let i = 0; i < C.length; i++) { r -= w[i]; if (r <= 0) return C[i][0] } return C[0][0] };
+  const place = (c, a) => { const b = pick(a, null); if (b == null) return false; c.a = a; c.b = b; c.t = Math.random() * .6; return true };
   for (let k = 0; k < n; k++) {
     const src = models[k % models.length]; if (!src) continue;
     const g = src.clone(true); g.traverse(o => { if (o.isMesh && o.material && o.material.name === 'carrosserie') { o.material = o.material.clone(); o.material.color.set(COLS[k % COLS.length]) } if (o.isMesh) o.castShadow = true });
-    const a = pool[(Math.random() * pool.length) | 0], nb = R.adj[a].filter(([j]) => ok(j)); if (!nb.length) continue;
-    const c = { g, a, b: nb[(Math.random() * nb.length) | 0][0], t: Math.random(), v: 8 + Math.random() * 5, vmax: 9 + Math.random() * 5 };
-    W.add(g); cars.push(c);
+    const c = { g, v: 8, vmax: 10 + Math.random() * 4 }; if (!place(c, pool[(Math.random() * pool.length) | 0])) continue; W.add(g); cars.push(c);
   }
-  const pos = c => { const A = R.nodes[c.a], B = R.nodes[c.b], dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz) || 1;
-    return { x: A[0] + dx * c.t + (-dz / L) * -2.2, z: A[1] + dz * c.t + (dx / L) * -2.2, L, dx: dx / L, dz: dz / L } };
+  // voie de droite (on roule à droite en France) : décalée selon la largeur de la rue
+  const pos = c => { const A = R.nodes[c.a], B = R.nodes[c.b], dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz) || 1, e = edge(c.a, c.b), off = Math.max(1.9, Math.min(3.4, (e ? e[2] : 4.5) * .45));
+    return { x: A[0] + dx * c.t + (-dz / L) * off, z: A[1] + dz * c.t + (dx / L) * off, L, dx: dx / L, dz: dz / L } };
   return {
     cars,
     tick(dt, me, ctr) {
-      const cc = ctr || me;
-      // les voitures restent autour de toi : celles qui sont trop loin réapparaissent sur une rue proche (on voit toujours la circulation)
-      if (cc && (this.rt = (this.rt || 0) + dt) > .7) { this.rt = 0; const me = cc;
-        for (const c of cars) { if (Math.hypot(c.g.position.x - me.x, c.g.position.z - me.z) < 240) continue;
-          for (let tr = 0; tr < 25; tr++) { const a = pool[(Math.random() * pool.length) | 0], q = R.nodes[a], d = Math.hypot(q[0] - me.x, q[1] - me.z); if (d < 55 || d > 200) continue; const nb = R.adj[a].filter(([j]) => ok(j)); if (!nb.length) continue; c.a = a; c.b = nb[(Math.random() * nb.length) | 0][0]; c.t = 0; c.v = c.vmax * .6; const P0 = pos(c); c.g.position.set(P0.x, 0, P0.z); c.g.rotation.y = Math.atan2(-P0.dz, P0.dx); break } } }
+      const cc = ctr || me, now = performance.now() / 1000;
+      // les voitures restent autour de toi : celles qui sont trop loin réapparaissent sur une rue proche
+      if (cc && (this.rt = (this.rt || 0) + dt) > .7) { this.rt = 0;
+        for (const c of cars) { if (Math.hypot(c.g.position.x - cc.x, c.g.position.z - cc.z) < 240) continue;
+          for (let tr = 0; tr < 25; tr++) { const a = pool[(Math.random() * pool.length) | 0], q = R.nodes[a], d = Math.hypot(q[0] - cc.x, q[1] - cc.z); if (d < 55 || d > 200) continue; if (!place(c, a)) continue; c.v = c.vmax * .6; const P0 = pos(c); c.g.position.set(P0.x, 0, P0.z); c.g.rotation.y = Math.atan2(-P0.dz, P0.dx); break } } }
       for (const c of cars) {
         let p = pos(c);
-        // freine si le joueur ou une autre voiture est juste devant
+        // freine derrière une autre voiture, devant toi, et au feu rouge
         let block = false; const fx = p.x + p.dx * 7, fz = p.z + p.dz * 7;
         if (me && Math.hypot(me.x - fx, me.z - fz) < 4.5) block = true;
         else for (const o of cars) if (o !== c && Math.hypot(o.g.position.x - fx, o.g.position.z - fz) < 4) { block = true; break }
+        const toEnd = (1 - c.t) * p.L;
+        if (!block && N.lights.has(c.b) && toEnd < 16 && toEnd > 5) { const st = lightState(lightGroup(p.dx, p.dz), now); if (st === 'R' || (st === 'Y' && toEnd > 9)) block = true }
         c.v += ((block ? 0 : c.vmax) - c.v) * Math.min(1, dt * (block ? 4 : 1.2));
         c.t += c.v * dt / p.L;
-        while (c.t >= 1) { // carrefour : on choisit une nouvelle rue (pas demi-tour si possible)
-          c.t -= 1; const nb = R.adj[c.b].map(([j]) => j).filter(j => ok(j) && j !== c.a);
-          const nx = nb.length ? nb[(Math.random() * nb.length) | 0] : c.a; c.a = c.b; c.b = nx; p = pos(c); c.t *= 1;
-        }
+        while (c.t >= 1) { c.t -= 1; const nx = pick(c.b, c.a); if (nx == null) { c.t = 0; break } c.a = c.b; c.b = nx; p = pos(c) }
         p = pos(c); c.g.position.set(p.x, 0, p.z);
         const yaw = Math.atan2(-p.dz, p.dx); let d = yaw - c.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.g.rotation.y += d * Math.min(1, dt * 6);
       }
@@ -481,3 +497,41 @@ export function makeTraffic(R, T, W, models, n = 22) {
     clear() { for (const c of cars) W.remove(c.g) }
   };
 }
+// mobilier des carrefours : feux tricolores (qui changent vraiment), passages piétons ; voitures garées le long des avenues
+export function makeStreetLife(R, T, W, models, C) {
+  const N = carNet(R), D = N.D, out = { parked: [], lamps: [] };
+  const poles = [], heads = [], lamp = [[], [], [], [], [], []], zebra = [];
+  const Mi = (geo, mat, L) => { if (!L.length) return null; const im = new T.InstancedMesh(geo, mat, L.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(); L.forEach(([x, y, z, ry, sx, sz], i) => { e.set(0, ry || 0, 0); q.setFromEuler(e); v.set(x, y, z); s.set(sx || 1, 1, sz || 1); m4.compose(v, q, s); im.setMatrixAt(i, m4) }); W.add(im); return im };
+  D.forEach((L, j) => { if (L.length < 3) return; const J = R.nodes[j]; if (!inGround(C, J[0], J[1])) return; const hasL = N.lights.has(j);
+    for (const [v, d, half] of L) { const B = R.nodes[v], ux = B[0] - J[0], uz = B[1] - J[1], ul = Math.hypot(ux, uz) || 1, dx = ux / ul, dz = uz / ul; if (ul < 14) continue;
+      const others = Math.max(...L.filter(e => e[0] !== v).map(e => e[2])), st = others + 2.2, cx = J[0] + dx * st, cz = J[1] + dz * st, ry = -Math.atan2(dz, dx);
+      // passage piéton : bandes blanches parallèles à la rue, sur toute la largeur
+      for (let w = -half + .4; w <= half - .4; w += 1.1) zebra.push([cx - dz * w, .05, cz + dx * w, ry, 2.6, .55]);
+      if (hasL) { const sx = cx - dz * (-(half + .6)) + dx * 1.4, sz = cz + dx * (-(half + .6)) + dz * 1.4, g = lightGroup(-dx, -dz), fr = Math.atan2(dx, dz);   // feu face aux voitures qui arrivent
+        poles.push([sx, 1.6, sz, 0]); heads.push([sx, 3.3, sz, fr]); for (let k = 0; k < 3; k++) lamp[g * 3 + k].push([sx + dx * .13, 3.62 - k * .3, sz + dz * .13, fr]) } } });
+  const mk = c => new T.MeshStandardMaterial({ color: 0x222222, emissive: c, emissiveIntensity: 0 });
+  out.mats = [mk(0xff2a2a), mk(0xffb020), mk(0x22ff66), mk(0xff2a2a), mk(0xffb020), mk(0x22ff66)];
+  Mi(new T.CylinderGeometry(.07, .08, 3.2, 8), new T.MeshStandardMaterial({ color: 0x2a2c30, metalness: .5, roughness: .5 }), poles);
+  Mi(new T.BoxGeometry(.32, 1, .26), new T.MeshStandardMaterial({ color: 0x15171a, roughness: .6 }), heads);
+  lamp.forEach((L, i) => Mi(new T.SphereGeometry(.1, 10, 8), out.mats[i], L));
+  const zm = new T.MeshStandardMaterial({ color: 0xf0f0f0, roughness: .7 }); zm.polygonOffset = true; zm.polygonOffsetFactor = -3; zm.polygonOffsetUnits = -6; Mi(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), zm, zebra);
+  // voitures garées : le long des avenues, côté trottoir, jamais devant un carrefour
+  const spots = [];
+  D.forEach((L, u) => { for (const [v, d, half] of L) { if (v < u || half < 5.5 || d < 24) continue; const A = R.nodes[u], B = R.nodes[v], dx = (B[0] - A[0]) / d, dz = (B[1] - A[1]) / d;
+    for (const sd of [1, -1]) for (let t = 11; t < d - 11; t += 5.6) { if (Math.random() < .45) continue; const off = half - 1.15, x = A[0] + dx * t + (-dz) * off * sd, z = A[1] + dz * t + dx * off * sd; if (!inGround(C, x, z) || inBuilding(R, x, z)) continue; spots.push([x, z, Math.atan2(-dz, dx) + (sd < 0 ? Math.PI : 0)]) } } });
+  spots.splice(V_MAXPARK);
+  const COLS = [0xd8d8dc, 0x1c1d22, 0x8b1a1a, 0x1f4f9c, 0x6f747c, 0xeeeeee, 0x2f5d3a, 0x9a8c74], col = new T.Color();
+  models.forEach((src, mi) => { const mine = spots.filter((_, i) => i % models.length === mi); if (!mine.length || !src) return; src.updateMatrixWorld(true);
+    src.traverse(o => { if (!o.isMesh) return; const body = o.material && o.material.name === 'carrosserie', mat = body ? o.material.clone() : o.material; if (body) mat.color.set(0xffffff);
+      const im = new T.InstancedMesh(o.geometry, mat, mine.length), m4 = new T.Matrix4(), base = o.matrixWorld.clone(), P = new T.Matrix4();
+      mine.forEach(([x, z, ry], i) => { P.makeRotationY(ry).setPosition(x, 0, z); m4.multiplyMatrices(P, base); im.setMatrixAt(i, m4); if (body) im.setColorAt(i, col.setHex(COLS[(i * 7 + mi) % COLS.length])) });
+      im.castShadow = true; im.receiveShadow = true; W.add(im) }) });
+  out.parked = spots;
+  // grille pour les collisions (joueur, voiture du joueur)
+  const PG = new Map(); spots.forEach(s => { const k = Math.floor(s[0] / 20) + ',' + Math.floor(s[1] / 20); (PG.get(k) || PG.set(k, []).get(k)).push(s) });
+  out.hit = (x, z, r) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of PG.get((Math.floor(x / 20) + i) + ',' + (Math.floor(z / 20) + j)) || []) { const dx = x - s[0], dz = z - s[1], c = Math.cos(s[2]), sn = Math.sin(s[2]), lx = dx * c - dz * sn, lz = dx * sn + dz * c; if (Math.abs(lx) < 2.3 + r && Math.abs(lz) < .95 + r) return s } return null };
+  out.tick = t => { for (let g = 0; g < 2; g++) { const st = lightState(g, t); out.mats[g * 3].emissiveIntensity = st === 'R' ? 2.2 : 0; out.mats[g * 3 + 1].emissiveIntensity = st === 'Y' ? 2.2 : 0; out.mats[g * 3 + 2].emissiveIntensity = st === 'G' ? 2.2 : 0 } };
+  return out;
+}
+const V_MAXPARK = 420;
+

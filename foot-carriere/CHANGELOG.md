@@ -1,4 +1,11 @@
 # Changelog
+## v18.5 — Vraies rues
+- Vrai coup de poing (le bras part vers l'avant : direct puis crochet, l'autre bras en garde). 🦶 Coup de pied à part. Certains passants encaissent et se défendent.
+- Voitures : uniquement sur les vraies rues (plus dans les cours, passages ni immeubles), sur la voie de DROITE, elles préfèrent aller tout droit, s'arrêtent aux feux rouges.
+- Feux tricolores qui changent aux grands carrefours, passages piétons blancs à chaque carrefour.
+- Trottoirs surélevés en dalles avec bordures ; ~400 voitures garées le long des avenues (on ne passe plus à travers).
+- Les passants ne traversent plus les murs ni les voitures garées.
+
 ## v18.4 — L'autoroute
 - 🛣️ Entrée d'autoroute à la sortie de Lyon, Paris, Marseille (panneau bleu, sur la route de l'aéroport). Choisis ta destination (Lyon → Paris par l'A6 = 465 km, Lyon → Marseille par l'A7…), tu pars avec TA voiture.
 - Péage avec barrières (tu ralentis, tu paies, ça s'ouvre), 2 × 3 voies, terre-plein central, glissières, campagne et collines, camions et voitures dans les deux sens, portiques bleus « PARIS 312 km ».
