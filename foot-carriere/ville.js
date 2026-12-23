@@ -436,7 +436,7 @@ async function loadRealSafe(id) {
   return null;
 }
 function buildCity(S) {
-  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.mateSpots = []; V.DOORS = null; V.extraDoors = []; V.inst = {}; V.real = null; V.lyon = null; V.traffic = null;
+  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.mateSpots = []; V.DOORS = null; V.stGate = null; V.extraDoors = []; V.inst = {}; V.real = null; V.lyon = null; V.traffic = null;
   if (isReal(cityOf().id) && !(V.realR && V.realR.id === cityOf().id)) setTimeout(() => panel(`<h2>⚠️ ${cityOf().n} n'a pas pu se charger</h2><p>Le vrai quartier n'a pas pu être téléchargé${V.realErr ? ' : <small>' + V.realErr + '</small>' : ''}. Vérifie ta connexion puis réessaie.</p><button class="big" data-v="r">🔄 Réessayer</button>`, () => { closePanel(); leave(); V.api.back && V.api.back(); setTimeout(() => location.reload(), 200) }), 600);
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1]; V.cam.far = Math.max(900, f[1] + 150); V.cam.updateProjectionMatrix() }
@@ -789,9 +789,20 @@ function house(id) {
       if (v.startsWith('match:')) return startFriendly(v.slice(6));
     });
 }
+// ⚽ petit match entre potes : tu choisis la durée et qui joue avec toi — que tes potes et coéquipiers, pas des clubs
 function startFriendly(fmt, names) {
-  const guests = names && names.length ? names.slice() : V.save.friends.filter(f => f.inv).map(f => f.n);
-  closePanel(); leave(); V.api.match(fmt, { me: V.api.pseudo() || 'Moi', mates: guests.slice(0, 4), rivals: NAMES.filter(n => !guests.includes(n)).sort(() => Math.random() - .5).slice(0, 5) });
+  const c = V.api.career && V.api.career(), me = V.api.pseudo() || V.save.name || 'Moi';
+  const pool = [...new Set([...(names || []), ...V.save.friends.map(f => f.n), ...(V.party || []).map(q => q.n || q), ...((c && c.mates) || []).slice(0, 12).map(m => m.n)])].filter(n => n && n !== me);
+  const F = V.fr5 = V.fr5 && V.fr5.fmt === fmt ? V.fr5 : { fmt, dur: V.save.fr5dur || 5, mine: pool.filter(n => (names || []).includes(n) || V.save.friends.some(f => f.inv && f.n === n)).slice(0, 4) };
+  const draw = () => panel(`<h2>⚽ Match entre potes</h2><p>⏱️ Durée du match</p><div class="grid">${[3, 5, 8, 10].map(m => `<button class="it ${F.dur === m ? 'on' : ''}" data-v="dur:${m}">${m} min</button>`).join('')}</div>
+    <p style="margin-top:10px">👕 Ton équipe (${F.mine.length + 1}/5) · touche un pote pour le prendre avec toi, les autres jouent en face</p><div class="grid"><button class="it on">⭐ ${me}</button>${pool.map(n => `<button class="it ${F.mine.includes(n) ? 'on' : ''}" data-v="p:${n.replace(/"/g, '')}">${F.mine.includes(n) ? '✅' : '➕'} ${n}</button>`).join('') || '<p>Pas encore de potes : parle aux gens dans la rue 🤝</p>'}</div>
+    <p class="dim" style="margin-top:8px">En face : ${pool.filter(n => !F.mine.includes(n)).slice(0, 5).join(', ') || 'des gars du quartier'}</p>
+    <button class="big" data-v="go">▶️ Lancer le match</button><button class="big sec" data-v="x">Annuler</button>`, v => {
+      if (v === 'x') return closePanel(); if (v.startsWith('dur:')) { F.dur = +v.slice(4); V.save.fr5dur = F.dur; save(); return draw() }
+      if (v.startsWith('p:')) { const n = v.slice(2); if (F.mine.includes(n)) F.mine = F.mine.filter(q => q !== n); else if (F.mine.length < 4) F.mine.push(n); else toastV('5 joueurs max par équipe'); return draw() }
+      if (v === 'go') { const riv = pool.filter(n => !F.mine.includes(n)), fill = NAMES.filter(n => !pool.includes(n)).sort(() => Math.random() - .5); const rivals = riv.concat(fill).slice(0, 5), mates = F.mine.concat(fill.slice(5)).slice(0, 4);
+        closePanel(); leave(); V.api.match(fmt, { me, mates, rivals, dur: F.dur * 60, teamA: 'Les potes de ' + me.split(' ')[0], teamB: riv[0] ? 'L\'équipe de ' + riv[0].split(' ')[0] : 'Les gars du quartier' }) } });
+  draw();
 }
 function talk(npc) {
   if (npc.fan) { const A = APPROACH[npc.woman ? 4 : (Math.random() * 4) | 0], q = A[1]; panel(`<h2>${A[0]} ${npc.woman ? npc.name : 'Quelqu\'un vient te voir'}</h2><p>« ${q} »</p><button class="big" data-v="ok">Avec plaisir 😄</button><button class="big sec" data-v="no">Désolé, je suis pressé</button>`, v => { closePanel(); npc.fan = false; fanTag(npc, false); npc.cool = 90; if (v === 'ok') { V.save.pop = Math.min(100, V.save.pop + 1); save(); toastV('📸 Photo souvenir · popularité +1'); V.phoneHold = performance.now() + 2500; misDone('fan') } else { V.save.pop = Math.max(0, V.save.pop - 1); save(); toastV('Le fan est déçu…') } }); return }
@@ -1152,6 +1163,19 @@ function buildStade() {
   const loge = label('🥂 Loge VIP', '#9cc3ff'); loge.visible = false; loge.scale.set(1.1, .28, 1); loge.position.set(ST_LOGE.x, standY(0, ST_LOGE.z) + 2.2, ST_LOGE.z); g.add(loge);
   const out = label('🚪 Sortie · tunnel', '#ffffff'); out.visible = false; out.scale.set(1.2, .3, 1); out.position.set(ST_EXIT.x, 3.9, ST_EXIT.z - .8); g.add(out); V.stLabels = [seat, loge, out];
   const hl = new T.HemisphereLight(0xffffff, 0x3a5a3a, .4); g.add(hl);
+  // escaliers dans les tribunes (marches intermédiaires + rampes), pour monter où tu veux
+  { const pos = []; for (const sz of [-1, 1]) for (const x of [-32, -16, 16, 32]) pos.push([x, sz, 'z']); for (const sx of [-1, 1]) for (const z of [-14, 0, 14]) pos.push([z, sx, 'x']);
+    const N = pos.length * SG.rows * 2, stepG = new T.BoxGeometry(1.5, SG.rise / 2, SG.dep / 2), I = new T.InstancedMesh(stepG, M({ color: 0xd9d6cf, roughness: .85 }), N), rail = new T.InstancedMesh(new T.BoxGeometry(.06, 1, .06), M({ color: 0xb7bcc2, metalness: .7, roughness: .3 }), pos.length * SG.rows * 2); let i = 0, j = 0; const m4 = new T.Matrix4();
+    for (const [a, sg, ax] of pos) for (let r = 0; r < SG.rows; r++) for (let h = 0; h < 2; h++) { const off = (ax === 'z' ? SG.hz : SG.hx) + r * SG.dep + h * SG.dep / 2 + SG.dep / 4, y = SG.base + (r - 1) * SG.rise + (h + 1) * SG.rise / 2 - SG.rise / 4;
+      const px = ax === 'z' ? a : sg * off, pz = ax === 'z' ? sg * off : a; m4.makeRotationY(ax === 'z' ? 0 : Math.PI / 2); m4.setPosition(px, Math.max(y, SG.rise / 4), pz); I.setMatrixAt(i++, m4);
+      if (h === 0) for (const e of [-.8, .8]) { m4.makeTranslation(ax === 'z' ? a + e : sg * off, SG.base + r * SG.rise + .5, ax === 'z' ? sg * off : a + e); rail.setMatrixAt(j++, m4) } }
+    I.count = i; rail.count = j; I.receiveShadow = true; g.add(I, rail) }
+  // loge VIP : ton nom sur la vitre, canapés en cuir derrière
+  { const nm0 = V.save.name || (c && c.me) || 'Moi', ly = standY(0, ST_LOGE.z), lg = sign('LOGE VIP · ' + nm0.toUpperCase(), '#111111', '#ffd34d', 10); lg.position.set(ST_LOGE.x, ly + 3.4, ST_LOGE.z - 1.1); lg.rotation.y = Math.PI; g.add(lg);
+    const cuir = M({ color: 0x2b1d16, roughness: .45 }); for (const k of [-6, 0, 6]) { B(3.6, .45, .9, cuir, k, ly + .23, ST_LOGE.z + .9); B(3.6, .55, .25, cuir, k, ly + .7, ST_LOGE.z + 1.3) } }
+  // le ballon au rond central : tu peux jouer tout seul quand tu veux
+  { const bt = canvasTex(256, 128, (q, w, h) => { q.fillStyle = '#fff'; q.fillRect(0, 0, w, h); q.fillStyle = '#111'; for (let k = 0; k < 9; k++) { q.beginPath(); const x = (k % 5) * 56 + (k > 4 ? 28 : 0), y = k > 4 ? 90 : 34; for (let a = 0; a < 5; a++) { const t = a / 5 * 7 - 1.57; q.lineTo(x + Math.cos(t) * 16, y + Math.sin(t) * 16) } q.fill() } });
+    const ball = new T.Mesh(new T.SphereGeometry(.11, 24, 16), M({ map: bt, roughness: .45 })); ball.castShadow = true; ball.position.set(0, .11, 0); g.add(ball); V.stBall = { m: ball, v: new T.Vector3(), score: [0, 0], cool: 0 } }
   V.stSpots = [
     { x: ST_EXIT.x, z: ST_EXIT.z - 1, r: 2.6, kind: 'st', a: 'sortir', name: 'Sortie du stade', ic: '🚪 Sortir' },
     { x: -5.5, z: ST_EXIT.z - 1, r: 2.2, kind: 'st', a: 'bureau', name: 'Bureau du club', ic: '📋 Club' },
@@ -1819,7 +1843,7 @@ function punch() {
   if (V.inside || V.driving || V.taxi || V.seated || V.paused) return; attackAnim(); buzz(25);
   setTimeout(() => { const n = npcFront(1.9, .9); if (!n) return; const f = V.me.g.rotation.y; n.P.g.position.x += Math.sin(f) * .6; n.P.g.position.z += Math.cos(f) * .6; n.hits = (n.hits || 0) + 1; if (n.hits < 2 && n.role === 'passant' && Math.random() < .5) { n.flee = 0; n.angry = 6; toastV('👊 Il encaisse… et il est énervé !'); crime(.5, 'bagarre'); return } knock(n, false); toastV(n.role === 'passant' ? '👊 Coup de poing !' : `👊 Tu as frappé ${n.name} !`); crime(1, 'agression') }, 220);
 }
-function kick() { if (V.inside || V.driving || V.taxi || V.seated || V.paused) return; attackAnim('kick'); buzz(30); setTimeout(() => { const n = npcFront(2.2, .8); if (!n) return; knock(n, false); toastV('🦶 Coup de pied !'); crime(1, 'agression') }, 300) }
+function kick() { if (V.inside && V.room && V.room.id === 'stade' && V.stBall && !V.seated) { attackAnim('kick'); buzz(30); setTimeout(() => ballShoot(true), 180); return } if (V.inside || V.driving || V.taxi || V.seated || V.paused) return; attackAnim('kick'); buzz(30); setTimeout(() => { const n = npcFront(2.2, .8); if (!n) return; knock(n, false); toastV('🦶 Coup de pied !'); crime(1, 'agression') }, 300) }
 function shoot() {
   if (V.inside || V.taxi || V.seated || V.paused) return; if (!V.save.gun) return toastV('🔫 Tu n\'as pas de pistolet');
   V.punchK = { t: 0, left: false, hook: false }; buzz(60); const p = V.me.g.position, f = V.me.g.rotation.y;
@@ -1898,6 +1922,19 @@ function autorouteSpot() { // entrée d'autoroute à la sortie de la ville (Fran
 
 
 
+
+// ---------------------------------------------------------------- ⚽ jouer tout seul sur la pelouse du stade (conduite de balle au contact, 🦶 pour frapper, vrais buts)
+function ballShoot(strong) { const B = V.stBall, p = V.me.g.position, b = B.m.position; if (Math.hypot(b.x + ST.x - p.x, b.z + ST.z - p.z) > 1.6) return toastV('⚽ Rapproche-toi du ballon'); const f = V.me.g.rotation.y, pw = strong ? 24 : 9; B.v.set(Math.sin(f) * pw, strong ? 4.2 : 1, Math.cos(f) * pw) }
+function stBallTick(dt) {
+  const B = V.stBall; if (!B || !V.inside || !V.room || V.room.id !== 'stade') return; const b = B.m.position, p = V.me.g.position, lx = p.x - ST.x, lz = p.z - ST.z;
+  // conduite : la balle part devant toi quand tu cours dedans
+  const dx = b.x - lx, dz = b.z - lz, d = Math.hypot(dx, dz), sp = Math.hypot(V.joy.x, V.joy.z); if (d < .55 && b.y < .4 && p.y < .3) { const f = V.me.g.rotation.y, k = (V.running ? 11 : 7) * Math.max(.4, sp); B.v.x = Math.sin(f) * k; B.v.z = Math.cos(f) * k }
+  B.v.y -= 9.8 * dt; b.addScaledVector(B.v, dt); if (b.y < .11) { b.y = .11; if (B.v.y < -1.5) B.v.y *= -.45; else B.v.y = 0; B.v.x *= Math.pow(.38, dt); B.v.z *= Math.pow(.38, dt) }
+  B.m.rotation.x += B.v.z * dt / .11; B.m.rotation.z -= B.v.x * dt / .11;
+  if (B.cool > 0) { B.cool -= dt; if (B.cool <= 0) { b.set(0, .11, 0); B.v.set(0, 0, 0) } return }
+  if (Math.abs(b.x) > 42 && Math.abs(b.z) < 3.6 && b.y < 2.44) { const side = b.x > 0 ? 0 : 1; B.score[side]++; B.cool = 2.2; B.v.multiplyScalar(.2); toastV(`⚽ BUUUT ! (${B.score[0]} - ${B.score[1]}) · le ballon revient au centre`); buzz(120); if (V.stScr) try { V.stScr.draw(V.stScr.tex.image.getContext('2d'), 512, 256); V.stScr.tex.needsUpdate = true } catch (e) {} return }
+  if (Math.abs(b.x) > 44) { b.x = Math.sign(b.x) * 44; B.v.x *= -.4 } if (Math.abs(b.z) > 28) { b.z = Math.sign(b.z) * 28; B.v.z *= -.4 }
+}
 // ---------------------------------------------------------------- 📸 INSTAPIC : ton réseau social (abonnés, publications, commentaires, la presse qui parle de toi)
 function followers() { const p = V.save.pop || 0; return Math.round(8000 + p * p * 1400 + (V.save.igBonus || 0)) }
 const fmtK = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : '' + n;
@@ -2438,6 +2475,8 @@ function frame(now) {
   if (V.look) V.look.o.rotation.y += dt * .6;
   if (V.me.tag) V.me.tag.visible = !V.inside;
   V.sun.position.set(p.x + 30, 60, p.z + 20); V.sun.target.position.set(p.x, 0, p.z);
+  try { stBallTick(dt) } catch (e) {}
+  if (V.stGate && !V.inside && !V.driving && !V.enterBusy && !V.paused) { const p = V.me.g.position; if (Math.hypot(p.x - V.stGate.x, p.z - V.stGate.z) < 4) { V.enterBusy = true; const sp = V.spots.find(q => q.kind === 'club') || V.stGate; fadeV(() => { enterStade(sp); V.enterBusy = false }) } }
   if (V.DOORS) try { V.DOORS.tick(dt) } catch (e) { console.warn('portes', e); V.DOORS = null } apTick(dt);
   if (V.me) phonePose(V.me, !!(V.phoneOpen || V.phoneHold > now) && !V.driving && !V.seated);
   V.r.render(V.S, V.cam);
@@ -2471,7 +2510,7 @@ function leave() {
   save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { v: () => V, enterMate: s => enterMate(s), join: n => joinParty(n), matches: () => upcomingMatches(), spectate: m => spectate(m), punch: () => punch(), shoot: () => shoot(), home: () => enterHome(), stade: sp => enterStade(sp), sit: (x, z) => sitAt(x, z), rebuild: () => rebuildMe(), jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { v: () => V, friendly: f => startFriendly(f), enterMate: s => enterMate(s), join: n => joinParty(n), matches: () => upcomingMatches(), spectate: m => spectate(m), punch: () => punch(), shoot: () => shoot(), home: () => enterHome(), stade: sp => enterStade(sp), sit: (x, z) => sitAt(x, z), rebuild: () => rebuildMe(), jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load(); V.inside = false; V.room = null; V.inter = null; V.interLights = null; V.shopG = null; V.luxG = null; V.stadeG = null; V.stadeC = null;   // nouvelle scène à chaque ouverture : les pièces en cache (intérieur, boutiques, stade) sont reconstruites dedans ; une pièce (stade, maison…) restée active en quittant ne doit pas suivre à la réouverture
   { const raw = api.career; if (raw && !raw.__club) { api.career = function () { const c = raw.apply(this, arguments); if (c && c.short) { const id = CLUB_CITY[c.short]; if (id) c.city = id; if (CLUB_STADE[c.short]) c.stade = CLUB_STADE[c.short] } return c }; api.career.__club = 1 } }

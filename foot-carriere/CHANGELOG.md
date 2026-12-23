@@ -1,4 +1,10 @@
 # Changelog
+## v19.10 — Stades ouverts + matchs entre potes
+- Stades (Groupama Stadium, Vélodrome, Parc des Princes…) : tu entres en passant le portique, n'importe quand, sans bouton.
+- Vrais escaliers dans les tribunes (marches + rampes) pour monter où tu veux ; loge VIP avec ton nom en grand et canapés en cuir.
+- Un ballon au rond central : conduite de balle en courant dedans, 🦶 pour frapper, vrais buts comptés.
+- Matchs à 5 en ville : plus de Paris-Marseille. Tu choisis la durée (3, 5, 8 ou 10 min) et qui joue avec toi parmi tes potes et coéquipiers ; les autres jouent en face. Équipes « Les potes de … » contre « L'équipe de … ».
+
 ## v19.9 — Sauvegarder sa carrière (au choix)
 - Nouvelle carrière : le jeu te demande si tu veux garder ta carrière actuelle avant d'en commencer une autre.
 - « Mes carrières » : jusqu'à 6 carrières sauvegardées, chacune avec sa vie en ville (maison, voitures, argent, missions). Reprendre ou supprimer en un appui, sauvegarder quand tu veux.

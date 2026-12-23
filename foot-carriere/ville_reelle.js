@@ -402,6 +402,7 @@ export function buildReal(R, W, T, X, V, H) {
   const club = H.cityOf().stade || S.name, sg = H.sign(club.toUpperCase(), '#0b1c4a', '#fff', 40); sg.position.set(S.x - S.w / 2 - .3, 30, S.z); sg.rotation.y = -Math.PI / 2; W.add(sg);
   V.spots.push({ x: S.x - S.w / 2 - 10, z: S.z, r: 10, kind: 'club', name: club });
   // entrée du stade : grand portique, tourniquets, guichets
+  V.stGate = { x: S.x - S.w / 2 - 4.5, z: S.z };
   { const gx = S.x - S.w / 2 - 3, st = new T.MeshStandardMaterial({ color: 0x2b2e34, metalness: .6, roughness: .35 }), gw = new T.MeshStandardMaterial({ color: 0xbfe3ee, transparent: true, opacity: .4, roughness: .05 });
     const bx = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; W.add(o); return o };
     bx(1.2, 9, 1.2, st, gx, 4.5, S.z - 9); bx(1.2, 9, 1.2, st, gx, 4.5, S.z + 9); bx(1.6, 1.4, 19.2, st, gx, 9.4, S.z);
