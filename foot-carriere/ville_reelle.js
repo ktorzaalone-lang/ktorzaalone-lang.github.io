@@ -158,7 +158,7 @@ export async function loadReal(id) {
     const t = e.tags || {}; if (t.building === 'roof' || t.building === 'construction') continue;
     const pts = geo.map(q => P(q.lat, q.lon));
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z) }
-    if ((x1 - x0) * (z1 - z0) < 15) continue;
+    if ((x1 - x0) * (z1 - z0) < 4) continue;
     const Q = { pts, x0, x1, z0, z1, name: t.name || '' }; R.polys.push(Q);
     for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) {
       const k = cx + ',' + cz; (R.grid.get(k) || R.grid.set(k, []).get(k)).push(Q);
@@ -194,8 +194,14 @@ function inside(pts, x, z) { let c = false; for (let i = 0, j = pts.length - 1; 
 export function inBuilding(R, x, z) { const L = R.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const P of L) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && inside(P.pts, x, z)) return P; return null }
 
 // pousse p hors des vrais bâtiments + garde dans la carte
-export function collideReal(R, p) {
-  const P = inBuilding(R, p.x, p.z);
+// murs pleins : on teste le corps (centre + 8 points autour, rayon r) ; si le pas entre dans un mur, on glisse le long du mur ou on reste où on était
+const blockedAt = (R, x, z, r) => { if (inBuilding(R, x, z)) return true; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (inBuilding(R, x + Math.cos(a) * r, z + Math.sin(a) * r)) return true } return false };
+export function collideReal(R, p, o, r = .5) {
+  if (o && !blockedAt(R, o.x, o.z, r * .6)) {
+    if (blockedAt(R, p.x, p.z, r)) { if (!blockedAt(R, p.x, o.z, r)) p.z = o.z; else if (!blockedAt(R, o.x, p.z, r)) p.x = o.x; else { p.x = o.x; p.z = o.z } }
+    o = null;
+  }
+  const P = !o && inBuilding(R, p.x, p.z);
   if (P) {
     let best = 1e9, bx = p.x, bz = p.z; const n = P.pts.length;
     for (let i = 0; i < n; i++) { const [ax, az] = P.pts[i], [cx, cz] = P.pts[(i + 1) % n], dx = cx - ax, dz = cz - az, L2 = dx * dx + dz * dz || 1;

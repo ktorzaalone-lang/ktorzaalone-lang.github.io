@@ -1,4 +1,8 @@
 # Changelog
+## v18.0 — Murs pleins + plus beau
+- Les immeubles sont maintenant de vrais murs : ton corps entier est testé (pas seulement le centre), tu glisses le long des façades au lieu de passer à travers, même aux coins et entre deux immeubles collés. Les petits bâtiments bloquent aussi. Pareil pour la voiture.
+- Nouveau ciel en dégradé avec soleil (couleurs chaudes le matin et le soir), reflets doux sur les vitres et les voitures, et on voit plus loin dans les grandes villes.
+
 ## v17.9 — Se repérer, taxi, Part-Dieu, Champs-Élysées, vrais vêtements
 - Caméra : elle se replace toute seule derrière toi quand tu avances, glisser en haut/bas règle la hauteur, plus fluide. Dans le centre commercial elle ne passe plus sous le plancher aux étages (gros bug corrigé).
 - 🚕 Taxi : bouton dans la barre, toutes les destinations de la ville (maison, stade, magasins, restos, monuments…), prix réel, le taxi roule par les vraies rues, ⏩ pour arriver direct.

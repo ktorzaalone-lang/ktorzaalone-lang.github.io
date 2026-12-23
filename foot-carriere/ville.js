@@ -89,11 +89,29 @@ function dayEvents(d) {
 }
 function agenda(d) { return dayEvents(d).map(e => [e.ic, (e.t ? hm(e.t) + ' ' : '') + e.n]) }
 const evKey = (d, e) => d + ':' + e.k + ':' + e.t;
+
+// ciel en dégradé (horizon clair, zénith bleu, soleil) + reflets doux sur les vitres et les voitures
+function makeSky() {
+  const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new T.Color(0x2f74d0) }, hor: { value: new T.Color(0xcfe6f7) }, bot: { value: new T.Color(0x8a9584) }, sun: { value: new T.Vector3(.4, .6, .3) }, sunC: { value: new T.Color(0xfff0d0) } },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 q = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = q.xyww; }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sun; uniform vec3 sunC; varying vec3 vD; void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = h > 0.0 ? mix(hor, top, pow(min(1.0, h * 1.25), 0.6)) : mix(hor, bot, min(1.0, -h * 5.0)); float s = max(0.0, dot(d, normalize(sun))); c += sunC * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.22); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const k = new T.Mesh(new T.SphereGeometry(1, 32, 16), m); k.scale.setScalar(800); k.frustumCulled = false; k.renderOrder = -10; return k;
+}
+function skyUpdate(f) {
+  if (!V.sky) return; const U = V.sky.material.uniforms, warm = f > .15 && f < .85 && Math.abs(f - .5) > .3;
+  U.top.value.set(0x050916).lerp(new T.Color(0x2f74d0), f); U.hor.value.copy(V.S.fog.color); U.bot.value.set(0x0b0e14).lerp(new T.Color(0x8a9584), f);
+  U.sun.value.copy(V.sun.position).sub(V.sun.target.position).normalize(); U.sunC.value.set(warm ? 0xffb36b : 0xfff0d0).multiplyScalar(f);
+}
+function makeEnv() {
+  try { const pm = new T.PMREMGenerator(V.r), es = new T.Scene(), k = makeSky(); k.scale.setScalar(10); k.material.uniforms.hor.value.set(0xdfeaf2); es.add(k);
+    const g = new T.Mesh(new T.CircleGeometry(9, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x6b6a66 })); g.position.y = -1.2; es.add(g);
+    V.S.environment = pm.fromScene(es, .03).texture; V.S.environmentIntensity = .3; pm.dispose() } catch (e) { console.warn('env', e) }
+}
 function lightAt(t) { const h = t / 60, s = x => Math.max(0, Math.min(1, x)); return s((h - 6) / 2) * (1 - s((h - 19.5) / 2)) }
 function setDay() {
   const f = lightAt(V.save.cal.t || 720); V.save.day = f > .5;
   const c = new T.Color(0x070b18).lerp(new T.Color(f > .2 && f < .8 ? 0xf2b27a : 0x9fd0f2), f); V.S.background.copy(c); V.S.fog.color.copy(c);
-  V.sun.intensity = .3 + 2.3 * f; V.hemi.intensity = .35 + .75 * f; if (V.bulbs) V.bulbs.color.set(f > .5 ? 0xd8d8d8 : 0xffe39a);
+  V.sun.intensity = .3 + 2.3 * f; V.hemi.intensity = .3 + .55 * f; if (V.S.environment) V.S.environmentIntensity = .08 + .27 * f; skyUpdate(f); if (V.bulbs) V.bulbs.color.set(f > .5 ? 0xd8d8d8 : 0xffe39a);
 }
 function newDay(auto) {
   const k = V.save.cal; k.d++; k.done = {}; if (V.JD) V.JD.newDay(); V.save.money += salaryDay(); const dow = k.d % 7;
@@ -401,7 +419,7 @@ function buildCity(S) {
   const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.inst = {}; V.real = null; V.lyon = null; V.traffic = null;
   if (isReal(cityOf().id) && !(V.realR && V.realR.id === cityOf().id)) setTimeout(() => panel(`<h2>⚠️ ${cityOf().n} n'a pas pu se charger</h2><p>Le vrai quartier n'a pas pu être téléchargé${V.realErr ? ' : <small>' + V.realErr + '</small>' : ''}. Vérifie ta connexion puis réessaie.</p><button class="big" data-v="r">🔄 Réessayer</button>`, () => { closePanel(); leave(); V.api.back && V.api.back(); setTimeout(() => location.reload(), 200) }), 600);
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
-    if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1] }
+    if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1]; V.cam.far = Math.max(900, f[1] + 150); V.cam.updateProjectionMatrix() }
     V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES });
     V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_citadine', 'voiture_break', 'voiture_berline', 'voiture_gclass', 'voiture_911'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 10 : 22);
     return W;
@@ -1500,7 +1518,7 @@ function drive(dt) {
   const turn = c.steer * Math.min(1, Math.abs(c.v) / 6) * (1.9 - Math.min(1, Math.abs(c.v) / 40) * .9) * Math.sign(c.v || 1);
   c.yaw -= turn * dt;
   const nx = c.x + Math.cos(c.yaw) * c.v * dt, nz = c.z - Math.sin(c.yaw) * c.v * dt;
-  const pt = { x: nx, z: nz }; collide(pt); if (Math.abs(pt.x - nx) > .001 || Math.abs(pt.z - nz) > .001) { c.v *= -.3; buzz(40) } else { c.x = nx; c.z = nz }
+  const pt = { x: nx, z: nz }; collide(pt, { x: c.x, z: c.z }, 1.1); if (Math.abs(pt.x - nx) > .001 || Math.abs(pt.z - nz) > .001) { c.v *= -.3; buzz(40) } else { c.x = nx; c.z = nz }
   syncCar(); V.me.g.position.set(c.x, 0, c.z); V.speed = 0;
   V.root.querySelector('.vspeed').textContent = Math.round(Math.abs(c.v) * 3.6) + ' km/h';
 }
@@ -1733,12 +1751,12 @@ function onAction() {
   if (s.kind === 'house') return house(s.house);
   if (s.kind === 'match') return panel(`<h2>⚽ ${s.name}</h2><p>Lancer un match ici${V.save.friends.some(f => f.inv) ? ' avec tes potes invités' : ''} ?</p><button class="big" data-v="go">Jouer</button><button class="big sec" data-v="x">Plus tard</button>`, v => { if (v === 'go') startFriendly(s.fmt); else closePanel() });
 }
-function collide(p) {
+function collide(p, o, r) {
   if (V.inside && V.room && V.room.custom) return V.room.custom(p);
   if (V.inside && V.room.ell) ellClamp(p, V.room.o, V.room.ell[0], V.room.ell[1]);
   if (V.inside) { const R = V.room, O = R.o; p.x = Math.max(O.x + R.b[0], Math.min(O.x + R.b[1], p.x)); p.z = Math.max(O.z + R.b[2], Math.min(O.z + R.b[3], p.z)); for (const b of R.solids) { const x0 = O.x + b.x0 - .3, x1 = O.x + b.x1 + .3, z0 = O.z + b.z0 - .3, z1 = O.z + b.z1 + .3; if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) { const dx = Math.min(p.x - x0, x1 - p.x), dz = Math.min(p.z - z0, z1 - p.z); if (dx < dz) p.x = p.x - x0 < x1 - p.x ? x0 : x1; else p.z = p.z - z0 < z1 - p.z ? z0 : z1 } } return }
   for (const b of V.solids) { if (p.x > b.x0 - .4 && p.x < b.x1 + .4 && p.z > b.z0 - .4 && p.z < b.z1 + .4) { const dx = Math.min(p.x - (b.x0 - .4), b.x1 + .4 - p.x), dz = Math.min(p.z - (b.z0 - .4), b.z1 + .4 - p.z); if (dx < dz) p.x = p.x - (b.x0 - .4) < b.x1 + .4 - p.x ? b.x0 - .4 : b.x1 + .4; else p.z = p.z - (b.z0 - .4) < b.z1 + .4 - p.z ? b.z0 - .4 : b.z1 + .4 } }
-  if (!V.inside && V.real) { collideReal(V.real, p); return }
+  if (!V.inside && V.real) { collideReal(V.real, p, o, r); return }
   p.x = Math.max(-HALF - 30, Math.min(HALF + 30, p.x)); p.z = Math.max(-HALF - 30, Math.min(HALF + 32, p.z));
 }
 function frame(now) {
@@ -1753,7 +1771,7 @@ function frame(now) {
     let jx = J.x + kx, jz = J.z + kz; const m = Math.min(1, Math.hypot(jx, jz));
     const run = V.running || V.keys.ShiftLeft, sp = m * (run ? 7.5 : 4.2); V.speed = sp;
     if (m > .05 && !V.camDrag && now - (V.camT || 0) > 900 && jz > -.35) { let d = V.me.g.rotation.y - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 1.7 * m) }   // la caméra se replace doucement derrière toi quand tu avances
-    if (m > .05) { const a = Math.atan2(jx, jz) + V.yaw; const vx = Math.sin(a) * sp, vz = Math.cos(a) * sp; const p = V.me.g.position; p.x += vx * dt; p.z += vz * dt; collide(p); const tr = Math.atan2(vx, vz); let d = tr - V.me.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); V.me.g.rotation.y += d * Math.min(1, dt * 10) }
+    if (m > .05) { const a = Math.atan2(jx, jz) + V.yaw; const vx = Math.sin(a) * sp, vz = Math.cos(a) * sp; const p = V.me.g.position, o0 = { x: p.x, z: p.z }; p.x += vx * dt; p.z += vz * dt; collide(p, o0, .45); const tr = Math.atan2(vx, vz); let d = tr - V.me.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); V.me.g.rotation.y += d * Math.min(1, dt * 10) }
     animate(V.me, sp, dt);
   }
   if (!V.paused) {
@@ -1792,7 +1810,7 @@ function frame(now) {
     V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : V.near && V.near.t === 'out' ? '🎉 ' + V.near.name : V.near && (V.near.t === 'bay' || V.near.t === 'lbay') ? (V.near.t === 'lbay' ? '💎 ' : '👟 ') + V.near.b.name : V.inside ? V.room.name : V.fly ? '✈️ En vol' : '📍 ' + cityOf().n;
   }
   // caméra 3e personne
-  marksTick();
+  marksTick(); if (V.sky) V.sky.position.copy(V.cam.position);
   if (V.driving || V.taxi) { const c = V.taxi || V.car; const ty = c.yaw + Math.PI / 2; let d = ty - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 3) }
   if (V.fly) { const F = V.fly; let d = (F.yaw + Math.PI / 2) - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 2.5) }
   const p = V.me.g.position, dist = V.creating && V.panelEl ? 3.6 : V.fly ? 24 : V.driving || V.taxi ? 10 : V.inside && !V.room.far ? 3.4 : 7.5, h = V.creating && V.panelEl ? 1.7 : V.fly ? 7 : V.driving || V.taxi ? 4.2 : V.inside && !V.room.far ? 2.1 : 3.6; { let dd = dist; if (V.real && !V.inside && !V.fly) { for (let k = 1; k <= 10; k++) { const f = dist * k / 10; if (inBuilding(V.real, p.x - Math.sin(V.yaw) * f, p.z - Math.cos(V.yaw) * f)) { dd = Math.max(1.6, f - 1.2); break } } }   // la caméra ne traverse plus les murs
@@ -1874,7 +1892,7 @@ export async function open(api) {
   V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: true, powerPreference: 'high-performance' }); V.r.setPixelRatio(Math.min(devicePixelRatio || 1, lo ? 1.6 : 2)); V.r.setSize(innerWidth, innerHeight, false);
   V.r.outputColorSpace = T.SRGBColorSpace; V.r.toneMapping = T.ACESFilmicToneMapping; V.r.shadowMap.enabled = true; V.r.shadowMap.type = T.PCFShadowMap;
   V.S = new T.Scene(); V.S.background = new T.Color(0x9fd0f2); V.S.fog = new T.Fog(0x9fd0f2, 90, 320); V.cam = new T.PerspectiveCamera(55, innerWidth / innerHeight, .1, 900);
-  V.hemi = new T.HemisphereLight(0xdff1ff, 0x4a4030, 1.1); V.S.add(V.hemi);
+  V.hemi = new T.HemisphereLight(0xdff1ff, 0x4a4030, 1.1); V.S.add(V.hemi); V.sky = makeSky(); V.S.add(V.sky); makeEnv();
   V.sun = new T.DirectionalLight(0xfff2dd, 2.6); V.sun.castShadow = true; V.sun.shadow.mapSize.set(lo ? 1024 : 2048, lo ? 1024 : 2048); const sc = V.sun.shadow.camera; sc.left = sc.bottom = -40; sc.right = sc.top = 40; sc.far = 160; V.sun.shadow.bias = -.0008; V.S.add(V.sun); V.S.add(V.sun.target);
   try { await loadModel(); await loadAssets() } catch (e) { console.error(e); V.root.querySelector('.vload .card').innerHTML = '<h2>Oups</h2><p>Le monde 3D n\'a pas pu se charger.</p><pre style="white-space:pre-wrap;font-size:12px">' + String(e && e.message || e).replace(/[<>&]/g, '') + '</pre><button class="big" onclick="document.getElementById(\'ville\').remove()">Retour</button>'; return }
   V.r.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); toastV('⚠️ Le téléphone a manqué de mémoire graphique : relance « Ma ville »') });
