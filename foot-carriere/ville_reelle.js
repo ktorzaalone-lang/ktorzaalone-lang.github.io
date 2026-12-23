@@ -20,6 +20,7 @@ export const REAL = {
     bounds: [-1010, 1360, -720, 780],
     // lieux du jeu posés sur de vraies rues : [type, rue, fraction le long de la rue, côté (+1/-1)]
     spots: [
+      ['police', 'Cours Lafayette', .2, -1],
       ['h_studio', 'Rue Juliette Récamier', .55, 1],
       ['h_maison', 'Rue Masséna', .5, 1],
       ['h_villa', 'Boulevard des Brotteaux', .5, -1],
@@ -56,6 +57,7 @@ export const REAL = {
     bounds: [-1010, 900, -720, 760],
     extras: [{ glb: '3d/marseille/notre_dame_garde.glb', at: [43.2840, 5.3713], solidR: 172, name: 'Notre-Dame de la Garde' }],
     spots: [
+      ['police', 'Rue de la Loge', .7, -1],
       ['h_studio', 'Rue Sainte', .5, 1],
       ['h_maison', 'Rue Breteuil', .5, 1],
       ['h_villa', 'Rue Paradis', .25, -1],
@@ -82,6 +84,7 @@ export const REAL = {
     stadium: { glb: '3d/madrid/bernabeu.glb', x: 740, z: 0, w: 248, d: 204, name: 'Santiago Bernabéu' },
     airport: { x: -900, z: 60 }, bounds: [-1200, 900, -650, 700],
     spots: [
+      ['police', 'Calle de Atocha', .3, -1],
       ['h_studio', 'Calle de Hortaleza', .5, 1], ['h_maison', 'Calle del Prado', .5, 1], ['h_villa', 'Carrera de San Jerónimo', .5, 1], ['h_penthouse', 'Gran Vía', .5, 1],
       ['gare', 'Calle de Atocha', .7, 1], ['boulangerie', 'Calle Mayor', .5, 1], ['fastfood', 'Calle de la Montera', .5, 1], ['pizzeria', 'Calle de la Cruz', .5, 1],
       ['supermarche', 'Calle del Carmen', .5, 1], ['apple', 'Plaza de la Puerta del Sol', .5, 1], ['maillots', 'Calle Preciados', .35, 1], ['chaussures', 'Calle Preciados', .55, 1],
@@ -98,6 +101,7 @@ export const REAL = {
     extras: [{ glb: '3d/londres/westminster.glb', at: [51.50073, -0.12463], name: 'Big Ben & Westminster', solids: [[0, 0, 14]] },
              { glb: '3d/londres/london_eye.glb', at: [51.50330, -0.11955], rot: 1.34, name: 'London Eye' }],
     spots: [
+      ['police', 'Whitehall', .45, -1],
       ['h_studio', 'Whitehall Place', .5, 1], ['h_maison', 'Great Scotland Yard', .5, 1], ['h_villa', 'King Charles Street', .5, 1], ['h_penthouse', 'Northumberland Avenue', .5, 1],
       ['gare', 'York Road', .6, 1], ['boulangerie', 'Whitehall', .3, 1], ['fastfood', 'Parliament Street', .5, 1], ['pizzeria', 'Belvedere Road', .5, 1],
       ['supermarche', 'Horse Guards Avenue', .5, 1], ['apple', 'Northumberland Avenue', .25, 1], ['maillots', 'Whitehall', .6, 1], ['chaussures', 'Whitehall', .75, 1],
@@ -118,6 +122,7 @@ export const REAL = {
     sights: [['Avenue des Champs-Élysées', 48.87005, 2.30645], ['Trocadéro', 48.86165, 2.28890]],
     extras: [{ glb: '3d/paris/arc_triomphe.glb', at: [48.87378, 2.29504], name: 'Arc de Triomphe', double: true, dz: 0, dx: 45, solids: [[0.5, 16.7, 9], [-13.2, 10.2, 9], [13.2, -10.2, 9], [-0.5, -16.7, 9]] }, { glb: '3d/paris/tour_eiffel.glb', at: [48.85826, 2.29448], name: 'Tour Eiffel', solids: [[45, 45, 24], [-45, 45, 24], [45, -45, 24], [-45, -45, 24]] }],
     spots: [
+      ['police', 'Rue de la Fédération', .7, -1],
       ['h_studio', 'Rue Scheffer', .5, 1],
       ['h_maison', 'Avenue Rapp', .5, 1],
       ['h_villa', 'Avenue Paul Doumer', .5, 1],
@@ -180,9 +185,9 @@ export async function loadReal(id) {
     const pts = g.map(q => P(q.lat, q.lon)), car = !/footway|cycleway|pedestrian/.test(hw);
     const r = { pts, name: t.name || '', hw, half: WIDE[hw], car, len: 0 }; R.roads.push(r);
     let prev = node(...pts[0]);
-    for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d]); R.adj[cur].push([prev, d]) } prev = cur }
+    for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { const wc = car ? d * (r.half >= 5.5 ? 1 : r.half >= 4.5 ? 1.3 : 1.8) : d; R.adj[prev].push([cur, d, car, wc]); R.adj[cur].push([prev, d, car, wc]) } prev = cur }
   }
-  R.addRoad = (pts, half = 7) => { const r = { pts, name: '', hw: 'primary', half, car: true, len: 0 }; R.roads.push(r); let prev = node(...pts[0]); for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d]); R.adj[cur].push([prev, d]) } prev = cur } R.path2d = null; return r };
+  R.addRoad = (pts, half = 7) => { const r = { pts, name: '', hw: 'primary', half, car: true, len: 0 }; R.roads.push(r); let prev = node(...pts[0]); for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d, true, d * .9]); R.adj[cur].push([prev, d, true, d * .9]) } prev = cur } R.path2d = null; return r };
   for (const t of osm.t || []) {
     if (t.lon != null) R.trees.push(P(t.lat, t.lon));
     else if (t.geometry) for (let i = 0; i < t.geometry.length; i += 3) R.trees.push(P(t.geometry[i].lat, t.geometry[i].lon));
@@ -243,13 +248,13 @@ export function walkStep(n, g, dt) {
 }
 
 // GPS : plus court chemin sur les vraies rues
-export function route(R, x0, z0, x1, z1) {
-  const near = (x, z) => { let b = 0, bd = 1e18; R.nodes.forEach(([nx, nz], i) => { const d = (nx - x) ** 2 + (nz - z) ** 2; if (d < bd && R.adj[i].length) { bd = d; b = i } }); return b };
+export function route(R, x0, z0, x1, z1, carOnly) {
+  const near = (x, z) => { let b = 0, bd = 1e18; R.nodes.forEach(([nx, nz], i) => { const d = (nx - x) ** 2 + (nz - z) ** 2; if (d < bd && R.adj[i].length && (!carOnly || R.adj[i].some(e => e[2]))) { bd = d; b = i } }); return b };
   const s = near(x0, z0), e = near(x1, z1), n = R.nodes.length, dist = new Float64Array(n).fill(1e18), prev = new Int32Array(n).fill(-1);
   const H = [[0, s]]; dist[s] = 0;
   const push = it => { H.push(it); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break;[H[p], H[i]] = [H[i], H[p]]; i = p } };
   const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break;[H[m], H[i]] = [H[i], H[m]]; i = m } } return top };
-  while (H.length) { const [d, u] = pop(); if (d > dist[u]) continue; if (u === e) break; for (const [v, w] of R.adj[u]) if (d + w < dist[v]) { dist[v] = d + w; prev[v] = u; push([dist[v], v]) } }
+  while (H.length) { const [d, u] = pop(); if (d > dist[u]) continue; if (u === e) break; for (const [v, w0, car, wc] of R.adj[u]) { if (carOnly && !car) continue; const w = carOnly ? wc || w0 : w0; if (d + w < dist[v]) { dist[v] = d + w; prev[v] = u; push([dist[v], v]) } } }
   const pts = []; for (let u = e; u !== -1; u = prev[u]) { pts.push(R.nodes[u]); if (u === s) break }
   pts.reverse(); return [[x0, z0], ...pts, [x1, z1]];
 }
@@ -399,6 +404,7 @@ export function buildReal(R, W, T, X, V, H) {
     else p = streetPoint(R, where, f, side);
     if (!p) { console.warn('lieu introuvable', kind, where); continue }
     const fx = Math.sin(p.face), fz = Math.cos(p.face);
+    if (kind === 'police') { front(p, '🚓 POLICE NATIONALE · COMMISSARIAT', '#1a3ca8', '#fff', 14); V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'police', name: 'Commissariat de police' }); continue }
     if (kind === 'gare') { front(p, C.gareName || '🚆 GARE', '#7a1b1b', '#fff', 14); V.spots.push({ x: p.x, z: p.z, r: 7, kind: 'travel', mode: 'train', name: 'Gare' }); continue }
     if (kind.startsWith('h_')) {
       const Hs = H.HOUSES.find(h => 'h_' + h.id === kind); if (!Hs) continue;

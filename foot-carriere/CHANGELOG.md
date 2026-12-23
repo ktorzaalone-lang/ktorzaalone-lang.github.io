@@ -1,4 +1,13 @@
 # Changelog
+## v18.3 — Ville vivante, bagarre, police, terrasses
+- Plus de monde : ~40 passants qui restent autour de toi + des passantes (vrais personnages), des gens qui viennent d'eux-mêmes te parler (photo, autographe, compliments, selfie) — plus d'étiquette « fan ».
+- Marche et course plus rapides.
+- Taxi et GPS en voiture : uniquement les vraies routes, en préférant les grands axes.
+- 👊 Coups de poing (bouton à droite ou touche F) : la personne tombe, se relève et s'enfuit. 🔫 Pistolet (licence au commissariat) : les gens paniquent et fuient.
+- 🚓 Police : étoiles de recherche ★ ; des voitures de police (gyrophares) te prennent en chasse par les rues ; sème-les pour perdre les étoiles, sinon interpellation (amende, popularité). Commissariat dans chaque ville (te rendre, licence de tir). Courses-poursuites à pied ou en voiture.
+- Terrasses de café / resto sur le trottoir (tables, chaises, parasols) : tu t'assois et tu commandes.
+- Centre commercial : les portes des magasins s'ouvrent quand tu appuies (🚪) et se referment derrière toi ; espace restauration avec tables autour de la fontaine.
+
 ## v18.2 — Stades ouverts, maison de luxe, circulation, zoom
 - Stade : tu entres quand tu veux (plus de restriction), directement en touchant l'entrée. Nouveau stade aux couleurs du club : 22 rangées de tribunes tout autour, ~14 000 sièges, allées, tunnel des joueurs, toit, projecteurs, écrans géants, panneaux LED. Tu montes dans les tribunes et tu t'assois où tu veux (vraie pose assise), ton siège à ton nom, loge VIP en haut, bureau du club près du tunnel.
 - Maison : nouvel intérieur de luxe (marbre, grande baie vitrée avec vue, plafond bois, canapé d'angle, mur TV, cuisine îlot, salle à manger, cloison en lames de bois, chambre avec grand lit, dressing avec tes baskets, vitrine de trophées). Villa : terrasse et piscine derrière la baie ; penthouse : vue sur la ville.

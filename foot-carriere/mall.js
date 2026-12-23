@@ -61,7 +61,7 @@ const LEVEL_TXT = { def: ['Sport, mode & tech', 'Luxe, montres & bijoux', 'Resto
 export function makeMall(X) {
   // X : { V, T, label, makePerson, randLook, animate, panel, closePanel, toastV, save, pay, advance, food, shop, enterShoeShop, enterLux, hud }
   const V = X.V, T = X.T;
-  let G = null, doors = [], escal = [], npcs = [];
+  let G = null, doors = [], escal = [], npcs = [], chairs = [];
   const CITY = X.cityId ? X.cityId() : '', PD = CITY === 'lyon', SH = PD ? SHOPS_LYON : SHOPS, LT = LEVEL_TXT[PD ? 'lyon' : 'def'];
   const INST = {};   // instances (vêtements, chaussures…) : un seul InstancedMesh par forme
   const inst = (key, geo, x, y, z, ry, col, sc) => { (INST[key] = INST[key] || { geo, list: [] }).list.push([x, y, z, ry || 0, col, sc || 1]) };
@@ -196,6 +196,12 @@ export function makeMall(X) {
     const eau = new T.Mesh(new T.CircleGeometry(2.9, 32).rotateX(-Math.PI / 2), M({ color: 0x3aa6c9, roughness: .05, metalness: .3 })); eau.position.set(0, .66, 0); G.add(eau);
     for (const x of [-14, 14]) { const pot = box(1.4, .9, 1.4, M({ color: 0x2b2b2e }), x, .45, 0); const tr = new T.Mesh(new T.CylinderGeometry(.15, .2, 4, 8), M({ color: 0x6b4f33 })); tr.position.set(x, 2.8, 0); G.add(tr);
       for (let k = 0; k < 7; k++) { const lf = new T.Mesh(new T.ConeGeometry(.35, 2.4, 4), M({ color: 0x2f6b2c })); lf.position.set(x, 4.6, 0); lf.rotation.set(1.1, k * .9, 0); lf.translateY(.9); G.add(lf) } }
+    // espace restauration autour de la fontaine : tables, chaises, on s'assoit pour manger
+    { const wood = M({ color: 0x8a6440, roughness: .6 }), whiteM = M({ color: 0xf3f1ec, roughness: .4 }), met = M({ color: 0x2b2d31, metalness: .6, roughness: .4 });
+      for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const tx = sx * (10 + (k % 2) * 6), tz = k < 2 ? -3.4 : 3.4;
+        const t1 = new T.Mesh(new T.CylinderGeometry(.5, .5, .05, 20), whiteM); t1.position.set(tx, .75, tz); G.add(t1); const pd = new T.Mesh(new T.CylinderGeometry(.05, .25, .74, 10), met); pd.position.set(tx, .37, tz); G.add(pd);
+        for (const [ox, oz] of [[.85, 0], [-.85, 0], [0, .85], [0, -.85]]) { const ry = Math.atan2(-ox, -oz), cx = tx + ox, cz = tz + oz; box(.44, .05, .44, wood, cx, .46, cz).rotation.y = ry; const bk = box(.44, .45, .05, wood, cx - Math.sin(ry) * .22, .7, cz - Math.cos(ry) * .22); bk.rotation.y = ry; chairs.push({ x: cx, z: cz, ry, f: 0 }) } }
+      V.mallSpots.push({ x: -13, z: 0, f: 0, r: 5, kind: 'mall', a: 'sit', ic: '🍽️ S\'asseoir et manger' }, { x: 13, z: 0, f: 0, r: 5, kind: 'mall', a: 'sit', ic: '🍽️ S\'asseoir et manger' }) }
     // passants qui font les boutiques
     finishInst();
     if (PD) partDieu(L, Wd, steel);
@@ -224,7 +230,7 @@ export function makeMall(X) {
     const sg = new T.Mesh(new T.PlaneGeometry(SW - 1, 1.1), M({ map: signTex(name, bg, light(bg)), emissive: 0xffffff, emissiveIntensity: .25, emissiveMap: null }));
     sg.position.set(sx, y + 4.6, zf - side * .02); sg.rotation.y = side < 0 ? 0 : Math.PI; G.add(sg);
     const dL = box(1.55, 3.1, .05, glass, sx - .78, y + 1.55, zf), dR = box(1.55, 3.1, .05, glass, sx + .78, y + 1.55, zf);
-    doors.push({ f, x: sx, z: zf, L: dL, R: dR, o: 0 });
+    doors.push({ f, x: sx, z: zf, L: dL, R: dR, o: 0, open: false, away: 0 }); V.mallSpots.push({ x: sx, z: side * (CZ - 1.3), f, r: 2.2, kind: 'mall', a: 'door', door: doors.length - 1, ic: '🚪 Porte · ' + name });
     // vendeur
     const P = X.makePerson(Object.assign(X.randLook(), { col: bg })); P.g.position.set(MO.x + sx + 3, y, MO.z + zb - side * 3.4); P.g.rotation.y = side < 0 ? 0 : Math.PI; V.S.add(P.g); npcs.push({ P, f, still: true });
     V.mallSpots.push({ x: sx, z: zb - side * 3.2, f, r: 2.6, kind: 'mall', a: 'shop', S, name, ic: '🛍️ ' + name });
@@ -255,6 +261,8 @@ export function makeMall(X) {
     // piano de la Place Centrale
     const pn = new T.Group(); pn.position.set(-7, 0, 3.2); G.add(pn); box(1.5, .95, .6, M({ color: 0x0c0c0c, roughness: .2, metalness: .3 }), 0, .9, 0, pn); box(1.4, .05, .25, M({ color: 0xffffff }), 0, .98, .38, pn); box(1.5, .9, .1, M({ color: 0x0c0c0c, roughness: .2 }), 0, 1.4, -.25, pn);
   }
+  function sitFood(s) { const p = V.me.g.position, lx = p.x - MO.x, lz = p.z - MO.z; let b = null, bd = 1e9; for (const c of chairs) { const d = Math.hypot(c.x - lx, c.z - lz); if (d < bd) { bd = d; b = c } } if (!b) return;
+    p.set(MO.x + b.x + Math.sin(b.ry) * .1, FLOOR_Y[0] - .3, MO.z + b.z + Math.cos(b.ry) * .1); V.me.g.rotation.y = b.ry; V.yaw = b.ry; V.seated = { y: -.3 }; X.toastV('🍽️ Installé à table · choisis ton repas'); setTimeout(() => X.food(PD ? 'fastfood' : 'pizzeria'), 350) }
   // le plan du centre : chaque magasin, par niveau, et on y va directement
   function plan() {
     const f0 = V.mallF || 0;
@@ -269,7 +277,7 @@ export function makeMall(X) {
   // collisions : couloir + intérieurs de magasins, on ne passe que par les portes ; l'atrium est vide aux étages
   function allowed(x, z, f) {
     if (Math.abs(x) < 38.5 && Math.abs(z) < CZ - .3) return !(f > 0 && Math.abs(x) < 24.3 && Math.abs(z) < 5.8) && !(f === 0 && Math.hypot(x, z) < 3.7);
-    for (const sx of XS) { if (Math.abs(x - sx) < 1.3 && Math.abs(z) < CZ + .5) return true;
+    for (const sx of XS) { if (Math.abs(x - sx) < 1.3 && Math.abs(z) < CZ + .5) { const dd = doors.find(q => q.f === f && q.x === sx && Math.sign(q.z) === Math.sign(z)); if (!dd || dd.o > .55 || Math.abs(z) > CZ + .15 && Math.abs(z) < CZ + .5 && false) return true; if (Math.abs(z) < CZ - .25) return true; if (Math.abs(z) > CZ + .25) return true; return false }
       if (Math.abs(x - sx) < SW / 2 - .5 && Math.abs(z) > CZ + .3 && Math.abs(z) < CZ + SD - .6) return true }
     return false;
   }
@@ -294,6 +302,8 @@ export function makeMall(X) {
     if (s.a === 'sortir') return exit();
     if (s.a === 'up' || s.a === 'down') return ride(s);
     if (s.a === 'shop') return shopMenu(s.S);
+    if (s.a === 'door') { const d = doors[s.door]; d.open = !d.open; d.away = 0; X.toastV(d.open ? '🚪 La porte s\'ouvre' : '🚪 Porte fermée'); return }
+    if (s.a === 'sit') return sitFood(s);
   }
   function shopMenu(S) {
     const [name, type] = S;
@@ -327,9 +337,9 @@ export function makeMall(X) {
     // escalator en cours
     if (V.riding) { const R = V.riding; R.t = Math.min(1, R.t + dt / 2.6); p.x = MO.x + R.xa + (R.xb - R.xa) * R.t; p.z = MO.z + R.E.z; p.y = R.from + (R.to - R.from) * R.t; V.me.g.rotation.y = R.xb > R.xa ? Math.PI / 2 : -Math.PI / 2;
       if (R.t >= 1) { V.riding = null; p.x += Math.sign(R.xb - R.xa) * 2; V.mallPrev = { x: p.x, z: p.z }; roomSpots(); X.toastV(`${LEVELS[V.mallF][0]} · ${LEVELS[V.mallF][1]} — ${LT[V.mallF]}`) } }
-    else p.y = FLOOR_Y[V.mallF || 0];
+    else if (!V.seated) p.y = FLOOR_Y[V.mallF || 0];
     // portes vitrées automatiques
-    for (const d of doors) { const near = (V.mallF || 0) === d.f && Math.abs(lx - d.x) < 3 && Math.abs(lz - d.z) < 3.2; d.o += ((near ? 1 : 0) - d.o) * Math.min(1, dt * 5); d.L.position.x = d.x - .78 - d.o * 1.5; d.R.position.x = d.x + .78 + d.o * 1.5 }
+    for (const d of doors) { const near = (V.mallF || 0) === d.f && Math.abs(lx - d.x) < 4 && Math.abs(lz - d.z) < 4.5; if (d.open && !near) { d.away += dt; if (d.away > 2.5) d.open = false } else d.away = 0; d.o += ((d.open ? 1 : 0) - d.o) * Math.min(1, dt * 4); d.L.position.x = d.x - .78 - d.o * 1.5; d.R.position.x = d.x + .78 + d.o * 1.5 }
     // passants
     for (const n of npcs) { const g = n.P.g;
       if (!n.still) { if (n.pause > 0) n.pause -= dt; else { g.position.x += n.dir * n.sp * dt; g.rotation.y = n.dir > 0 ? Math.PI / 2 : -Math.PI / 2; if (Math.abs(g.position.x - MO.x) > 35) n.dir *= -1; if (Math.random() < dt * .05) n.pause = 2 + Math.random() * 3 } }
