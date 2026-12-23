@@ -1,4 +1,9 @@
 # Changelog
+## v19.12 — Vrais ponts sur la Seine
+- Paris : les ponts (Iéna, Bir-Hakeim, passerelles…) ont maintenant un vrai tablier en pierre avec chaussée, trottoirs et parapets ; plus de routes dessinées sur l'eau.
+- On peut traverser la Seine à pied ou en voiture par les ponts (avant, l'eau bloquait).
+- Quais bas et allée des Cygnes : vrai quai en pierre là où la rue longe l'eau.
+- Correction : en longeant un mur de très près, on ne pouvait plus entrer dedans par un angle.
 ## v19.11 — Plus jamais coincé dans les murs
 - Cause trouvée des « je traverse les murs » : certains points du jeu (magasins, gare, garage, maisons des coéquipiers, arrivées) tombaient à l'intérieur d'immeubles ; une fois dedans, on se promenait entre immeubles mitoyens. Tous ces points sont maintenant replacés dans la vraie rue.
 - Si jamais tu te retrouves dans un immeuble, le jeu te ressort aussitôt sur le trottoir le plus proche (plus de ping-pong entre deux immeubles collés).

@@ -221,11 +221,18 @@ export async function loadReal(id) {
     const t = w.tags || {}, g = w.geometry; if (!g || g.length < 2) continue;
     const hw = t.highway; if (!WIDE[hw] || t.tunnel || t.layer < 0) continue;
     const pts = g.map(q => P(q.lat, q.lon)), car = !/footway|cycleway|pedestrian/.test(hw) && t.covered !== 'yes' && t.access !== 'private' && t.access !== 'no';
-    const r = { pts, name: t.name || '', hw, half: WIDE[hw], car, len: 0 }; R.roads.push(r);
+    const r = { pts, name: t.name || '', hw, half: WIDE[hw], car, len: 0, bridge: (!!t.bridge && t.bridge !== 'no') || /^(Pont|Passerelle|Viaduc) /.test(t.name || '') }; R.roads.push(r);
     let prev = node(...pts[0]);
     for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { const wc = car ? d * (r.half >= 5.5 ? 1 : r.half >= 4.5 ? 1.3 : 1.8) : d; R.adj[prev].push([cur, d, car, wc, r.half]); R.adj[cur].push([prev, d, car, wc, r.half]) } prev = cur }
   }
   R.addRoad = (pts, half = 7) => { const r = { pts, name: '', hw: 'primary', half, car: true, len: 0 }; R.roads.push(r); let prev = node(...pts[0]); for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d, true, d * .9, half]); R.adj[cur].push([prev, d, true, d * .9, half]) } prev = cur } R.path2d = null; return r };
+  // ponts : tablier praticable (à pied, en voiture) même au-dessus de l'eau
+  // quais bas : rues (pas les petits chemins) posées sur l'eau de la carte → vrai quai en pierre
+  for (const r of R.roads) if (!r.bridge && !/footway|cycleway/.test(r.hw) && Math.hypot(r.pts[0][0] - r.pts[r.pts.length - 1][0], r.pts[0][1] - r.pts[r.pts.length - 1][1]) > 2) { for (let i = 0; i < r.pts.length - 1 && !r.quai; i++) for (const f of [.25, .5, .75]) if (inWater(R, r.pts[i][0] + (r.pts[i + 1][0] - r.pts[i][0]) * f, r.pts[i][1] + (r.pts[i + 1][1] - r.pts[i][1]) * f)) { r.quai = true; break } }
+  R.bgrid = new Map();
+  for (const r of R.roads) if (r.bridge || r.quai) { const w = r.half + (r.car ? 3.4 : .7);
+    for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], sg = [ax, az, bx, bz, w, r];
+      for (let cx = Math.floor((Math.min(ax, bx) - w) / CELL); cx <= Math.floor((Math.max(ax, bx) + w) / CELL); cx++) for (let cz = Math.floor((Math.min(az, bz) - w) / CELL); cz <= Math.floor((Math.max(az, bz) + w) / CELL); cz++) { const k = cx + ',' + cz; (R.bgrid.get(k) || R.bgrid.set(k, []).get(k)).push(sg) } } }
   for (const t of osm.t || []) {
     if (t.lon != null) R.trees.push(P(t.lat, t.lon));
     else if (t.geometry) for (let i = 0; i < t.geometry.length; i += 3) R.trees.push(P(t.geometry[i].lat, t.geometry[i].lon));
@@ -234,7 +241,9 @@ export async function loadReal(id) {
 }
 
 export function inside(pts, x, z) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c } return c }
-export function inBuilding(R, x, z) { const L = R.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const P of L) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && inside(P.pts, x, z)) return P; return null }
+export function onBridge(R, x, z, not) { const L = R.bgrid && R.bgrid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const [ax, az, bx, bz, w, r] of L) { if (r === not) continue; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if ((ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2 < w * w) return r } return null }
+export function inWater(R, x, z) { const L = R.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const P of L) if (P.water && x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && inside(P.pts, x, z)) return true; return false }
+export function inBuilding(R, x, z) { const L = R.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const P of L) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && inside(P.pts, x, z)) { if (P.water && onBridge(R, x, z)) continue; return P } return null }
 
 // pousse p hors des vrais bâtiments + garde dans la carte
 // murs pleins : on teste le corps (centre + 8 points autour, rayon r) ; si le pas entre dans un mur, on glisse le long du mur ou on reste où on était
@@ -249,8 +258,8 @@ export function collideReal(R, p, o, r = .5) {
   if (o && !blockedAt(R, o.x, o.z, r * .6)) {
     if (blockedAt(R, p.x, p.z, r)) { if (!blockedAt(R, p.x, o.z, r)) p.z = o.z; else if (!blockedAt(R, o.x, p.z, r)) p.x = o.x; else { p.x = o.x; p.z = o.z } }
     o = null;
-  }
-  const P = !o && inBuilding(R, p.x, p.z);
+  } else if (o && !inBuilding(R, o.x, o.z) && inBuilding(R, p.x, p.z)) { p.x = o.x; p.z = o.z }   // collé au mur : on ne rentre pas dedans
+  const P = inBuilding(R, p.x, p.z);
   if (P) {
     let best = 1e9, bx = p.x, bz = p.z; const n = P.pts.length;
     for (let i = 0; i < n; i++) { const [ax, az] = P.pts[i], [cx, cz] = P.pts[(i + 1) % n], dx = cx - ax, dz = cz - az, L2 = dx * dx + dz * dz || 1;
@@ -366,6 +375,25 @@ export function buildReal(R, W, T, X, V, H) {
   const eauM = new T.MeshStandardMaterial({ color: 0x14506a, roughness: .08, metalness: .25, transparent: true, opacity: .93 });
   for (const Q of R.polys) if (Q.water) { const sh = new T.Shape(Q.pts.map(([x, z]) => new T.Vector2(x, -z))); const g = new T.ShapeGeometry(sh).rotateX(-Math.PI / 2); const m = new T.Mesh(g, eauM); m.position.y = .06; m.receiveShadow = true; W.add(m);
     const ql = new T.Line(new T.BufferGeometry().setFromPoints(Q.pts.map(([x, z]) => new T.Vector3(x, .1, z))), new T.LineBasicMaterial({ color: 0xd8d2c2 })); W.add(ql) }
+  // vrais ponts en pierre au-dessus de l'eau : tablier, chaussée, parapets (seulement là où le pont passe sur l'eau)
+  { const deck = [], top = [], para = [], mid = [];
+    for (const r of R.roads) { if (!r.bridge && !r.quai) continue; const w = r.half + (r.car ? 3.4 : .7);
+      for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .3) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, ry = -Math.atan2(uz, ux);
+        const n = Math.max(1, Math.round(L / 3)), cl = L / n;
+        for (let k = 0; k < n; k++) { const t = (k + .5) * cl, x = ax + ux * t, z = az + uz * t;
+          let wet = false; for (const [ox, oz] of [[0, 0], [-uz * w, ux * w], [uz * w, -ux * w], [ux * 5, uz * 5], [-ux * 5, -uz * 5]]) if (inWater(R, x + ox, z + oz)) { wet = true; break } if (!wet) continue;
+          deck.push([x, z, ry, cl + .5, 2 * w]); if (r.car) top.push([x, z, ry, cl + .3, 2 * r.half]);
+          if (r.car && r.half >= 5.5 && k % 3 === 0) mid.push([x, z, ry, 3, .18]);
+          if (r.bridge) for (const sd of [1, -1]) { const px = x - uz * (w - .22) * sd, pz = z + ux * (w - .22) * sd, ex = x - uz * (w + .6) * sd, ez = z + ux * (w + .6) * sd; if (onBridge(R, px, pz, r) || onBridge(R, ex, ez, r)) continue; para.push([px, pz, ry, cl + .05, 1]) } } } }
+    const put = (list, geo, m, y, sh) => { if (!list.length) return; const im = new T.InstancedMesh(geo, m, list.length), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+      list.forEach(([x, z, ry, L, Wd], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; im.castShadow = !!sh; W.add(im) };
+    const pierre = mat(0xd3c9b1, .92), chaus = mat(0x3a3c40, .9); chaus.polygonOffset = true; chaus.polygonOffsetFactor = -1; chaus.polygonOffsetUnits = -2;
+    const lig = new T.MeshBasicMaterial({ color: 0xe8e8e8 }); lig.polygonOffset = true; lig.polygonOffsetFactor = -3; lig.polygonOffsetUnits = -6;
+    put(deck, new T.BoxGeometry(1, 1.3, 1), pierre, .09 - .65);
+    put(top, new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), chaus, .1);
+    put(mid, new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), lig, .102);
+    put(para, new T.BoxGeometry(1, 1.0, .45), pierre, .09 + .5, true);
+    put(para, new T.BoxGeometry(1, .1, .6), mat(0xe2dac6, .85), 1.14) }
   const asph = mat(0x34363a, .9), road = (x0, z0, x1, z1, w) => { const L = Math.hypot(x1 - x0, z1 - z0), m = new T.Mesh(new T.PlaneGeometry(L, w).rotateX(-Math.PI / 2), asph); m.position.set((x0 + x1) / 2, .02, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); m.receiveShadow = true; W.add(m) };
   const S = C.stadium, A = C.airport, [gx0, gx1] = C.ground;
   road(gx1 - 30, S.z, S.x - S.w / 2, S.z, 14); road(A.x + 30, A.z, gx0 + 30, A.z, 14);
