@@ -1,4 +1,16 @@
 # Changelog
+## v19.4 — Entrée du stade + vestiaires
+- Entrée du stade depuis la ville : portique « Porte A », tourniquets, vitres (on entre quand on veut).
+- Vestiaires accessibles depuis le tunnel : casiers en bois au nom et numéro de chaque coéquipier, ton casier en jaune (relooking), bancs, tableau tactique, douches (+5 % forme), sortie vers la pelouse.
+
+## v19.3 — Concession + murs
+- Vraie concession auto : showroom vitré, voitures sur podium, voitures en vitrine, drapeaux, enseignes lisibles.
+- Les textes des enseignes s'adaptent à la largeur (plus de texte coupé).
+- Trafic : demi-tour de sécurité si une voiture approche d'un immeuble ou d'un décor solide.
+
+## v19.2 — Boutiques où on entre
+- Boutiques des Champs-Élysées, Apple, Intersport : vraies pièces où on entre à pied, vendeur, articles.
+
 ## v19.1 — Plus de panneaux flottants
 - Plus aucune étiquette qui flotte dans la ville : noms au-dessus des gens, « Chez … », noms des maisons, repères des lieux, étiquettes du stade et du garage. On se repère avec le plan, le GPS et le taxi.
 - Le garage est un vrai garage : porte de garage métallique sur la façade à côté de ta porte (appartement) ou garage à côté de ta maison / villa. Tu t'approches de la porte pour entrer.

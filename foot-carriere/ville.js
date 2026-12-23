@@ -238,7 +238,7 @@ function label(text, col) {
   const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(2.4, .6, 1); s.renderOrder = 10; return s;
 }
 function sign(text, bg, fg, w = 8) {
-  const t = canvasTex(512, 128, (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; g.font = '900 62px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 3) });
+  const t = canvasTex(512, 128, (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = fg; let fs = 62; g.font = `900 ${fs}px Arial`; while (g.measureText(text).width > W - 36 && fs > 18) { fs -= 3; g.font = `900 ${fs}px Arial` } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H / 2 + 3) });
   const m = new T.Mesh(new T.PlaneGeometry(w, w / 4), new T.MeshBasicMaterial({ map: t })); return m;
 }
 
@@ -439,7 +439,7 @@ function buildCity(S) {
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1]; V.cam.far = Math.max(900, f[1] + 150); V.cam.updateProjectionMatrix() }
     V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) } try { const ga = V.garageAt && V.garageAt[V.save.home], h = V.homes && V.homes[V.save.home]; const q = ga || (h && { x: h[0] + 5, z: h[1] }); if (q) V.spots.push({ x: q.x, z: q.z, r: 3, kind: 'garage', name: 'Ton garage' }) } catch (e) {}
-    V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_citadine', 'voiture_break', 'voiture_berline', 'voiture_gclass', 'voiture_911'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 18 : 32); try { V.street = makeStreetLife(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_break', 'voiture_gclass'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.realR.C) } catch (e) { console.warn('rue', e); V.street = null }
+    V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_citadine', 'voiture_break', 'voiture_berline', 'voiture_gclass', 'voiture_911'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 18 : 32); if (V.traffic) V.traffic.solids = V.solids; try { V.street = makeStreetLife(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_break', 'voiture_gclass'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.realR.C) } catch (e) { console.warn('rue', e); V.street = null }
     return W;
   }
   const solid = solidRaw;
@@ -932,7 +932,7 @@ function clubSpot(sp, office) {
   if (V.JD && V.JD.clubSpot(sp)) return;
   const c = V.api.career && V.api.career(), n = CN(), C = cityOf(), k = V.save.cal, home = c && c.city === C.id, D = k.done || {};
   const today = dayEvents(k.d).find(e => e.k === 'match' && D[evKey(k.d, e)] !== 'ok' && k.t >= e.t - 240 && k.t < e.t + 180), nm = nextMatch();
-  if (!today && !office && !V.inside) return enterStade(sp);   // hors jour de match : on entre directement dans le stade
+  if (!today && !office && !V.inside) return fadeV(() => enterStade(sp));   // hors jour de match : on entre directement dans le stade
   panel(`<h2>🏟️ ${sp.name}</h2><p>${c ? `Ton club : <b>${c.club}</b>${n ? ` · ${n.pos}<sup>e</sup> · ${n.pts} pts` : ''}` : 'Pas encore de carrière.'}</p>
     ${today ? `<p>📅 <b>Aujourd'hui ${hm(today.t)}</b> · ${today.ic} ${today.n}</p><button class="big" data-v="play">🎮 Jouer le match (vrai gameplay)</button><button class="big sec" data-v="sim">⏩ Simuler le match</button>`
       : nm ? `<p>⚽ Prochain match : <b>${DOW[nm.d % 7]} ${hm(nm.e.t)}</b> · ${nm.e.n}<br><small>Reviens le jour J (ou ⏩ depuis l'agenda 📱)</small></p>` : ''}
@@ -1014,7 +1014,7 @@ function press(res) {
 function roomVis() {
   const id = V.inside && V.room ? V.room.id : null;
   if (V.world) V.world.visible = !id; for (const n of V.npcs || []) n.P.g.visible = !id; if (V.car) V.car.g.visible = !id || id === 'autoroute'; for (const k in net.peers) { const q = net.peers[k]; if (q.P) q.P.g.visible = !id }
-  if (V.stadeG) V.stadeG.visible = id === 'stade'; if (V.shopG) V.shopG.visible = id === 'shoes'; if (V.luxG) V.luxG.visible = id === 'lux'; if (V.inter) V.inter.visible = id === 'home' || id === 'visit'; for (const l of V.interLights || []) l.visible = id === 'home' || id === 'visit';
+  if (V.stadeG) V.stadeG.visible = id === 'stade'; if (V.vestG) V.vestG.visible = id === 'vest'; if (V.shopG) V.shopG.visible = id === 'shoes'; if (V.luxG) V.luxG.visible = id === 'lux'; if (V.inter) V.inter.visible = id === 'home' || id === 'visit'; for (const l of V.interLights || []) l.visible = id === 'home' || id === 'visit';
 }
 // ---------------------------------------------------------------- intérieur de la maison (on s'y déplace vraiment)
 const IN = { x: 3000, z: 3000 };
@@ -1147,6 +1147,7 @@ function buildStade() {
   V.stSpots = [
     { x: ST_EXIT.x, z: ST_EXIT.z - 1, r: 2.6, kind: 'st', a: 'sortir', name: 'Sortie du stade', ic: '🚪 Sortir' },
     { x: -5.5, z: ST_EXIT.z - 1, r: 2.2, kind: 'st', a: 'bureau', name: 'Bureau du club', ic: '📋 Club' },
+    { x: 5.5, z: ST_EXIT.z - 1, r: 2.2, kind: 'st', a: 'vest', name: 'Vestiaires', ic: '🚿 Vestiaires' },
     { x: ST_SEAT.x, z: ST_SEAT.z, r: 1.3, kind: 'st', a: 'siege', name: 'Ton siège (à ton nom)', ic: '💺 Mon siège' },
     { x: ST_LOGE.x, z: ST_LOGE.z, r: 3, kind: 'st', a: 'loge', name: 'Loge VIP', ic: '🥂 Loge VIP' },
     { x: 0, z: 0, r: 6, kind: 'st', a: 'pelouse', name: 'Pelouse · rond central', ic: '⚽ S\'entraîner' }];
@@ -1176,6 +1177,7 @@ function exitStade() { V.inside = false; V.room = null; V.seated = null; V.me.g.
 function stAction(a) {
   const k = V.save.cal, c = V.api.career && V.api.career();
   if (a === 'sortir') return V.spec ? endSpectate() : exitStade();
+  if (a === 'vest') return fadeV(() => enterVest());
   if (a === 'bureau') { const sp = V.spots.find(q => q.kind === 'club'); if (sp) return clubSpot(sp, true); return }
   if (a === 'sitany') return sitAt(V.me.g.position.x - ST.x, V.me.g.position.z - ST.z);
   if (a === 'siege') return panel(`<h2>💺 Ton siège</h2><p>Une place en tribune avec une plaque à ton nom : <b>${V.save.name || (c && c.me) || 'toi'}</b>. Le stade est vide et silencieux…</p><button class="big" data-v="ok">🪑 M'asseoir 20 min (souvenirs, calme)</button><button class="big sec" data-v="x">Plus tard</button>`,
@@ -1198,6 +1200,7 @@ function stAction(a) {
   }
 }
 function inAction(a) {
+  if (a && a[0] === 'v' && ['vout', 'vcasier', 'vtab', 'vdouche'].includes(a)) return vestAct(a);
   if (a === 'mate') return mateTalk(); if (a === 'vacday' || a === 'vacend') return vacAct(a);
   const id = V.save.home;
   if (a === 'sortir') return exitHome();
@@ -1884,6 +1887,39 @@ function autorouteSpot() { // entrée d'autoroute à la sortie de la ville (Fran
   V.spots.push({ x: q.x, z: q.z, r: 9, kind: 'autoroute', name: 'Entrée d\'autoroute' });
 }
 
+
+// ---------------------------------------------------------------- 🚿 VESTIAIRES du stade : casiers aux noms des joueurs, ton casier, bancs, tableau tactique, douches
+const VS = { x: 6000, z: 400 };
+function enterVest() {
+  const c = V.api.career && V.api.career(), mates = (c && c.mates || []).slice(0, 18), me = V.save.name || (c && c.me) || 'Moi', col = c && c.col || '#1f3f8f';
+  if (!V.vestG) { const g = new T.Group(); g.position.set(VS.x, 0, VS.z); V.S.add(g); V.vestG = g;
+    const M = o => new T.MeshStandardMaterial(o), B = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o };
+    const tile = canvasTex(256, 256, (q, w, h) => { q.fillStyle = '#d9dcdf'; q.fillRect(0, 0, w, h); q.strokeStyle = '#b7bbbf'; q.lineWidth = 3; for (let i = 0; i <= 4; i++) { q.beginPath(); q.moveTo(i * 64, 0); q.lineTo(i * 64, h); q.moveTo(0, i * 64); q.lineTo(w, i * 64); q.stroke() } }); tile.wrapS = tile.wrapT = T.RepeatWrapping; tile.repeat.set(5, 3);
+    B(18, .1, 12, M({ map: tile, roughness: .4 }), 0, -.05, 0); B(18, .1, 12, M({ color: 0xf4f4f2 }), 0, 3.4, 0);
+    const wallM = M({ color: new T.Color(col).lerp(new T.Color(0xffffff), .65), roughness: .8 }); B(18, 3.4, .2, wallM, 0, 1.7, -6); B(.2, 3.4, 12, wallM, -9, 1.7, 0); B(.2, 3.4, 12, wallM, 9, 1.7, 0); B(18, 3.4, .2, wallM, 0, 1.7, 6);
+    // casiers en U avec noms et numéros
+    const names = [me].concat(mates.map(m => m.n)), nums = [c && c.num || 10].concat(mates.map(m => m.num || 0)), wood = M({ color: 0x6b4a30, roughness: .55 });
+    const slots = []; for (let i = 0; i < 8; i++) slots.push([-7.2 + i * 2.05, -5.4, 0]); for (let i = 0; i < 5; i++) slots.push([-8.4, -3.6 + i * 2.05, Math.PI / 2]); for (let i = 0; i < 5; i++) slots.push([8.4, -3.6 + i * 2.05, -Math.PI / 2]);
+    slots.forEach(([x, z, ry], i) => { const nm = names[i]; if (!nm) return; const gg = new T.Group(); gg.position.set(x, 0, z); gg.rotation.y = ry; g.add(gg);
+      const add = (w, h, d, m, a, b, cc) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(a, b, cc); gg.add(o); return o };
+      add(1.9, 2.6, .9, wood, 0, 1.3, 0); add(1.7, 2.3, .05, M({ color: 0x2b1d14 }), 0, 1.35, .46); add(1.9, .45, .5, M({ color: 0xffffff }), 0, .23, .9);
+      const shirt = canvasTex(128, 128, (q, w, h) => { q.fillStyle = col; q.beginPath(); q.moveTo(30, 20); q.lineTo(98, 20); q.lineTo(118, 44); q.lineTo(100, 56); q.lineTo(100, 120); q.lineTo(28, 120); q.lineTo(28, 56); q.lineTo(10, 44); q.closePath(); q.fill(); q.fillStyle = '#fff'; q.font = '900 46px Arial'; q.textAlign = 'center'; q.fillText(String(nums[i] || ''), 64, 96) });
+      const sh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: shirt, transparent: true })); sh.position.set(0, 1.55, .5); gg.add(sh);
+      const plate = canvasTex(256, 48, (q, w, h) => { q.fillStyle = i === 0 ? '#ffd34d' : '#111'; q.fillRect(0, 0, w, h); q.fillStyle = i === 0 ? '#111' : '#fff'; let f = 30; q.font = `800 ${f}px Arial`; const t = nm.toUpperCase(); while (q.measureText(t).width > w - 16 && f > 12) { f -= 2; q.font = `800 ${f}px Arial` } q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(t, w / 2, h / 2) });
+      const pl = new T.Mesh(new T.PlaneGeometry(1.5, .28), new T.MeshBasicMaterial({ map: plate })); pl.position.set(0, 2.45, .47); gg.add(pl) });
+    // tableau tactique, douches
+    const tac = canvasTex(512, 320, (q, w, h) => { q.fillStyle = '#1f6b34'; q.fillRect(0, 0, w, h); q.strokeStyle = '#fff'; q.lineWidth = 4; q.strokeRect(14, 14, w - 28, h - 28); q.beginPath(); q.moveTo(w / 2, 14); q.lineTo(w / 2, h - 14); q.stroke(); q.beginPath(); q.arc(w / 2, h / 2, 40, 0, 7); q.stroke(); for (const [x, y, c2] of [[80, 160, '#ffd34d'], [150, 80, '#d7263d'], [150, 240, '#d7263d'], [230, 120, '#d7263d'], [230, 200, '#d7263d'], [320, 160, '#d7263d'], [400, 100, '#d7263d'], [400, 220, '#d7263d']]) { q.fillStyle = c2; q.beginPath(); q.arc(x, y, 12, 0, 7); q.fill() } q.strokeStyle = '#ffd34d'; q.setLineDash([10, 8]); q.beginPath(); q.moveTo(230, 120); q.lineTo(400, 100); q.stroke() });
+    const tb = new T.Mesh(new T.PlaneGeometry(3.2, 2), new T.MeshBasicMaterial({ map: tac })); tb.position.set(0, 1.9, 5.88); tb.rotation.y = Math.PI; g.add(tb);
+    B(5, .45, .5, M({ color: 0xffffff }), 0, .23, 1.6); for (let k = -3; k <= 3; k += 2) { B(.08, 2.8, .08, M({ color: 0xb9bcc2, metalness: .8 }), 6 + k * .3, 1.4, 4.8); B(.4, .08, .4, M({ color: 0xc9ccd0, metalness: .8 }), 6 + k * .3, 2.7, 4.6) } B(.1, 2.6, 2.6, M({ color: 0xcfe8f2, transparent: true, opacity: .35 }), 4.6, 1.3, 4.6);
+    const L = new T.PointLight(0xffffff, 30, 22, 1.5); L.position.set(0, 3, 0); g.add(L) }
+  closePanel(); V.inside = true; V.room = { id: 'vest', o: VS, b: [-8.2, 8.2, -4.6, 5.4], cam: [-8.6, 8.6, -5.6, 5.6], cy: 3.1, spots: [
+    { x: -7.2, z: -4.2, r: 1.6, kind: 'in', a: 'vcasier', ic: '👕 Mon casier' }, { x: 0, z: 4.6, r: 1.8, kind: 'in', a: 'vtab', ic: '📋 Tableau tactique' }, { x: 6, z: 3.4, r: 1.8, kind: 'in', a: 'vdouche', ic: '🚿 Douche' }, { x: 0, z: -2.6, r: 1.6, kind: 'in', a: 'vout', ic: '⚽ Aller sur la pelouse' }],
+    solids: [{ x0: -2.6, x1: 2.6, z0: 1.3, z1: 1.9 }], name: '🚿 Vestiaires' };
+  V.me.g.position.set(VS.x, 0, VS.z - 2); V.yaw = 0; V.me.g.rotation.y = 0; V.cam.position.set(VS.x, 2.2, VS.z - 5); roomVis(); toastV('🚿 Les vestiaires : ton casier est marqué à ton nom (en jaune)');
+}
+function vestAct(a) { if (a === 'vout') { const st = V.spots.find(q => q.kind === 'club'); return fadeV(() => { enterStade(st || { x: 0, z: 0 }); V.me.g.position.set(ST.x, 0, ST.z + SG.hz - 2) }) }
+  if (a === 'vcasier') return relooking(); if (a === 'vtab') { if (V.api.goCareer) { leave(); V.api.goCareer('hub') } return }
+  if (a === 'vdouche') { advance(15, true); V.save.forme = Math.min(100, (V.save.forme || 0) + 5); save(); toastV('🚿 Douche chaude · forme +5 %') } }
 // ---------------------------------------------------------------- 🌐 MA VIE EN LIGNE : salon privé avec tes potes (code), ou la ville publique
 function netHud() { const b = V.root && V.root.querySelector('.vnetb'); if (!b) return; const n = Object.keys(net.peers).length; b.textContent = n ? '🌐' + n : '🌐' }
 function netMenu() {
@@ -2208,7 +2244,8 @@ function onAction() {
   if (s.kind === 'mate') return enterMate(s);
   if (s.kind === 'garage') return enterGarage();
   if (s.kind === 'gar') return garAct(s);
-  if (s.kind === 'boutique') { if (V.MALL) return V.MALL.shopMenu(s.S); return }
+  if (s.kind === 'shop' && (s.shop === 'apple' || s.shop === 'maillots') && V.MALL) return fadeV(() => V.MALL.store(s.shop === 'apple' ? ['APPLE STORE', '@apple', '#f5f5f7', '#ffffff'] : ['INTERSPORT', '@maillots', '#0b2a6e', '#e8eef8'], { x: s.x, z: s.z + 2 }));
+  if (s.kind === 'boutique') { if (V.MALL) return fadeV(() => V.MALL.store(s.S, { x: s.x, z: s.z + 2 })); return }
   if (s.kind === 'autoroute') { if (V.HWY) return V.HWY.menu(s); return toastV('🛣️ Autoroute indisponible') }
   if (s.kind === 'terrasse') return sitTerrace(s);
   if (s.kind === 'club') return clubSpot(s);

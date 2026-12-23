@@ -61,7 +61,7 @@ const LEVEL_TXT = { def: ['Sport, mode & tech', 'Luxe, montres & bijoux', 'Resto
 export function makeMall(X) {
   // X : { V, T, label, makePerson, randLook, animate, panel, closePanel, toastV, save, pay, advance, food, shop, enterShoeShop, enterLux, hud }
   const V = X.V, T = X.T;
-  let G = null, doors = [], escal = [], npcs = [], chairs = [];
+  let G = null, doors = [], escal = [], npcs = [], chairs = [], O0 = MO, SG2 = null, sNpcs = [];
   const CITY = X.cityId ? X.cityId() : '', PD = CITY === 'lyon', SH = PD ? SHOPS_LYON : SHOPS, LT = LEVEL_TXT[PD ? 'lyon' : 'def'];
   const INST = {};   // instances (vêtements, chaussures…) : un seul InstancedMesh par forme
   const inst = (key, geo, x, y, z, ry, col, sc) => { (INST[key] = INST[key] || { geo, list: [] }).list.push([x, y, z, ry || 0, col, sc || 1]) };
@@ -222,7 +222,7 @@ export function makeMall(X) {
     bladeSign(f, sx, side, name, bg);
     box(3.2, 1, .8, M({ color: bg, roughness: .4 }), sx + 3, y + .5, zb - side * 2.4);   // caisse
     if (/sport|jordan|luxe|mode/.test(type)) for (const dx of [-3.4, -2.0]) { const mq = X.makePerson({ skin: 0, hair: 1, hairC: 0, col: '#' + palette[(dx < -2 ? 0 : 1) % palette.length].toString(16).padStart(6, '0'), shorts: '#' + palette[(dx < -2 ? 1 : 2) % palette.length].toString(16).padStart(6, '0'), shoesCol: '#eeeeee' });
-      mq.root.traverse(o => { if (o.isMesh && /^Body/.test(o.name)) { o.material = o.material.clone(); o.material.color.set(0xd9d9d9); o.material.map = null } }); mq.g.position.set(MO.x + sx + dx, y + .3, MO.z + side * (CZ + 2.2)); mq.g.rotation.y = side < 0 ? 0 : Math.PI;
+      mq.root.traverse(o => { if (o.isMesh && /^Body/.test(o.name)) { o.material = o.material.clone(); o.material.color.set(0xd9d9d9); o.material.map = null } }); mq.g.position.set(O0.x + sx + dx, y + .3, O0.z + side * (CZ + 2.2)); mq.g.rotation.y = side < 0 ? 0 : Math.PI;
       const socle = box(.9, .3, .9, M({ color: 0xffffff }), sx + dx, y + .15, side * (CZ + 2.2)); V.S.add(mq.g); npcs.push({ P: mq, f, still: true, frozen: true }) }
     // devanture : 2 vitrines + porte au milieu (2 panneaux coulissants), enseigne lumineuse
     for (const dx of [-1, 1]) box(SW / 2 - 1.6, 3.6, .06, glass, sx + dx * (SW / 4 + .8), y + 1.8, zf);
@@ -232,7 +232,7 @@ export function makeMall(X) {
     const dL = box(1.55, 3.1, .05, glass, sx - .78, y + 1.55, zf), dR = box(1.55, 3.1, .05, glass, sx + .78, y + 1.55, zf);
     doors.push({ f, x: sx, z: zf, L: dL, R: dR, o: 0, open: false, away: 0 }); V.mallSpots.push({ x: sx, z: side * (CZ - 1.3), f, r: 2.2, kind: 'mall', a: 'door', door: doors.length - 1, ic: '🚪 Porte · ' + name });
     // vendeur
-    const P = X.makePerson(Object.assign(X.randLook(), { col: bg })); P.g.position.set(MO.x + sx + 3, y, MO.z + zb - side * 3.4); P.g.rotation.y = side < 0 ? 0 : Math.PI; V.S.add(P.g); npcs.push({ P, f, still: true });
+    const P = X.makePerson(Object.assign(X.randLook(), { col: bg })); P.g.position.set(O0.x + sx + 3, y, O0.z + zb - side * 3.4); P.g.rotation.y = side < 0 ? 0 : Math.PI; V.S.add(P.g); npcs.push({ P, f, still: true });
     V.mallSpots.push({ x: sx, z: zb - side * 3.2, f, r: 2.6, kind: 'mall', a: 'shop', S, name, ic: '🛍️ ' + name });
   }
   function escalator(f, sx) {
@@ -274,6 +274,25 @@ export function makeMall(X) {
   function goTo(f, x, z, yaw, name) { if (V.riding) return; V.mallF = f; const p = V.me.g.position; p.set(MO.x + x, FLOOR_Y[f], MO.z + z); V.mallPrev = { x: p.x, z: p.z }; V.yaw = yaw; V.me.g.rotation.y = yaw; V.cam.position.set(p.x - Math.sin(yaw) * 6, p.y + 4, p.z - Math.cos(yaw) * 6); roomSpots(); X.toastV(`📍 ${name} · ${LEVELS[f][0]} (${LEVELS[f][1]})`) }
   function camOk(x, z) { const lx = x - MO.x, lz = z - MO.z; if (Math.abs(lx) > 39.2) return false; if (Math.abs(lz) < CZ - .2) return true; return XS.some(sx => Math.abs(lx - sx) < SW / 2 - .4) && Math.abs(lz) < CZ + SD - .4 }
 
+
+  // ---- une boutique de rue (Champs-Élysées…) : on entre vraiment dedans, rayons, vêtements, vendeur, caisse
+  const SO = { x: 12000, z: 0 };
+  function store(S, out) {
+    if (SG2) { V.S.remove(SG2); for (const n of sNpcs) V.S.remove(n.P.g) } sNpcs = [];
+    const G0 = G, N0 = npcs.length, D0 = doors.length, S0 = V.mallSpots.length, I0 = Object.assign({}, INST); for (const k in INST) delete INST[k];
+    G = new T.Group(); G.position.set(SO.x, 0, SO.z); V.S.add(G); O0 = SO;
+    shopFront(0, 0, -1, S); box(SW + 2, .1, 6, M({ color: 0x9a958d }), 0, -.05, -CZ + 3); finishInst();
+    const sp = V.mallSpots.splice(S0); const d = doors.splice(D0)[0]; if (d) { d.L.position.x = -.78 - 1.5; d.R.position.x = .78 + 1.5 }
+    sNpcs = npcs.splice(N0); SG2 = G; G = G0; O0 = MO; for (const k in INST) delete INST[k]; Object.assign(INST, I0);
+    const vend = sp.find(q => q.a === 'shop');
+    V.storeOut = out; V.inside = true; V.room = { id: 'store', o: SO, b: [-SW / 2 + .6, SW / 2 - .6, -CZ - SD + .7, -CZ + 2.5], cam: [-SW / 2 + .3, SW / 2 - .3, -CZ - SD + .4, -CZ + 4], cy: 4.6, spots: [vend, { x: 0, z: -CZ + 1.8, r: 1.8, kind: 'mall', a: 'storeOut', ic: '🚪 Sortir' }].filter(Boolean), solids: [], name: '🛍️ ' + S[0],
+      custom: p => { const lx = p.x - SO.x, lz = p.z - SO.z, inside = Math.abs(lx) < SW / 2 - .6 && lz < -CZ - .2 && lz > -CZ - SD + .7, door = Math.abs(lx) < 1.3 && lz <= -CZ + 2.5 && lz >= -CZ - .5; if (!inside && !door) { p.x = V.storePrev ? V.storePrev.x : SO.x; p.z = V.storePrev ? V.storePrev.z : SO.z - CZ - 2 } V.storePrev = { x: p.x, z: p.z } } };
+    const p = V.me.g.position; p.set(SO.x, 0, SO.z - CZ + 1.5); V.storePrev = { x: p.x, z: p.z }; V.yaw = Math.PI; V.me.g.rotation.y = Math.PI; V.cam.position.set(p.x, 2.5, p.z + 4);
+    X.toastV('🛍️ Bienvenue chez ' + S[0] + ' · regarde les rayons, le vendeur est au fond');
+  }
+  function storeTick(dt) { if (!SG2) return; const on = V.inside && V.room && V.room.id === 'store'; SG2.visible = on; for (const n of sNpcs) { n.P.g.visible = on; if (on && !n.frozen) X.animate(n.P, 0, dt) } }
+  function storeExit() { V.inside = false; V.room = null; const o = V.storeOut || { x: 0, z: 0 }; V.me.g.position.set(o.x, 0, o.z); V.yaw = Math.PI }
+
   // collisions : couloir + intérieurs de magasins, on ne passe que par les portes ; l'atrium est vide aux étages
   function allowed(x, z, f) {
     if (Math.abs(x) < 38.5 && Math.abs(z) < CZ - .3) return !(f > 0 && Math.abs(x) < 24.3 && Math.abs(z) < 5.8) && !(f === 0 && Math.hypot(x, z) < 3.7);
@@ -300,6 +319,7 @@ export function makeMall(X) {
   }
   function act(s) {
     if (s.a === 'sortir') return exit();
+    if (s.a === 'storeOut') return storeExit();
     if (s.a === 'up' || s.a === 'down') return ride(s);
     if (s.a === 'shop') return shopMenu(s.S);
     if (s.a === 'door') { const d = doors[s.door]; d.open = !d.open; d.away = 0; X.toastV(d.open ? '🚪 La porte s\'ouvre' : '🚪 Porte fermée'); return }
@@ -331,7 +351,7 @@ export function makeMall(X) {
   function restoreTry() { if (!V.tryBak) return; Object.assign(V.save.av, V.tryBak); for (const k in V.tryBak) if (V.tryBak[k] === undefined) delete V.save.av[k]; V.tryBak = null; X.save(); X.rebuildMe && X.rebuildMe() }
   function wear([part, col, shape], temp) { const a = V.save.av; if (part === 'haut') { a.col = col; a.kit = null; a.top = shape || 'tee' } else if (part === 'bas') { a.shorts = col; a.bot = shape || 'short' } else { a.shoeCol = col; delete a.shoeId; a.shoe = shape || 'run' } if (!temp) X.save(); X.rebuildMe && X.rebuildMe() }
   function tick(dt) {
-    if (!G) return; const inMall = V.inside && V.room && V.room.id === 'mall'; G.visible = inMall; for (const n of npcs) n.P.g.visible = inMall;
+    storeTick(dt); if (!G) return; const inMall = V.inside && V.room && V.room.id === 'mall'; G.visible = inMall; for (const n of npcs) n.P.g.visible = inMall;
     if (!inMall) return;
     const p = V.me.g.position, lx = p.x - MO.x, lz = p.z - MO.z;
     // escalator en cours
@@ -353,5 +373,5 @@ export function makeMall(X) {
     g.fillStyle = '#d9ff3f'; for (const E of escal) if (E.f === f || E.f + 1 === f) g.fillRect(Math.min(E.x0, E.x1), E.z - .8, Math.abs(E.x1 - E.x0), 1.6);
     g.restore(); g.fillStyle = LEVELS[f][2]; g.fillRect(0, 0, W, 26); g.fillStyle = '#fff'; g.font = '800 17px Barlow, Arial'; g.fillText(LEVELS[f][0], 8, 19);
   }
-  return { enter, exit, act, tick, collide, minimap, plan, camOk, shopMenu: S => shopMenu(S), get G() { return G } };
+  return { enter, exit, act, tick, collide, minimap, plan, camOk, shopMenu: S => shopMenu(S), store: (S, out) => store(S, out), get G() { return G } };
 }

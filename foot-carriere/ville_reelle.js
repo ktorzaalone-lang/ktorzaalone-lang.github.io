@@ -367,6 +367,13 @@ export function buildReal(R, W, T, X, V, H) {
   V.solids.push({ x0: S.x - S.w / 2, x1: S.x + S.w / 2, z0: S.z - S.d / 2, z1: S.z + S.d / 2 });
   const club = H.cityOf().stade || S.name, sg = H.sign(club.toUpperCase(), '#0b1c4a', '#fff', 40); sg.position.set(S.x - S.w / 2 - .3, 30, S.z); sg.rotation.y = -Math.PI / 2; W.add(sg);
   V.spots.push({ x: S.x - S.w / 2 - 10, z: S.z, r: 10, kind: 'club', name: club });
+  // entrée du stade : grand portique, tourniquets, guichets
+  { const gx = S.x - S.w / 2 - 3, st = new T.MeshStandardMaterial({ color: 0x2b2e34, metalness: .6, roughness: .35 }), gw = new T.MeshStandardMaterial({ color: 0xbfe3ee, transparent: true, opacity: .4, roughness: .05 });
+    const bx = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; W.add(o); return o };
+    bx(1.2, 9, 1.2, st, gx, 4.5, S.z - 9); bx(1.2, 9, 1.2, st, gx, 4.5, S.z + 9); bx(1.6, 1.4, 19.2, st, gx, 9.4, S.z);
+    const sg = H.sign('ENTRÉE · PORTE A · TRIBUNES & VESTIAIRES', '#0b1c4a', '#fff', 18); sg.position.set(gx - .85, 9.4, S.z); sg.rotation.y = -Math.PI / 2; W.add(sg);
+    for (let k = -3; k <= 3; k++) { bx(.5, 1.1, .3, st, gx - 1.5, .55, S.z + k * 2.2); bx(.06, .06, 1.4, gw, gx - 1.5, .95, S.z + k * 2.2 + .9) }
+    bx(.3, 3.2, 17, gw, gx + .4, 1.6, S.z) }
   // centre d'entraînement + city + five, au sud du stade
   { const x = S.x - 40, z = S.z + S.d / 2 + 60;
     const grass = new T.Mesh(new T.PlaneGeometry(220, 90).rotateX(-Math.PI / 2), mat(0x3d8a3d, 1)); grass.position.set(S.x, .03, z); W.add(grass);
@@ -380,9 +387,18 @@ export function buildReal(R, W, T, X, V, H) {
     const fs = H.sign('FIVE ALONEK27', '#0b1c4a', '#ffd34d', 10); fs.position.set(S.x + 100, 3.4, z - 12.7); W.add(fs);
     V.spots.push({ x: S.x + 100, z: z - 16, r: 5, kind: 'match', fmt: '5', name: 'Five Alonek27' });
     // concession au nord du stade
-    const cz = S.z - S.d / 2 - 50, cb = new T.Mesh(new T.BoxGeometry(34, 8, 16), new T.MeshStandardMaterial({ color: 0x1a1d24, metalness: .5, roughness: .3 })); cb.position.set(S.x, 4, cz - 8); cb.castShadow = true; W.add(cb);
-    V.solids.push({ x0: S.x - 17, x1: S.x + 17, z0: cz - 16, z1: cz });
-    const ks = H.sign('MERCEDES · BMW · PORSCHE · FERRARI', '#111', '#ffffff', 14); ks.position.set(S.x, 6.6, cz + .05); W.add(ks);
+    // concession : vrai showroom vitré, voitures exposées sur podiums, parvis avec voitures et drapeaux
+    const cz = S.z - S.d / 2 - 50, stl = new T.MeshStandardMaterial({ color: 0x2b2e34, metalness: .7, roughness: .3 }), whi = new T.MeshStandardMaterial({ color: 0xf2f2f0, roughness: .25, metalness: .05 }), glz = new T.MeshStandardMaterial({ color: 0xbfe3ee, transparent: true, opacity: .32, roughness: .02, metalness: .3 });
+    const bx = (w, h, d, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; W.add(o); return o };
+    bx(36, .2, 18, whi, S.x, .1, cz - 9); bx(36, .5, 18, stl, S.x, 7.25, cz - 9); bx(36, 7, .3, whi, S.x, 3.5, cz - 18);
+    for (const sx of [-1, 1]) bx(.3, 7, 18, whi, S.x + sx * 18, 3.5, cz - 9);
+    const fr = new T.Mesh(new T.PlaneGeometry(35.4, 6.8), glz); fr.position.set(S.x, 3.5, cz + .02); W.add(fr); for (let k = -18; k <= 18; k += 4) bx(.14, 7, .14, stl, S.x + k, 3.5, cz + .05);
+    const ks = H.sign('CONCESSION PRESTIGE AUTO', '#111', '#ffffff', 22); ks.position.set(S.x, 8.4, cz + .1); W.add(ks);
+    const ks2 = H.sign('MERCEDES · BMW · PORSCHE · FERRARI · LAMBORGHINI', '#1b1d22', '#d9ff3f', 22); ks2.position.set(S.x, 6.2, cz + .12); ks2.scale.set(1, .6, 1); W.add(ks2);
+    if (H.model) [['voiture_sport', -12], ['voiture_lambo', -4], ['voiture_gclass', 4], ['voiture_911', 12]].forEach(([m, dx], i) => { const pod = new T.Mesh(new T.CylinderGeometry(3, 3, .25, 32), stl); pod.position.set(S.x + dx, .32, cz - 8); W.add(pod); try { H.model(m, S.x + dx, cz - 8, i * .8 + .4, 1, W) } catch (e) {} });
+    if (H.model) [['voiture_suv', -14], ['voiture_berline', -7], ['voiture_break', 7], ['voiture_citadine', 14]].forEach(([m, dx]) => { try { H.model(m, S.x + dx, cz + 6, Math.PI / 2, 1, W) } catch (e) {} });
+    for (const dx of [-17, -11, 11, 17]) { bx(.1, 7, .1, stl, S.x + dx, 3.5, cz + 12); const fl = new T.Mesh(new T.PlaneGeometry(1.2, 2.4), new T.MeshStandardMaterial({ color: dx < 0 ? 0xd7263d : 0x1f4f9c, side: T.DoubleSide })); fl.position.set(S.x + dx + .62, 5.6, cz + 12); W.add(fl) }
+    V.solids.push({ x0: S.x - 18.2, x1: S.x + 18.2, z0: cz - 18.2, z1: cz + .2 });
     V.spots.push({ x: S.x, z: cz + 6, r: 6, kind: 'cars', name: 'Concession auto' });
     road(S.x - S.w / 2 - 10, cz + 10, S.x + 30, cz + 10, 10);
   }
@@ -543,6 +559,8 @@ export function makeTraffic(R, T, W, models, n = 22) {
         let block = false; const fx = p.x + p.dx * 7, fz = p.z + p.dz * 7;
         if (me && Math.hypot(me.x - fx, me.z - fz) < 4.5) block = true;
         else for (const o of cars) if (o !== c && Math.hypot(o.g.position.x - fx, o.g.position.z - fz) < 4) { block = true; break }
+        // sécurité : jamais dans un mur ni un bâtiment du décor (concession, centre commercial…) — demi-tour
+        { const fx2 = p.x + p.dx * 2.6, fz2 = p.z + p.dz * 2.6; let hit = inBuilding(R, fx2, fz2); if (!hit && this.solids) for (const b of this.solids) if (fx2 > b.x0 && fx2 < b.x1 && fz2 > b.z0 && fz2 < b.z1) { hit = true; break } if (hit) { const a0 = c.a; c.a = c.b; c.b = a0; c.t = 1 - c.t; c.v = 0; p = pos(c) } }
         const toEnd = (1 - c.t) * p.L;
         if (!block && N.lights.has(c.b) && toEnd < 16 && toEnd > 5) { const st = lightState(lightGroup(p.dx, p.dz), now); if (st === 'R' || (st === 'Y' && toEnd > 9)) block = true }
         c.v += ((block ? 0 : c.vmax) - c.v) * Math.min(1, dt * (block ? 4 : 1.2));
