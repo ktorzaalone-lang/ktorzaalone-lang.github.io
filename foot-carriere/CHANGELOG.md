@@ -1,4 +1,7 @@
 # Changelog
+## v19.0 — Vraies maisons
+- Quartier pavillonnaire à la sortie de la ville (route de l'aéroport) : ta « Maison avec jardin » est une vraie maison (2 étages, toit à deux pans, volets, garage, allée, pelouse, haies) et ta « Villa avec piscine » une villa moderne (toit-terrasse, grandes baies, piscine, palmiers). Voisins tout autour. On ne traverse pas les murs.
+
 ## v18.9 — Ma vie en ligne avec tes potes + image plus nette
 - 🌐 Nouveau bouton En ligne : crée un SALON PRIVÉ (code à 4 lettres) et donne le code à tes potes, ou reste dans la ville publique.
 - Dans un salon : vous vous voyez partout (même ville, même centre commercial, même stade, même maison), avec vos vrais vêtements ; quand un pote conduit, tu vois SA voiture rouler.

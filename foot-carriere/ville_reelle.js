@@ -428,6 +428,31 @@ export function buildReal(R, W, T, X, V, H) {
     if (['boulangerie', 'fastfood', 'pizzeria', 'supermarche'].includes(kind)) V.spots.push({ x: p.x, z: p.z, r: 5, kind: 'food', food: kind, name: L[0] });
     else V.spots.push({ x: p.x, z: p.z, r: 4.5, kind: 'shop', shop: kind, name: L[0] });
   }
+  // quartier pavillonnaire à la sortie de la ville (route de l'aéroport) : ta MAISON et ta VILLA sont de vraies maisons avec jardin
+  { const A = C.airport, x0 = C.ground[0] - 40, z0 = A.z, roofC = { marseille: 0xb5553a, madrid: 0xb5553a, lyon: 0xa4553c, londres: 0x4a4f57, paris: 0x4c5560 }[R.id] || 0x9a4d38;
+    const mat = (c, r = .85) => new T.MeshStandardMaterial({ color: c, roughness: r }), wallM = mat(0xf1ece2), roofM = mat(roofC, .7), winM = new T.MeshStandardMaterial({ color: 0x9fc4d8, roughness: .1, metalness: .3, emissive: 0x1a2a38 }), lawn = mat(0x5f9a45, 1), hedge = mat(0x3f7a33), wood = mat(0x6b4a30, .6), drive = mat(0x9a958d), dark = mat(0x2b2d31, .6);
+    const add = (geo, m, x, y, z, ry) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = o.receiveShadow = true; W.add(o); return o };
+    const box = (w, h, d, m, x, y, z) => add(new T.BoxGeometry(w, h, d), m, x, y, z);
+    const lots = []; for (let k = 0; k < 6; k++) for (const sd of [-1, 1]) lots.push({ x: x0 - 20 - k * 38, z: z0 + sd * 30, sd });
+    const house = (L, kind) => { const { x, z, sd } = L, fz = -sd;   // la façade regarde la route
+      box(34, .04, 40, lawn, x, .02, z + sd * 4); box(5, .05, 14, drive, x + 8, .03, z - fz * -2 + fz * 6);
+      for (const dx of [-17, 17]) box(.5, 1.3, 40, hedge, x + dx, .65, z + sd * 4); box(34, 1.3, .5, hedge, x, .65, z + sd * 24);
+      if (kind === 'villa') { // villa moderne : cubes blancs, grandes baies, toit-terrasse, piscine
+        box(16, 3.6, 10, wallM, x - 2, 1.8, z); box(10, 3.4, 8, wallM, x + 1, 5.3, z + sd * 1); box(15.6, 2.6, .1, winM, x - 2, 1.6, z + fz * 5.02); box(9.6, 2.4, .1, winM, x + 1, 5.2, z + sd * 1 + fz * 4.02);
+        box(17, .25, 11, dark, x - 2, 3.72, z); const pool = add(new T.PlaneGeometry(9, 4.5).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x29a7dc, roughness: .05, metalness: .2, emissive: 0x0a3a55, emissiveIntensity: .4 }), x - 3, .1, z + sd * 10);
+        box(10, .1, 5.5, mat(0xe9e1d2), x - 3, .02, z + sd * 10); for (const k of [0, 1]) { const tr = add(new T.CylinderGeometry(.22, .3, 6, 8), wood, x + 8 + k * 3, 3, z + sd * 13); const lf = add(new T.SphereGeometry(1.8, 10, 8), hedge, x + 8 + k * 3, 6.5, z + sd * 13); lf.scale.y = .5 } }
+      else { // maison : 2 étages, toit à deux pans, volets, garage
+        box(11, 6, 8, wallM, x - 1, 3, z); const roof = add(new T.CylinderGeometry(1, 1, 11.6, 3, 1).rotateZ(Math.PI / 2), roofM, x - 1, 6 + 1.6, z); roof.scale.set(1, 3.2, 5.2); roof.rotation.y = 0;
+        for (const wx of [-4, -1, 2]) for (const wy of [1.6, 4.4]) { box(1.3, 1.4, .1, winM, x - 1 + wx, wy, z + fz * 4.02); for (const sx of [-.85, .85]) box(.35, 1.4, .08, mat(0x2f5d3a), x - 1 + wx + sx, wy, z + fz * 4.05) }
+        box(1.2, 2.2, .1, wood, x + 1, 1.1, z + fz * 4.03); box(4, 3, 6, wallM, x + 8, 1.5, z); box(3.4, 2.4, .1, mat(0xd8d4cc), x + 8, 1.2, z + fz * 3.03); box(4.4, .3, 6.4, roofM, x + 8, 3.1, z) }
+      V.solids.push({ x0: x - 9.5, x1: x + 10.5, z0: z - 5.5, z1: z + 5.5 }); return { x: x - (kind === 'villa' ? 2 : 0) + (kind === 'villa' ? 0 : 1), z: z + fz * (kind === 'villa' ? 6.2 : 5.2) } };
+    const mine = { maison: lots[2], villa: lots[5] };
+    lots.forEach((L, i) => { const k = Object.keys(mine).find(q => mine[q] === L); const door = house(L, k === 'villa' || (!k && i % 5 === 4) ? 'villa' : 'maison');
+      if (!k) return; const Hs = H.HOUSES.find(h => h.id === k); if (!Hs) return;
+      for (let j = V.spots.length - 1; j >= 0; j--) if (V.spots[j].kind === 'house' && V.spots[j].house === k) V.spots.splice(j, 1); if (Hs.tag) Hs.tag.visible = false;
+      const tag = H.label(Hs.n, '#ffd34d'); tag.position.set(door.x, 8.5, door.z); tag.scale.set(6, 1.5, 1); W.add(tag); Hs.tag = tag;
+      V.spots.push({ x: door.x, z: door.z, r: 4, kind: 'house', house: k, name: Hs.n }); V.homes[k] = [door.x, door.z + (L.sd < 0 ? 2.5 : -2.5)] });
+  }
   // grandes enseignes le long d'une avenue (Champs-Élysées…) : vitrines éclairées, auvent, on entre et on achète
   for (const [name, type, bg, where, f, side] of C.boutiques || []) { const p = streetPoint(R, where, f, side); if (!p) continue; front(p, name, bg, '#ffffff', 10);
     const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const ox = Math.cos(p.face), oz = -Math.sin(p.face);
