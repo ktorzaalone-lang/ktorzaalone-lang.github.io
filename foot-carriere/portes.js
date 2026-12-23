@@ -115,6 +115,7 @@ let G = null, solids = [], seats = [], prev = { x: 0, z: 0 }, resid = [];
 function enterBuilding(d) {
   const V = X.V; buildApart(d); V.inside = true; V.apDoor = d;
   V.room = { id: 'appart', o: AP, b: [-7, 34, -5, 8], cam: [26.3, 33.7, -3.7, 5.7], cy: 3.35, spots: [], solids: [], name: '🏢 Hall de l\'immeuble', custom: walkClamp };
+  if (d.house) { V.apName = 'Maison'; V.me.g.position.set(AP.x - 1, 0, AP.z + 4); V.me.g.rotation.y = Math.PI; V.yaw = Math.PI; V.cam.position.set(AP.x - 1, 2, AP.z + 4.4); prev = { x: -1, z: 4 }; X.roomVis(); return X.toastV('🏡 Les propriétaires t\'ouvrent : « Entre, bienvenue chez nous ! »') }
   V.me.g.position.set(AP.x + 30, 0, AP.z + 4.8); V.me.g.rotation.y = Math.PI; V.yaw = Math.PI; V.cam.position.set(AP.x + 30, 2, AP.z + 5.5); prev = { x: 30, z: 4.8 }; X.roomVis();
   X.toastV('🏢 Tu es dans le hall · l\'escalier mène aux appartements');
 }
@@ -129,6 +130,7 @@ export function apTick(dt) {
   const zone = lx > 20 ? [26.3, 33.7, -3.7, 6.3] : lz > 5 ? [-2.7, 2.7, 4.2, 7.8] : lx < 1 ? [-6.8, .8, -4.8, 4.8] : lz < 1 ? [1.2, 6.8, -4.8, .8] : [1.2, 6.8, 1.2, 4.8]; V.room.cam = zone;
   V.room.name = lx > 20 ? '🏢 Hall de l\'immeuble' : lz > 5 ? '🚪 Palier' : '🏠 ' + (V.apName || 'Appartement');
   if (V.apBusy) return;
+  if (V.apDoor && V.apDoor.house && lz > 5.2) return go(() => exitBuilding());
   if (lx > 20 && lz > 6.1 && Math.abs(lx - 30) < 1) return go(() => exitBuilding());
   if (lx > 31.3 && lz < .3) return go(() => { p.set(AP.x + 0, 0, AP.z + 7.1); prev = { x: 0, z: 7.1 }; V.yaw = Math.PI; V.me.g.rotation.y = Math.PI; X.toastV('🚶 Tu montes au palier · la porte de l\'appartement est ouverte') });
   if (lx > 2.1 && lz > 5.4 && lx < 2.7) return go(() => { p.set(AP.x + 28.5, 0, AP.z + 1); prev = { x: 28.5, z: 1 }; X.toastV('🚶 Tu redescends dans le hall') });

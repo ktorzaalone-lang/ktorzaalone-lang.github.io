@@ -561,7 +561,7 @@ export function buildReal(R, W, T, X, V, H) {
     lots.forEach((L, i) => L.i = i);
     const mine = { maison: lots[2], villa: lots[5] };
     V.extraDoors = []; lots.forEach((L, i) => { const k = Object.keys(mine).find(q => mine[q] === L), kd = k === 'villa' || (!k && i % 5 === 4) ? 'villa' : 'maison'; const door = house(L, kd);
-      if (!k) { if (kd === 'maison') V.extraDoors.push({ x: L.x + 1.8, z: L.z - L.sd * 4.06, nx: 0, nz: -L.sd, id: 7000 + i, sx: .56, sy: .74, reach: 2.2 }); else V.extraDoors.push({ x: L.x - 2, z: L.z - L.sd * 5.08, nx: 0, nz: -L.sd, id: 7100 + i, sx: 1, sy: .95, reach: 1.6 }); return } const Hs = H.HOUSES.find(h => h.id === k); if (!Hs) return;
+      if (!k) { if (kd === 'maison') V.extraDoors.push({ x: L.x + 1.8, z: L.z - L.sd * 4.06, nx: 0, nz: -L.sd, id: 7000 + i, sx: .56, sy: .74, reach: 2.2, house: 1 }); else V.extraDoors.push({ x: L.x - 2, z: L.z - L.sd * 5.08, nx: 0, nz: -L.sd, id: 7100 + i, sx: 1, sy: .95, reach: 1.6, house: 1 }); return } const Hs = H.HOUSES.find(h => h.id === k); if (!Hs) return;
       for (let j = V.spots.length - 1; j >= 0; j--) if (V.spots[j].kind === 'house' && V.spots[j].house === k) V.spots.splice(j, 1); if (Hs.tag) Hs.tag.visible = false;
       const tag = H.label(Hs.n, '#ffd34d'); tag.position.set(door.x, 8.5, door.z); tag.scale.set(6, 1.5, 1); tag.visible = false; W.add(tag); Hs.tag = tag;
       V.spots.push({ x: door.x, z: door.z, r: 4, kind: 'house', house: k, name: Hs.n }); V.garageAt = V.garageAt || {}; V.garageAt[k] = L.garage; V.homes[k] = [door.x, door.z + (L.sd < 0 ? 2.5 : -2.5)] });
