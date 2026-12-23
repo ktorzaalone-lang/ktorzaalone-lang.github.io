@@ -1,4 +1,13 @@
 # Changelog
+## v19.8 — Vraies portes, on entre dans les immeubles
+- Chaque immeuble de la ville a sa vraie porte sur la rue (encadrement pierre, deux battants en bois, imposte vitrée, marche, poignées laiton) : 580 portes à Lyon.
+- La porte s'ouvre toute seule quand tu approches, et tu entres en la passant : plus de bouton « Entrer ».
+- Hall d'immeuble (carrelage, boîtes aux lettres, escalier en pierre avec rampe) → palier → appartement.
+- Appartements meublés et différents d'un immeuble à l'autre : salon avec canapé arrondi en tissu, coussins, table basse, tapis, télé, bibliothèque, plantes, tableau, suspensions ; cuisine ouverte avec îlot ; chambre (lit, couette, oreillers, tête de lit, tables de nuit, armoire) ; salle de bain (douche vitrée, vasque, miroir, WC) ; grandes baies vitrées avec rideaux et vue sur la rue.
+- Les habitants sont là et te parlent ; tu t'assois sur le canapé en t'arrêtant devant.
+- Maisons du quartier pavillonnaire : on entre aussi par leur porte.
+- Centre commercial : les portes vitrées s'ouvrent seules, on entre en marchant.
+
 ## v19.7 — Des métiers dans la rue
 - Passants avec un vrai métier visible : livreurs à vélo-sac vert, joggeurs, agents de propreté (gilet orange + balai), promeneurs avec leur chien, touristes avec sac à dos.
 - Les passants au téléphone le tiennent vraiment en main.

@@ -5,7 +5,8 @@
 import { makeRetargeter } from './3d/retarget.js';
 import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
-import { makeStreetLife, inBuilding, makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
+import { makeDoors, apTick, apVisible } from './portes.js';
+import { inside as realInside, makeStreetLife, inBuilding, makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
 const NAMES = ['Yanis','Inès','Karim','Léa','Moussa','Sarah','Nathan','Lina','Bilal','Chloé','Rayan','Maya','Enzo','Jade','Samy','Nour','Hugo','Aya','Ilyes','Manon','Adam','Emma','Sofiane','Camille'];
@@ -435,11 +436,11 @@ async function loadRealSafe(id) {
   return null;
 }
 function buildCity(S) {
-  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.mateSpots = []; V.inst = {}; V.real = null; V.lyon = null; V.traffic = null;
+  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.mateSpots = []; V.DOORS = null; V.extraDoors = []; V.inst = {}; V.real = null; V.lyon = null; V.traffic = null;
   if (isReal(cityOf().id) && !(V.realR && V.realR.id === cityOf().id)) setTimeout(() => panel(`<h2>⚠️ ${cityOf().n} n'a pas pu se charger</h2><p>Le vrai quartier n'a pas pu être téléchargé${V.realErr ? ' : <small>' + V.realErr + '</small>' : ''}. Vérifie ta connexion puis réessaie.</p><button class="big" data-v="r">🔄 Réessayer</button>`, () => { closePanel(); leave(); V.api.back && V.api.back(); setTimeout(() => location.reload(), 200) }), 600);
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1]; V.cam.far = Math.max(900, f[1] + 150); V.cam.updateProjectionMatrix() }
-    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) } try { const ga = V.garageAt && V.garageAt[V.save.home], h = V.homes && V.homes[V.save.home]; const q = ga || (h && { x: h[0] + 5, z: h[1] }); if (q) V.spots.push({ x: q.x, z: q.z, r: 3, kind: 'garage', name: 'Ton garage' }) } catch (e) {}
+    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) } try { V.DOORS = makeDoors(T, { V, R: V.realR, W, toastV, fadeV, makePerson, randLook, roomVis, inBuilding, inside: realInside, animate }) } catch (e) { console.warn('portes', e); V.DOORS = null } try { const ga = V.garageAt && V.garageAt[V.save.home], h = V.homes && V.homes[V.save.home]; const q = ga || (h && { x: h[0] + 5, z: h[1] }); if (q) V.spots.push({ x: q.x, z: q.z, r: 3, kind: 'garage', name: 'Ton garage' }) } catch (e) {}
     V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_citadine', 'voiture_break', 'voiture_berline', 'voiture_gclass', 'voiture_911'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 18 : 32); if (V.traffic) V.traffic.solids = V.solids; try { V.street = makeStreetLife(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_break', 'voiture_gclass'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.realR.C) } catch (e) { console.warn('rue', e); V.street = null }
     return W;
   }
@@ -1021,7 +1022,7 @@ function press(res) {
 function roomVis() {
   const id = V.inside && V.room ? V.room.id : null;
   if (V.world) V.world.visible = !id; for (const n of V.npcs || []) n.P.g.visible = !id; if (V.car) V.car.g.visible = !id || id === 'autoroute'; for (const k in net.peers) { const q = net.peers[k]; if (q.P) q.P.g.visible = !id }
-  if (V.stadeG) V.stadeG.visible = id === 'stade'; if (V.vestG) V.vestG.visible = id === 'vest'; if (V.shopG) V.shopG.visible = id === 'shoes'; if (V.luxG) V.luxG.visible = id === 'lux'; if (V.inter) V.inter.visible = id === 'home' || id === 'visit'; for (const l of V.interLights || []) l.visible = id === 'home' || id === 'visit';
+  if (V.stadeG) V.stadeG.visible = id === 'stade'; if (V.vestG) V.vestG.visible = id === 'vest'; if (V.shopG) V.shopG.visible = id === 'shoes'; if (V.luxG) V.luxG.visible = id === 'lux'; if (V.inter) V.inter.visible = id === 'home' || id === 'visit'; apVisible(id === 'appart'); for (const l of V.interLights || []) l.visible = id === 'home' || id === 'visit';
 }
 // ---------------------------------------------------------------- intérieur de la maison (on s'y déplace vraiment)
 const IN = { x: 3000, z: 3000 };
@@ -2409,7 +2410,7 @@ function frame(now) {
     if (V.IMMO && V.inside && V.room && V.room.id === 'visit') V.IMMO.tick(dt);
     if (V.inside && V.room && V.room.id === 'lux') for (const n of V.luxNpcs || []) { const g = n.P.g, me = V.me.g.position, a = Math.atan2(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z); if (Math.hypot(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z) < 5) g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 3); animate(n.P, 0, dt) }
     for (const g of V.guests || []) { const a = Math.atan2(V.me.g.position.x - g.P.g.position.x, V.me.g.position.z - g.P.g.position.z); g.P.g.rotation.y = a; animate(g.P, 0, dt) }
-    { const D = V.mallDoor; if (D && !V.inside) { D.o += ((D.open ? 1 : 0) - D.o) * Math.min(1, dt * 4); D.place(); const p = V.me.g.position, dd = Math.hypot(p.x - D.cx, p.z - D.cz); if (D.open && dd < 1.4 && V.MALL) { D.open = false; D.o = 0; D.place(); const sp = V.spots.find(q => q.kind === 'mallEnter'); fadeV(() => V.MALL.enter(sp)) } if (D.open && dd > 12) D.open = false } }
+    { const D = V.mallDoor; if (D && !V.inside) { D.o += ((D.open ? 1 : 0) - D.o) * Math.min(1, dt * 4); D.place(); const p = V.me.g.position, dd = Math.hypot(p.x - D.cx, p.z - D.cz); if (D.open && dd < 1.4 && V.MALL) { D.open = false; D.o = 0; D.place(); const sp = V.spots.find(q => q.kind === 'mallEnter'); fadeV(() => V.MALL.enter(sp)) } if (!D.open && dd < 5) D.open = true; if (D.open && dd > 12) D.open = false } if (!V.inside && V.MALL && !V.enterBusy && !V.driving) { const p = V.me.g.position; for (const q of V.spots) if (q.kind === 'mallPorte' && Math.hypot(p.x - q.x, p.z - q.z) < 2.2) { V.enterBusy = true; const me = V.spots.find(z => z.kind === 'mallEnter'); fadeV(() => { V.MALL.enter(me || q); V.enterBusy = false }); break } } }
     if (V.MALL) V.MALL.tick(dt); if (V.HWY) V.HWY.tick(dt); try { partyTick(dt); specTick(dt); weatherTick(dt); audioTick() } catch (e) { console.warn('bande', e) }
     try { policeTick(dt) } catch (e) { console.warn('police', e) } if (V.street && V.street.tick && !V.inside) V.street.tick(performance.now() / 1000);
     if (V.traffic && !V.inside) { V.traffic.tick(dt, V.driving ? null : V.me.g.position, V.me.g.position); if (!V.driving && !V.fly) V.traffic.push(V.me.g.position) }
@@ -2437,6 +2438,7 @@ function frame(now) {
   if (V.look) V.look.o.rotation.y += dt * .6;
   if (V.me.tag) V.me.tag.visible = !V.inside;
   V.sun.position.set(p.x + 30, 60, p.z + 20); V.sun.target.position.set(p.x, 0, p.z);
+  if (V.DOORS) try { V.DOORS.tick(dt) } catch (e) { console.warn('portes', e); V.DOORS = null } apTick(dt);
   if (V.me) phonePose(V.me, !!(V.phoneOpen || V.phoneHold > now) && !V.driving && !V.seated);
   V.r.render(V.S, V.cam);
   if (V.look) { V.r.autoClear = false; V.r.clearDepth(); V.r.render(V.lookS, V.lookC); V.r.autoClear = true }

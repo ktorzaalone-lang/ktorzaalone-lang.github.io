@@ -233,7 +233,7 @@ export async function loadReal(id) {
   return cache[id] = R;
 }
 
-function inside(pts, x, z) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c } return c }
+export function inside(pts, x, z) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c } return c }
 export function inBuilding(R, x, z) { const L = R.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const P of L) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && inside(P.pts, x, z)) return P; return null }
 
 // pousse p hors des vrais bâtiments + garde dans la carte
@@ -560,8 +560,8 @@ export function buildReal(R, W, T, X, V, H) {
       V.solids.push({ x0: x - 9.5, x1: x + 10.5, z0: z - 5.5, z1: z + 5.5 }); return { x: kind === 'villa' ? x - 2 : x + 1.8, z: z + fz * (kind === 'villa' ? 6.2 : 5.6) } };
     lots.forEach((L, i) => L.i = i);
     const mine = { maison: lots[2], villa: lots[5] };
-    lots.forEach((L, i) => { const k = Object.keys(mine).find(q => mine[q] === L); const door = house(L, k === 'villa' || (!k && i % 5 === 4) ? 'villa' : 'maison');
-      if (!k) return; const Hs = H.HOUSES.find(h => h.id === k); if (!Hs) return;
+    V.extraDoors = []; lots.forEach((L, i) => { const k = Object.keys(mine).find(q => mine[q] === L), kd = k === 'villa' || (!k && i % 5 === 4) ? 'villa' : 'maison'; const door = house(L, kd);
+      if (!k) { if (kd === 'maison') V.extraDoors.push({ x: L.x + 1.8, z: L.z - L.sd * 4.06, nx: 0, nz: -L.sd, id: 7000 + i, sx: .56, sy: .74, reach: 2.2 }); else V.extraDoors.push({ x: L.x - 2, z: L.z - L.sd * 5.08, nx: 0, nz: -L.sd, id: 7100 + i, sx: 1, sy: .95, reach: 1.6 }); return } const Hs = H.HOUSES.find(h => h.id === k); if (!Hs) return;
       for (let j = V.spots.length - 1; j >= 0; j--) if (V.spots[j].kind === 'house' && V.spots[j].house === k) V.spots.splice(j, 1); if (Hs.tag) Hs.tag.visible = false;
       const tag = H.label(Hs.n, '#ffd34d'); tag.position.set(door.x, 8.5, door.z); tag.scale.set(6, 1.5, 1); tag.visible = false; W.add(tag); Hs.tag = tag;
       V.spots.push({ x: door.x, z: door.z, r: 4, kind: 'house', house: k, name: Hs.n }); V.garageAt = V.garageAt || {}; V.garageAt[k] = L.garage; V.homes[k] = [door.x, door.z + (L.sd < 0 ? 2.5 : -2.5)] });
@@ -654,7 +654,7 @@ export function buildReal(R, W, T, X, V, H) {
         bx(14, 9, .1, gl, 0, 4.5, 1.2); bx(.25, 15.4, 3, st, -7, 7.7, 0); bx(.25, 15.4, 3, st, 7, 7.7, 0); bx(14.5, .4, 3.4, st, 0, 15.2, 0); bx(14.5, .3, 3.2, st, 0, 9.1, 0); for (let k = -5; k <= 5; k += 2.5) bx(.1, 9, .14, st, k, 4.5, 1.25);
         bx(13.6, 5.8, .08, gl, 0, 12.1, 1.2); bx(2.6, 3, .06, gl, -1.4, 1.5, 1.4); bx(2.6, 3, .06, gl, 1.4, 1.5, 1.4); bx(16, .35, 5, can, 0, 3.6, 2.6);
         const sg = H.sign('WESTFIELD LA PART-DIEU', '#c8102e', '#fff', 13); sg.position.set(0, 10.7, 1.4); G2.add(sg); const sg2 = H.sign(NAMES[np], '#111', '#fff', 7); sg2.position.set(0, 4.5, 2.7); G2.add(sg2);
-        V.spots.push({ x: ox, z: oz, r: 4.5, kind: 'mallPorte', name: 'Westfield La Part-Dieu · ' + NAMES[np], porte: NAMES[np] }); np++ }
+        V.spots.push({ x: mx + P.nx * 2.6, z: mz + P.nz * 2.6, r: 3, kind: 'mallPorte', name: 'Westfield La Part-Dieu · ' + NAMES[np], porte: NAMES[np] }); np++ }
       // toit-terrasse : arbres en bacs, cinéma UGC
       const leaf = new T.MeshStandardMaterial({ color: 0x46803a, roughness: .9 }), trunk = new T.MeshStandardMaterial({ color: 0x5b4330 });
       let nt = 0; for (let k = 0; k < 500 && nt < 40; k++) { const x = PQ.x0 + Math.random() * (PQ.x1 - PQ.x0), z = PQ.z0 + Math.random() * (PQ.z1 - PQ.z0); if (!inside(pts, x, z) || Math.hypot(x - sx, z - sz) < 28) continue; let ok = true; for (const [a, b] of pts) if (Math.hypot(a - x, b - z) < 6) { ok = false; break } if (!ok) continue;
