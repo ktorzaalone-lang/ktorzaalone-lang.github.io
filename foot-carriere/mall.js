@@ -353,5 +353,5 @@ export function makeMall(X) {
     g.fillStyle = '#d9ff3f'; for (const E of escal) if (E.f === f || E.f + 1 === f) g.fillRect(Math.min(E.x0, E.x1), E.z - .8, Math.abs(E.x1 - E.x0), 1.6);
     g.restore(); g.fillStyle = LEVELS[f][2]; g.fillRect(0, 0, W, 26); g.fillStyle = '#fff'; g.font = '800 17px Barlow, Arial'; g.fillText(LEVELS[f][0], 8, 19);
   }
-  return { enter, exit, act, tick, collide, minimap, plan, camOk, get G() { return G } };
+  return { enter, exit, act, tick, collide, minimap, plan, camOk, shopMenu: S => shopMenu(S), get G() { return G } };
 }

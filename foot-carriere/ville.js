@@ -1764,6 +1764,7 @@ function buildTerraces(W) {
     if (V.chairs.some(c => c.name === sp.name)) V.spots.push({ x: sp.x + dx * base, z: sp.z + dz * base, r: 3.2, kind: 'terrasse', food: sp.food, name: 'Terrasse · ' + sp.name });
   }
 }
+function fadeV(fn) { const f = el('<div style="position:absolute;inset:0;background:#000;opacity:0;transition:opacity .22s;z-index:50;pointer-events:none"></div>'); V.root.appendChild(f); requestAnimationFrame(() => f.style.opacity = 1); setTimeout(() => { fn(); f.style.opacity = 0; setTimeout(() => f.remove(), 260) }, 240) }
 function sitTerrace(s) {
   const p = V.me.g.position; let best = null, bd = 1e9; for (const c of V.chairs || []) { if (c.name !== s.name.replace('Terrasse · ', '')) continue; const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < bd) { bd = d; best = c } } if (!best) return;
   p.set(best.x + Math.sin(best.ry) * .1, -.3, best.z + Math.cos(best.ry) * .1); V.me.g.rotation.y = best.ry; V.yaw = best.ry; V.seated = { y: -.3, t: 0 };
@@ -2002,6 +2003,7 @@ function allDest() {
   const SI = { apple: '📱', maillots: '👕', chaussures: '👟', luxe: '💎', immo: '🏡' };
   for (const s of V.mateSpots || []) add('🏠', s.name, s, 'Coéquipiers');
   for (const s of V.spots) if (s.kind === 'shop' && s.name) add(SI[s.shop] || '🛒', s.name, s, 'Magasins');
+  for (const s of V.spots) if (s.kind === 'boutique') add('🛍️', s.name, s, 'Magasins');
   for (const s of V.spots) if (s.kind === 'food' && s.name) add('🍽️', s.name, s, 'Manger');
   for (const s of V.spots) if (s.fmt) add('⚽', { city: 'City stade', five: 'Five (foot à 5)', plage: 'Foot sur la plage' }[s.fmt] || 'Terrain', s, 'Sport');
   if (V.real) { const C = V.real.C; for (const E of (C.extras || []).concat(C.sights || [])) { const at = E.at || [E[1], E[2]], [x, z] = V.real.P(at[0], at[1]); add('📸', E.name || E[0], { x: x + (E.dx || 0), z: z + (E.dz || 30) }, 'Monuments') } }
@@ -2118,7 +2120,7 @@ function onAction() {
   if (s.kind === 'in') return inAction(s.a);
   if (s.kind === 'st') return stAction(s.a);
   if (s.kind === 'mall' && V.MALL) return V.MALL.act(s);
-  if (s.kind === 'mallEnter' && V.MALL) return V.MALL.enter(s);
+  if (s.kind === 'mallEnter' && V.MALL) { const D = V.mallDoor; if (D && !D.open) { D.open = true; toastV('🚪 Les portes s\'ouvrent · avance pour entrer'); return } return V.MALL.enter(s) }
   if (s.kind === 'vis' && V.IMMO) return V.IMMO.act(s.a);
   if (s.kind === 'sh') return s.a === 'sortir' ? exitShoeShop() : checkout();
   if (s.kind === 'food') return food(s.food);
@@ -2129,6 +2131,7 @@ function onAction() {
   if (s.kind === 'travel') return travelSpot(s);
   if (s.kind === 'police') return policeStation(s);
   if (s.kind === 'mate') return enterMate(s);
+  if (s.kind === 'boutique') { if (V.MALL) return V.MALL.shopMenu(s.S); return }
   if (s.kind === 'autoroute') { if (V.HWY) return V.HWY.menu(s); return toastV('🛣️ Autoroute indisponible') }
   if (s.kind === 'terrasse') return sitTerrace(s);
   if (s.kind === 'club') return clubSpot(s);
@@ -2191,6 +2194,7 @@ function frame(now) {
     if (V.IMMO && V.inside && V.room && V.room.id === 'visit') V.IMMO.tick(dt);
     if (V.inside && V.room && V.room.id === 'lux') for (const n of V.luxNpcs || []) { const g = n.P.g, me = V.me.g.position, a = Math.atan2(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z); if (Math.hypot(me.x - LX.x - g.position.x, me.z - LX.z - g.position.z) < 5) g.rotation.y += Math.atan2(Math.sin(a - g.rotation.y), Math.cos(a - g.rotation.y)) * Math.min(1, dt * 3); animate(n.P, 0, dt) }
     for (const g of V.guests || []) { const a = Math.atan2(V.me.g.position.x - g.P.g.position.x, V.me.g.position.z - g.P.g.position.z); g.P.g.rotation.y = a; animate(g.P, 0, dt) }
+    { const D = V.mallDoor; if (D && !V.inside) { D.o += ((D.open ? 1 : 0) - D.o) * Math.min(1, dt * 4); D.place(); const p = V.me.g.position, dd = Math.hypot(p.x - D.cx, p.z - D.cz); if (D.open && dd < 1.4 && V.MALL) { D.open = false; D.o = 0; D.place(); const sp = V.spots.find(q => q.kind === 'mallEnter'); fadeV(() => V.MALL.enter(sp)) } if (D.open && dd > 12) D.open = false } }
     if (V.MALL) V.MALL.tick(dt); if (V.HWY) V.HWY.tick(dt); try { partyTick(dt); specTick(dt) } catch (e) { console.warn('bande', e) }
     try { policeTick(dt) } catch (e) { console.warn('police', e) } if (V.street && V.street.tick && !V.inside) V.street.tick(performance.now() / 1000);
     if (V.traffic && !V.inside) { V.traffic.tick(dt, V.driving ? null : V.me.g.position, V.me.g.position); if (!V.driving && !V.fly) V.traffic.push(V.me.g.position) }
@@ -2201,7 +2205,7 @@ function frame(now) {
   if (!V.paused) tickClock(dt);
   if (!V.paused) { gpsTick(dt); V.mmT = (V.mmT || 0) + dt; if (V.mmT > .1) { V.mmT = 0; minimap() }
     V.near = V.fly ? { t: 'fly' } : V.driving ? { t: 'exit' } : nearest(); if (!V.driving && !V.near && V.car && Math.hypot(V.car.x - V.me.g.position.x, V.car.z - V.me.g.position.z) < 3.2) V.near = { t: 'car' }; const b = V.actBtn;
-    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' || V.near.t === 'snpc' ? '💬 Parler' : V.near.t === 'lnpc' ? '💬 Parler' : V.near.t === 'bay' || V.near.t === 'lbay' ? '👀 Regarder' : V.near.t === 'peer' ? '🌐 ' + V.near.name : V.near.t === 'out' ? '🎉 Mes amis' : ({ in: V.near.s && V.near.s.ic, vis: V.near.s && V.near.s.ic, st: V.near.s && V.near.s.ic, mall: V.near.s && V.near.s.ic, mallEnter: '🛍️ Entrer', terrasse: '☕ S\'asseoir', police: '🚓 Entrer', autoroute: '🛣️ Autoroute', mate: '🏠 Toquer', sh: V.near.s && V.near.s.ic, lx: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
+    if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' || V.near.t === 'snpc' ? '💬 Parler' : V.near.t === 'lnpc' ? '💬 Parler' : V.near.t === 'bay' || V.near.t === 'lbay' ? '👀 Regarder' : V.near.t === 'peer' ? '🌐 ' + V.near.name : V.near.t === 'out' ? '🎉 Mes amis' : ({ in: V.near.s && V.near.s.ic, vis: V.near.s && V.near.s.ic, st: V.near.s && V.near.s.ic, mall: V.near.s && V.near.s.ic, mallEnter: '🚪 Ouvrir la porte', terrasse: '☕ S\'asseoir', police: '🚓 Entrer', autoroute: '🛣️ Autoroute', mate: '🏠 Toquer', boutique: '🛍️ Entrer', sh: V.near.s && V.near.s.ic, lx: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
     V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : V.near && V.near.t === 'out' ? '🎉 ' + V.near.name : V.near && (V.near.t === 'bay' || V.near.t === 'lbay') ? (V.near.t === 'lbay' ? '💎 ' : '👟 ') + V.near.b.name : V.inside ? V.room.name : V.fly ? '✈️ En vol' : '📍 ' + cityOf().n;
   }
   // caméra 3e personne

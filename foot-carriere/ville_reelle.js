@@ -120,6 +120,10 @@ export const REAL = {
     airport: { x: -1150, z: 60 },
     bounds: [[-1400, 1100, -800, 900], [-200, 1520, -1970, -720]],
     sights: [['Avenue des Champs-Élysées', 48.87005, 2.30645], ['Trocadéro', 48.86165, 2.28890]],
+    boutiques: [['APPLE CHAMPS-ÉLYSÉES', '@apple', '#111111', 'Avenue des Champs-Élysées', .15, -1], ['NIKE', 'baskets', '#111111', 'Avenue des Champs-Élysées', .2, 1], ['SEPHORA', 'parfum', '#000000', 'Avenue des Champs-Élysées', .27, -1], ['ZARA', 'mode', '#000000', 'Avenue des Champs-Élysées', .3, 1],
+      ['GUERLAIN', 'parfum', '#1a1a1a', 'Avenue des Champs-Élysées', .4, -1], ['LADURÉE', '#boulangerie', '#7fbfa7', 'Avenue des Champs-Élysées', .44, 1], ['LACOSTE', 'mode', '#0b5a33', 'Avenue des Champs-Élysées', .5, -1], ['DIOR', 'luxe', '#111111', 'Avenue des Champs-Élysées', .62, 1],
+      ['CARTIER', 'bijou', '#8a0c16', 'Avenue des Champs-Élysées', .7, -1], ['ADIDAS', 'sport', '#0d0d0d', 'Avenue des Champs-Élysées', .74, 1], ['PUBLICIS DRUGSTORE', 'tech', '#1b1b1b', 'Avenue des Champs-Élysées', .82, -1], ['McDONALD\'S', '#fastfood', '#c4161c', 'Avenue des Champs-Élysées', .86, 1], ['FOUQUET\'S', '#pizzeria', '#7a1b1b', 'Avenue des Champs-Élysées', .58, -1], ['ABERCROMBIE & FITCH', 'mode', '#1a1a1a', 'Avenue des Champs-Élysées', .9, -1]],
+
     extras: [{ glb: '3d/paris/arc_triomphe.glb', at: [48.87378, 2.29504], name: 'Arc de Triomphe', double: true, dz: 0, dx: 45, solids: [[0.5, 16.7, 9], [-13.2, 10.2, 9], [13.2, -10.2, 9], [-0.5, -16.7, 9]] }, { glb: '3d/paris/tour_eiffel.glb', at: [48.85826, 2.29448], name: 'Tour Eiffel', solids: [[45, 45, 24], [-45, 45, 24], [45, -45, 24], [-45, -45, 24]] }],
     spots: [
       ['police', 'Rue de la Fédération', .7, -1],
@@ -350,7 +354,8 @@ export function buildReal(R, W, T, X, V, H) {
     kinds.forEach((K, k) => { if (!per[k].length) return; K.traverse(me => { if (!me.isMesh) return; const im = new T.InstancedMesh(me.geometry, me.material, per[k].length); per[k].forEach((m, i) => im.setMatrixAt(i, me.matrixWorld.clone().premultiply(m))); im.castShadow = true; W.add(im) }) });
   }).catch(e => console.warn('bateaux', e));
   const cur = V.world;
-  for (const u of C.glb) load(u).then(gl => { gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !/Routes/i.test(o.name); const m = o.material; if (m) { if (m.map) m.map.anisotropy = 4; if (m.metalness > .3 && !/Eau/i.test(m.name)) { m.metalness = .1; m.roughness = .3; m.emissive = new T.Color(0x0b1a26) } if (/Eau|Gazon/i.test(m.name)) { m.side = T.DoubleSide; o.castShadow = false } if (/Eau/i.test(m.name)) { m.color.setRGB(.08, .32, .40); m.metalness = .2; m.roughness = .12 } } } }); W.add(gl.scene) }).catch(e => console.warn('ville réelle', u, e));
+  for (const u of C.glb) load(u).then(gl => { gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !/Routes/i.test(o.name); const m = o.material; if (m && o.geometry.attributes.color && !/Routes|Eau|Gazon|asphalt/i.test(m.name + o.name)) m.vertexColors = true;   // chaque immeuble a sa teinte (pierre, ocre, rose, gris…)
+      if (m) { if (m.map) m.map.anisotropy = 4; if (m.metalness > .3 && !/Eau/i.test(m.name)) { m.metalness = .1; m.roughness = .3; m.emissive = new T.Color(0x0b1a26) } if (/Eau|Gazon/i.test(m.name)) { m.side = T.DoubleSide; o.castShadow = false } if (/Eau/i.test(m.name)) { m.color.setRGB(.08, .32, .40); m.metalness = .2; m.roughness = .12 } } } }); W.add(gl.scene) }).catch(e => console.warn('ville réelle', u, e));
   load(C.tree).then(arb => {
     arb.scene.updateMatrixWorld(true); const meshes = []; arb.scene.traverse(o => { if (o.isMesh) { meshes.push(o); const m = o.material; if (m && m.map && /feuille/i.test(m.name)) { m.alphaTest = .5; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true } } });
     const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p3 = new T.Vector3(), up = new T.Vector3(0, 1, 0); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -423,6 +428,12 @@ export function buildReal(R, W, T, X, V, H) {
     if (['boulangerie', 'fastfood', 'pizzeria', 'supermarche'].includes(kind)) V.spots.push({ x: p.x, z: p.z, r: 5, kind: 'food', food: kind, name: L[0] });
     else V.spots.push({ x: p.x, z: p.z, r: 4.5, kind: 'shop', shop: kind, name: L[0] });
   }
+  // grandes enseignes le long d'une avenue (Champs-Élysées…) : vitrines éclairées, auvent, on entre et on achète
+  for (const [name, type, bg, where, f, side] of C.boutiques || []) { const p = streetPoint(R, where, f, side); if (!p) continue; front(p, name, bg, '#ffffff', 10);
+    const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const ox = Math.cos(p.face), oz = -Math.sin(p.face);
+    for (const sd of [-1, 1]) { const vit = new T.Mesh(new T.PlaneGeometry(3.6, 2.6), new T.MeshStandardMaterial({ color: 0xfff3df, emissive: 0xffe6b8, emissiveIntensity: .55, roughness: .2 })); vit.position.set(p.x + fx * (d - .32) + ox * sd * 3, 1.6, p.z + fz * (d - .32) + oz * sd * 3); vit.rotation.y = p.face + Math.PI; W.add(vit) }
+    const aw = new T.Mesh(new T.BoxGeometry(10, .12, 1.4), new T.MeshStandardMaterial({ color: new T.Color(bg), roughness: .6 })); aw.position.set(p.x + fx * (d - 1), 3.4, p.z + fz * (d - 1)); aw.rotation.y = p.face + Math.PI; W.add(aw);
+    V.spots.push({ x: p.x, z: p.z, r: 4.5, kind: 'boutique', S: [name, type, bg, '#f4f1ec'], name }) }
   // lampadaires le long des vraies rues (allumés la nuit), tous les ~28 m, des deux côtés
   if (H.place) { let n = 0;
     for (const r of R.roads) { if (!r.car || r.half < 4 || n > 900) continue; let acc = 14;
@@ -432,8 +443,27 @@ export function buildReal(R, W, T, X, V, H) {
         acc -= L } } }
   if (H.finalize) H.finalize(W);
   // vrai centre commercial de la ville (Westfield La Part-Dieu, Centre Bourse…)
-  if (C.mallStreet) { const p = streetPoint(R, ...C.mallStreet); if (p) { const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const s = H.sign(C.mallName, '#111827', '#fff', 20); s.position.set(p.x + fx * (d - .4), 9, p.z + fz * (d - .4)); s.rotation.y = p.face + Math.PI; W.add(s); V.mallName = C.mallName; V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'mallEnter', name: C.mallName }) } }
-  if (C.mall) { const L = C.landmarks[C.mall[0]]; if (L) { const p = landmarkPoint(R, L[0], L[1], -1); const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const s = H.sign(C.mall[1], '#c8102e', '#fff', 22); s.position.set(p.x + fx * (d - .4), 12, p.z + fz * (d - .4)); s.rotation.y = p.face + Math.PI; W.add(s); V.mallName = C.mall[1]; V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'mallEnter', name: C.mall[1] }) } }
+  // façade vitrée d'un centre commercial : grand mur de verre éclairé, structure acier, portes coulissantes qu'on ouvre en appuyant
+  const glassMall = (p, d, name, bg, H0) => { const fx = Math.sin(p.face), fz = Math.cos(p.face), ox = Math.cos(p.face), oz = -Math.sin(p.face), ry = p.face + Math.PI, cx = p.x + fx * (d - .25), cz = p.z + fz * (d - .25);
+    const gl = new T.MeshStandardMaterial({ color: 0xbfe3ee, transparent: true, opacity: .5, roughness: .05, metalness: .3, emissive: 0xfff1d6, emissiveIntensity: .35 }), st = new T.MeshStandardMaterial({ color: 0x2b2e34, metalness: .7, roughness: .35 });
+    const wall = new T.Mesh(new T.PlaneGeometry(30, H0), gl); wall.position.set(cx, H0 / 2, cz); wall.rotation.y = ry; W.add(wall);
+    // derrière la vitre : le volume du centre, avec l'intérieur éclairé qu'on voit à travers (2 niveaux de boutiques)
+    const intr = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 384; const q = c.getContext('2d'); q.fillStyle = '#f3efe6'; q.fillRect(0, 0, 1024, 384); const N = ['ZARA', 'APPLE', 'NIKE', 'SEPHORA', 'H&M', 'FNAC', 'PRIMARK', 'LEGO', 'UNIQLO', 'LACOSTE'];
+      for (let l = 0; l < 2; l++) for (let k = 0; k < 5; k++) { const x = 20 + k * 200, y = 20 + l * 182; q.fillStyle = ['#111', '#c8102e', '#1b2a4a', '#0b5a33', '#333'][(k + l) % 5]; q.fillRect(x, y, 180, 34); q.fillStyle = '#fff'; q.font = '800 24px Arial'; q.textAlign = 'center'; q.fillText(N[(k + l * 5) % N.length], x + 90, y + 26); q.fillStyle = '#fff6e2'; q.fillRect(x + 8, y + 42, 164, 110); for (let i = 0; i < 6; i++) { q.fillStyle = ['#222', '#d7263d', '#1f4f9c', '#e9e1d2'][i % 4]; q.fillRect(x + 16 + i * 26, y + 70, 18, 60) } }
+      q.fillStyle = 'rgba(255,240,200,.6)'; for (let k = 0; k < 9; k++) q.fillRect(40 + k * 110, 172, 50, 6); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t })();
+    const back = new T.Mesh(new T.PlaneGeometry(29.5, H0 - .2), new T.MeshBasicMaterial({ map: intr })); back.position.set(cx + fx * 5, H0 / 2, cz + fz * 5); back.rotation.y = ry; W.add(back);
+    const clad = new T.MeshStandardMaterial({ color: 0xeeeeea, roughness: .6 }), vol = new T.Mesh(new T.BoxGeometry(30.4, H0 + .4, 22), clad); vol.position.set(cx + fx * 16.2, (H0 + .4) / 2, cz + fz * 16.2); vol.rotation.y = ry; W.add(vol);
+    for (const sd of [-1, 1]) { const side = new T.Mesh(new T.PlaneGeometry(5.2, H0), clad); side.position.set(cx + fx * 2.6 + ox * sd * 15, H0 / 2, cz + fz * 2.6 + oz * sd * 15); side.rotation.y = p.face + Math.PI / 2; side.material.side = T.DoubleSide; W.add(side) }
+    const roofM = new T.Mesh(new T.BoxGeometry(30.4, .3, 5.4), clad); roofM.position.set(cx + fx * 2.6, H0 + .05, cz + fz * 2.6); roofM.rotation.y = ry; W.add(roofM);
+    for (let k = -15; k <= 15; k += 3) { const m = new T.Mesh(new T.BoxGeometry(.18, H0, .18), st); m.position.set(cx + ox * k, H0 / 2, cz + oz * k); W.add(m) }
+    for (const y of [3.6, 7.2, H0 - .1]) { const m = new T.Mesh(new T.BoxGeometry(30, .16, .2), st); m.position.set(cx, y, cz); m.rotation.y = ry; W.add(m) }
+    const can = new T.Mesh(new T.BoxGeometry(12, .3, 4), st); can.position.set(cx + fx * -2, 4, cz + fz * -2); can.rotation.y = ry; W.add(can);
+    const sg = H.sign(name, bg, '#fff', 18); sg.position.set(cx - fx * .05, H0 + 1.2, cz - fz * .05); sg.rotation.y = ry; W.add(sg);
+    const dm = new T.MeshStandardMaterial({ color: 0xd8eef5, transparent: true, opacity: .45, roughness: .02, metalness: .4 }), dL = new T.Mesh(new T.BoxGeometry(1.8, 3, .06), dm), dR = dL.clone(); [dL, dR].forEach(q => { q.rotation.y = ry; W.add(q) });
+    V.mallDoor = { cx: cx - fx * .3, cz: cz - fz * .3, ox, oz, fx, fz, L: dL, R: dR, o: 0, open: false };
+    const place = () => { const D = V.mallDoor, k = .9 + D.o * 1.7; D.L.position.set(D.cx - D.ox * k, 1.5, D.cz - D.oz * k); D.R.position.set(D.cx + D.ox * k, 1.5, D.cz + D.oz * k) }; V.mallDoor.place = place; place() };
+  if (C.mallStreet) { const p = streetPoint(R, ...C.mallStreet); if (p) { const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; glassMall(p, d, C.mallName, '#111827', 11); V.mallName = C.mallName; V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'mallEnter', name: C.mallName }) } }
+  if (C.mall) { const L = C.landmarks[C.mall[0]]; if (L) { const p = landmarkPoint(R, L[0], L[1], -1); const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; glassMall(p, d, C.mall[1], '#111111', 13); V.mallName = C.mall[1]; V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'mallEnter', name: C.mall[1] }) } }
   return W;
 }
 

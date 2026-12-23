@@ -1,4 +1,9 @@
 # Changelog
+## v18.7 — Immeubles variés, Champs-Élysées, centre commercial en verre
+- Chaque immeuble a sa propre teinte (pierre claire, ocre, rose, crème, gris…) dans toutes les villes : fini les rues où tout se ressemble.
+- Champs-Élysées : vraies grandes enseignes le long de l'avenue (Apple, Nike, Sephora, Zara, Guerlain, Ladurée, Lacoste, Dior, Cartier, Adidas, Publicis Drugstore, McDonald's, Fouquet's, Abercrombie & Fitch) avec vitrines éclairées et auvents ; on entre et on achète. Dans le plan et le taxi.
+- Centre commercial (Westfield La Part-Dieu à Lyon, Beaugrenelle à Paris, Centre Bourse à Marseille…) : grande façade en verre avec structure acier, on voit les boutiques à l'intérieur, auvent ; tu appuies pour ouvrir les portes coulissantes et tu entres en marchant.
+
 ## v18.6 — Coéquipiers, matchs à voir, vacances
 - 🏠 Tes coéquipiers habitent dans ta ville : chacun a sa maison (studio, maison, villa ou penthouse, déco différente) sur une vraie rue, étiquette « Chez … » au-dessus de la porte, dans le plan et le taxi (rubrique Coéquipiers). Tu toques, tu entres, tu discutes.
 - 👥 La bande : invite un coéquipier à venir avec toi ; il te suit en ville, au stade, en voyage (bouton 👥 pour gérer).
