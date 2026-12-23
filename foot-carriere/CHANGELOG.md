@@ -1,4 +1,14 @@
 # Changelog
+## v19.6 — Magasins, missions, téléphone, sélection, météo
+- Magasins du centre commercial : vraies portes visibles (cadre acier, poignées, « POUSSEZ »), elles s'ouvrent seules quand tu approches ; un appui sur 🚪 te fait entrer ou sortir à coup sûr ; cabine d'essayage dans les boutiques de mode et de sport.
+- 📅 Carte « Aujourd'hui » à l'écran : ton programme du jour (statut de chaque rendez-vous), le prochain match, et 3 missions du jour récompensées (argent + popularité, bonus si les 3 sont faites).
+- 📱 Le perso tient vraiment son téléphone en main quand tu l'utilises (et pour les selfies).
+- 📸 Instapic : abonnés, publications du jour, likes, commentaires, articles de presse sur toi.
+- 🇫🇷 Équipe de France : convocation selon ta popularité et ta forme, trêve toutes les 4 semaines, match avec score, note, buts, prime.
+- 🏦 Banque : livret d'épargne à 3 % par an (intérêts chaque jour).
+- 🌦️ Météo : orage (éclairs + tonnerre), neige en hiver dans les villes froides ; choix de la météo dans Réglages.
+- 🔇 Bouton pour couper le son dans Réglages.
+
 ## v19.5 — Vraie Part-Dieu, vraies maisons
 - Westfield La Part-Dieu habillé sur son vrai contour (54 000 m²) : vitrines d'enseignes en rez-de-chaussée, béton nervuré, auvent, toit-terrasse avec arbres et cinéma UGC.
 - Entrée principale vitrée sur la façade côté rue + 4 grandes portes (Bouchut, Garibaldi, Vivier-Merle, Servient) : on entre par chacune.

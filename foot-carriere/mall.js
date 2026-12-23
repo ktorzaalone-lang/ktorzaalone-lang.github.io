@@ -229,11 +229,19 @@ export function makeMall(X) {
     box(SW, .35, .3, frame, sx, y + 3.75, zf); for (const dx of [-1, 1]) box(.3, 3.6, .3, frame, sx + dx * SW / 2, y + 1.8, zf);
     const sg = new T.Mesh(new T.PlaneGeometry(SW - 1, 1.1), M({ map: signTex(name, bg, light(bg)), emissive: 0xffffff, emissiveIntensity: .25, emissiveMap: null }));
     sg.position.set(sx, y + 4.6, zf - side * .02); sg.rotation.y = side < 0 ? 0 : Math.PI; G.add(sg);
-    const dL = box(1.55, 3.1, .05, glass, sx - .78, y + 1.55, zf), dR = box(1.55, 3.1, .05, glass, sx + .78, y + 1.55, zf);
+    const dglass = M({ color: 0xa9cfdc, transparent: true, opacity: .5, roughness: .03, metalness: .3 }), dL = box(1.55, 3.1, .05, dglass, sx - .78, y + 1.55, zf), dR = box(1.55, 3.1, .05, dglass, sx + .78, y + 1.55, zf);
+    { const st = M({ color: 0x2b2e34, metalness: .7, roughness: .3 }), chrome = M({ color: 0xdfe3e8, metalness: .9, roughness: .15 }), stk = M({ map: signTex('POUSSEZ', '#ffffff', '#111111'), transparent: true });
+      for (const [D, k] of [[dL, 1], [dR, -1]]) { const add = (w, h, d2, m, x, yy, z) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d2), m); o.position.set(x, yy, z); D.add(o) };
+        add(1.55, .1, .09, st, 0, 1.5, 0); add(1.55, .1, .09, st, 0, -1.5, 0); add(.1, 3.1, .09, st, -.77, 0, 0); add(.1, 3.1, .09, st, .77, 0, 0); add(.05, 1.1, .05, chrome, k * .6, 0, .12); add(.05, 1.1, .05, chrome, k * .6, 0, -.12);
+        const sk = new T.Mesh(new T.PlaneGeometry(.5, .14), stk); sk.position.set(k * .25, .35, side < 0 ? .04 : -.04); if (side > 0) sk.rotation.y = Math.PI; D.add(sk) } }
     doors.push({ f, x: sx, z: zf, L: dL, R: dR, o: 0, open: false, away: 0 }); V.mallSpots.push({ x: sx, z: side * (CZ - 1.3), f, r: 2.2, kind: 'mall', a: 'door', door: doors.length - 1, ic: '🚪 Porte · ' + name });
     // vendeur
     const P = X.makePerson(Object.assign(X.randLook(), { col: bg })); P.g.position.set(O0.x + sx + 3, y, O0.z + zb - side * 3.4); P.g.rotation.y = side < 0 ? 0 : Math.PI; V.S.add(P.g); npcs.push({ P, f, still: true });
     V.mallSpots.push({ x: sx, z: zb - side * 3.2, f, r: 2.6, kind: 'mall', a: 'shop', S, name, ic: '🛍️ ' + name });
+    V.mallSpots.push({ x: sx, z: side * (CZ + 1.4), f, r: 1.6, kind: 'mall', a: 'door', door: doors.length - 1, ic: '🚪 Sortir du magasin' });
+    if (/sport|jordan|luxe|mode|maillots|chaussures|baskets/.test(type)) { const cx = sx - SW / 2 + 1.4, cz = zb - side * 1.3, cur = M({ color: bg, roughness: .9 }), wd = M({ color: 0xe8e2d6, roughness: .6 });
+      box(2.2, 2.6, .1, wd, cx, y + 1.3, cz + side * 1); box(.1, 2.6, 2.2, wd, cx + 1.1, y + 1.3, cz); box(2.2, .12, 2.2, wd, cx, y + 2.6, cz); box(2, 2.3, .06, cur, cx, y + 1.25, cz - side * 1); box(.04, 1.6, .5, M({ color: 0xdfe8ee, metalness: .9, roughness: .05 }), cx - 1.05, y + 1.4, cz);
+      V.mallSpots.push({ x: cx + 1.6, z: cz - side * 1.6, f, r: 1.6, kind: 'mall', a: 'shop', S, name, ic: '👕 Cabine d\'essayage' }) }
   }
   function escalator(f, sx) {
     const y0 = FLOOR_Y[f], y1 = FLOOR_Y[f + 1], x0 = sx * 26, x1 = sx * 36, z = sx * 2.2;
@@ -285,7 +293,7 @@ export function makeMall(X) {
     const sp = V.mallSpots.splice(S0); const d = doors.splice(D0)[0]; if (d) { d.L.position.x = -.78 - 1.5; d.R.position.x = .78 + 1.5 }
     sNpcs = npcs.splice(N0); SG2 = G; G = G0; O0 = MO; for (const k in INST) delete INST[k]; Object.assign(INST, I0);
     const vend = sp.find(q => q.a === 'shop');
-    V.storeOut = out; V.inside = true; V.room = { id: 'store', o: SO, b: [-SW / 2 + .6, SW / 2 - .6, -CZ - SD + .7, -CZ + 2.5], cam: [-SW / 2 + .3, SW / 2 - .3, -CZ - SD + .4, -CZ + 4], cy: 4.6, spots: [vend, { x: 0, z: -CZ + 1.8, r: 1.8, kind: 'mall', a: 'storeOut', ic: '🚪 Sortir' }].filter(Boolean), solids: [], name: '🛍️ ' + S[0],
+    V.storeOut = out; V.inside = true; V.room = { id: 'store', o: SO, b: [-SW / 2 + .6, SW / 2 - .6, -CZ - SD + .7, -CZ + 2.5], cam: [-SW / 2 + .3, SW / 2 - .3, -CZ - SD + .4, -CZ + 4], cy: 4.6, spots: sp.filter(q => q.a === 'shop').concat([{ x: 0, z: -CZ + 1.8, r: 1.8, kind: 'mall', a: 'storeOut', ic: '🚪 Sortir' }]), solids: [], name: '🛍️ ' + S[0],
       custom: p => { const lx = p.x - SO.x, lz = p.z - SO.z, inside = Math.abs(lx) < SW / 2 - .6 && lz < -CZ - .2 && lz > -CZ - SD + .7, door = Math.abs(lx) < 1.3 && lz <= -CZ + 2.5 && lz >= -CZ - .5; if (!inside && !door) { p.x = V.storePrev ? V.storePrev.x : SO.x; p.z = V.storePrev ? V.storePrev.z : SO.z - CZ - 2 } V.storePrev = { x: p.x, z: p.z } } };
     const p = V.me.g.position; p.set(SO.x, 0, SO.z - CZ + 1.5); V.storePrev = { x: p.x, z: p.z }; V.yaw = Math.PI; V.me.g.rotation.y = Math.PI; V.cam.position.set(p.x, 2.5, p.z + 4);
     X.toastV('🛍️ Bienvenue chez ' + S[0] + ' · regarde les rayons, le vendeur est au fond');
@@ -322,7 +330,8 @@ export function makeMall(X) {
     if (s.a === 'storeOut') return storeExit();
     if (s.a === 'up' || s.a === 'down') return ride(s);
     if (s.a === 'shop') return shopMenu(s.S);
-    if (s.a === 'door') { const d = doors[s.door]; d.open = !d.open; d.away = 0; X.toastV(d.open ? '🚪 La porte s\'ouvre' : '🚪 Porte fermée'); return }
+    if (s.a === 'door') { const d = doors[s.door]; d.open = true; d.away = 0; const p = V.me.g.position, inShop = Math.abs(p.z - MO.z) > CZ, sd = Math.sign(d.z);
+      X.toastV(inShop ? '🚪 Tu ressors' : '🚪 Tu pousses la porte'); setTimeout(() => { if (!V.inside || !V.room || V.room.id !== 'mall') return; const tz = inShop ? sd * (CZ - 2) : sd * (CZ + 2.4); p.x = MO.x + d.x; p.z = MO.z + tz; V.mallPrev = { x: p.x, z: p.z }; V.yaw = (tz * sd > CZ) === (sd > 0) ? 0 : Math.PI; V.me.g.rotation.y = sd * (inShop ? -1 : 1) > 0 ? 0 : Math.PI }, 450); return }
     if (s.a === 'sit') return sitFood(s);
   }
   function shopMenu(S) {
@@ -359,7 +368,7 @@ export function makeMall(X) {
       if (R.t >= 1) { V.riding = null; p.x += Math.sign(R.xb - R.xa) * 2; V.mallPrev = { x: p.x, z: p.z }; roomSpots(); X.toastV(`${LEVELS[V.mallF][0]} · ${LEVELS[V.mallF][1]} — ${LT[V.mallF]}`) } }
     else if (!V.seated) p.y = FLOOR_Y[V.mallF || 0];
     // portes vitrées automatiques
-    for (const d of doors) { const near = (V.mallF || 0) === d.f && Math.abs(lx - d.x) < 4 && Math.abs(lz - d.z) < 4.5; if (d.open && !near) { d.away += dt; if (d.away > 2.5) d.open = false } else d.away = 0; d.o += ((d.open ? 1 : 0) - d.o) * Math.min(1, dt * 4); d.L.position.x = d.x - .78 - d.o * 1.5; d.R.position.x = d.x + .78 + d.o * 1.5 }
+    for (const d of doors) { const near = (V.mallF || 0) === d.f && Math.abs(lx - d.x) < 4 && Math.abs(lz - d.z) < 4.5; if (!d.open && (V.mallF || 0) === d.f && Math.abs(lx - d.x) < 1.8 && Math.abs(lz - d.z) < 2.2) { d.open = true; d.away = 0 } if (d.open && !near) { d.away += dt; if (d.away > 2.5) d.open = false } else d.away = 0; d.o += ((d.open ? 1 : 0) - d.o) * Math.min(1, dt * 4); d.L.position.x = d.x - .78 - d.o * 1.5; d.R.position.x = d.x + .78 + d.o * 1.5 }
     // passants
     for (const n of npcs) { const g = n.P.g;
       if (!n.still) { if (n.pause > 0) n.pause -= dt; else { g.position.x += n.dir * n.sp * dt; g.rotation.y = n.dir > 0 ? Math.PI / 2 : -Math.PI / 2; if (Math.abs(g.position.x - MO.x) > 35) n.dir *= -1; if (Math.random() < dt * .05) n.pause = 2 + Math.random() * 3 } }

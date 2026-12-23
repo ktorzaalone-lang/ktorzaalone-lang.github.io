@@ -84,6 +84,7 @@ function dayEvents(d) {
   } else ev.push({ k: 'libre', t: 0, ic: '🌤️', n: 'Journée libre (pas de carrière en cours)' });
   if (R && R.lvl >= 1 && dow === 2 && !(off === 0 && c && c.cl)) ev.push({ k: 'perso', t: 1230, ic: '🍽️', n: 'Dîner avec ' + R.n });
   if (dow === 0 && Math.floor(d / 7) % 2 === 1) ev.push({ k: 'perso', t: 900, ic: '💼', n: 'Appel de ton agent' });
+  if (natWindow(d) && (V.save.pop || 0) >= 35 && !(V.save.nat && V.save.nat.last === d) && !ev.some(e => e.k === 'match')) ev.push({ k: 'perso', t: 1245, ic: '🇫🇷', n: 'Équipe de France (📱 → Sélection)' });
   if (V.JD && c) try { V.JD.addDay(ev, CC()) } catch (e) { console.error(e) }
   return ev.sort((a, b) => a.t - b.t);
 }
@@ -114,7 +115,7 @@ function setDay() {
   V.sun.intensity = .3 + 2.3 * f; V.sunDay = V.sun.intensity; V.hemi.intensity = .3 + .55 * f; if (V.S.environment) V.S.environmentIntensity = .08 + .27 * f; skyUpdate(f); if (V.bulbs) V.bulbs.color.set(f > .5 ? 0xd8d8d8 : 0xffe39a);
 }
 function newDay(auto) {
-  const k = V.save.cal; k.d++; k.done = {}; if (V.JD) V.JD.newDay(); V.save.money += salaryDay(); const dow = k.d % 7;
+  const k = V.save.cal; k.d++; k.done = {}; if (V.JD) V.JD.newDay(); V.save.money += salaryDay(); const dow = k.d % 7; if (V.save.ep > 0) { const it = Math.round(V.save.ep * .03 / 365); V.save.ep += it; V.save.epG = (V.save.epG || 0) + it }
   if (dow === 0) { const c = CN(); if (c && c.day === k.week && c.lg) simNow(auto, 'Match non joué : simulé automatiquement'); syncWeek(); const c2 = CN(); if (c2) k.week = c2.day }
   if (!auto) toastV(`☀️ ${DOW[dow]} · salaire +${salaryDay().toLocaleString('fr-FR')} €`);
 }
@@ -679,7 +680,7 @@ function panel(html, onclick) {
   closePanel(); const p = el(`<div class="panel"><div class="card">${html}</div></div>`); V.root.appendChild(p); V.panelEl = p; V.paused = true;
   p.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (e.target === p) { closePanel(); return } if (!b) return; onclick && onclick(b.dataset.v, b) });
 }
-function closePanel() { if (V.panelEl) { V.panelEl.remove(); V.panelEl = null } V.paused = false; if (V.look) endLook() }
+function closePanel() { if (V.panelEl) { V.panelEl.remove(); V.panelEl = null } V.paused = false; V.phoneOpen = false; if (V.look) endLook() }
 
 // ---------------------------------------------------------------- avatar
 function myLook() { const a = V.save.av; return { skin: a.skin, hair: a.hair, beard: a.beard || 0, hairC: a.hairC, kit: a.kit, col: a.col, shoesCol: V.trying ? V.trying.c : shoeColOf(a), shorts: a.shorts || '#1c1f27', h: a.h || 1, top: a.top || 'tee', bot: a.bot || 'short', shoe: V.trying ? (SHAPE_OF_TYPE[V.trying.type] || 'run') : (a.shoeCol && !a.shoeId && a.shoe) ? a.shoe : shoeShapeOf(a) } }
@@ -792,7 +793,7 @@ function startFriendly(fmt, names) {
   closePanel(); leave(); V.api.match(fmt, { me: V.api.pseudo() || 'Moi', mates: guests.slice(0, 4), rivals: NAMES.filter(n => !guests.includes(n)).sort(() => Math.random() - .5).slice(0, 5) });
 }
 function talk(npc) {
-  if (npc.fan) { const A = APPROACH[npc.woman ? 4 : (Math.random() * 4) | 0], q = A[1]; panel(`<h2>${A[0]} ${npc.woman ? npc.name : 'Quelqu\'un vient te voir'}</h2><p>« ${q} »</p><button class="big" data-v="ok">Avec plaisir 😄</button><button class="big sec" data-v="no">Désolé, je suis pressé</button>`, v => { closePanel(); npc.fan = false; fanTag(npc, false); npc.cool = 90; if (v === 'ok') { V.save.pop = Math.min(100, V.save.pop + 1); save(); toastV('📸 Photo souvenir · popularité +1') } else { V.save.pop = Math.max(0, V.save.pop - 1); save(); toastV('Le fan est déçu…') } }); return }
+  if (npc.fan) { const A = APPROACH[npc.woman ? 4 : (Math.random() * 4) | 0], q = A[1]; panel(`<h2>${A[0]} ${npc.woman ? npc.name : 'Quelqu\'un vient te voir'}</h2><p>« ${q} »</p><button class="big" data-v="ok">Avec plaisir 😄</button><button class="big sec" data-v="no">Désolé, je suis pressé</button>`, v => { closePanel(); npc.fan = false; fanTag(npc, false); npc.cool = 90; if (v === 'ok') { V.save.pop = Math.min(100, V.save.pop + 1); save(); toastV('📸 Photo souvenir · popularité +1'); V.phoneHold = performance.now() + 2500; misDone('fan') } else { V.save.pop = Math.max(0, V.save.pop - 1); save(); toastV('Le fan est déçu…') } }); return }
   if (npc.role === 'rencontre') return date(npc);
   if (npc.role === 'agent') return agent(npc);
   const pool = LINES[npc.role], [q, ans] = pool[(Math.random() * pool.length) | 0], already = V.save.friends.some(f => f.n === npc.name);
@@ -981,12 +982,13 @@ function travel(C, mode, cb) {
 }
 // ---------------------------------------------------------------- téléphone (iPhone)
 function phone() {
-  const s = V.save, ph = s.items.filter(x => x.startsWith('phone:')).map(x => PHONES[+x.slice(6)][0]).pop() || 'Téléphone', c = V.api.career && V.api.career();
+  V.phoneOpen = true; const s = V.save, ph = s.items.filter(x => x.startsWith('phone:')).map(x => PHONES[+x.slice(6)][0]).pop() || 'Téléphone', c = V.api.career && V.api.career();
   const days = Array.from({ length: 10 }, (_, k) => s.cal.d + k);
   panel(`<h2>📱 ${ph}</h2>
-    <div class="grid"><button class="it" data-v="tab:banque">🏦 Banque</button><button class="it" data-v="tab:agenda">📅 Agenda</button><button class="it" data-v="tab:messages">💬 Messages</button><button class="it" data-v="tab:contacts">📇 Contacts</button><button class="it" data-v="tab:carriere">⚽ Carrière</button><button class="it" data-v="tab:club">📣 Club</button><button class="it" data-v="tab:famille">💗 Famille</button><button class="it" data-v="tab:reglages">⚙️ Réglages</button></div>
+    <div class="grid"><button class="it" data-v="tab:banque">🏦 Banque</button><button class="it" data-v="tab:agenda">📅 Agenda</button><button class="it" data-v="tab:messages">💬 Messages</button><button class="it" data-v="tab:contacts">📇 Contacts</button><button class="it" data-v="tab:carriere">⚽ Carrière</button><button class="it" data-v="tab:club">📣 Club</button><button class="it" data-v="tab:famille">💗 Famille</button><button class="it" data-v="tab:insta">📸 Instapic</button><button class="it" data-v="tab:nation">🇫🇷 Sélection</button><button class="it" data-v="tab:reglages">⚙️ Réglages</button></div>
     <div style="margin-top:12px">${{
-      banque: `<p>💶 Solde : <b>${eur(s.money)}</b><br>💼 Salaire : <b>${salaryDay().toLocaleString('fr-FR')} € / jour</b>${c ? ' (' + c.club + ')' : ''}<br>🏠 Patrimoine : <b>${patrimoine().toLocaleString('fr-FR')} €</b> (${s.houses.length} maison${s.houses.length > 1 ? 's' : ''}, ${s.items.length} objets)<br>🧾 Dépenses : ${(s.spent || 0).toLocaleString('fr-FR')} €</p>`,
+      insta: instaTab(), nation: nationTab(),
+      banque: `<p>💶 Solde : <b>${eur(s.money)}</b><br>💼 Salaire : <b>${salaryDay().toLocaleString('fr-FR')} € / jour</b>${c ? ' (' + c.club + ')' : ''}<br>🏠 Patrimoine : <b>${patrimoine().toLocaleString('fr-FR')} €</b> (${s.houses.length} maison${s.houses.length > 1 ? 's' : ''}, ${s.items.length} objets)<br>🧾 Dépenses : ${(s.spent || 0).toLocaleString('fr-FR')} €</p><h3 style="margin:10px 0 4px">🐷 Livret d'épargne · 3 % par an</h3><p>Sur le livret : <b>${eur(s.ep || 0)}</b> · intérêts gagnés : ${eur(s.epG || 0)}<br><small>Les intérêts tombent chaque jour.</small></p><div class="grid"><button class="it" data-v="ep:1e7">⬆️ Placer 10 M €</button><button class="it" data-v="ep:1e8">⬆️ Placer 100 M €</button><button class="it" data-v="ep:-1">⬇️ Tout retirer</button></div>`,
       agenda: agendaTab(),
       messages: V.TEL ? V.TEL.messagesTab() : '<p>Indisponible.</p>',
       contacts: V.TEL ? V.TEL.contactsTab() : '<p>Indisponible.</p>',
@@ -994,10 +996,15 @@ function phone() {
       carriere: c ? `<p>⚽ ${c.club} · prochain match : ${c.next || '—'}<br>⭐ Popularité : ${s.pop} · 💪 Forme : ${s.forme}%</p><button class="big" data-v="hub">📋 Ouvrir ma carrière</button>` : '<p>Pas de carrière en cours : crée-la depuis le menu principal.</p>',
       famille: family(),
       club: V.JD ? V.JD.tab() : '<p>Indisponible.</p>',
-      reglages: `<p>Mode test budget illimité : <b>${s.unlimited ? 'activé' : 'désactivé'}</b> · Ton compte : ${(s.money).toLocaleString('fr-FR')} €</p><button class="big" data-v="unl">${s.unlimited ? 'Revenir à mon vrai compte (milliard + salaire)' : 'Activer le mode test (budget illimité)'}</button>`
+      reglages: `<p>🔊 Son : <b>${s.mute ? 'coupé' : 'activé'}</b></p><button class="big" data-v="mute">${s.mute ? '🔊 Remettre le son' : '🔇 Couper le son'}</button><p style="margin-top:10px">🌦️ Météo : <b>${s.wxForce || 'automatique'}</b></p><div class="grid">${['auto', 'soleil', 'pluie', 'orage', 'neige'].map(w => `<button class="it" data-v="wx:${w}">${{ auto: '🔁 Auto', soleil: '☀️ Soleil', pluie: '🌧️ Pluie', orage: '⛈️ Orage', neige: '❄️ Neige' }[w]}</button>`).join('')}</div><p style="margin-top:10px">Mode test budget illimité : <b>${s.unlimited ? 'activé' : 'désactivé'}</b> · Ton compte : ${(s.money).toLocaleString('fr-FR')} €</p><button class="big" data-v="unl">${s.unlimited ? 'Revenir à mon vrai compte (milliard + salaire)' : 'Activer le mode test (budget illimité)'}</button>`
     }[V.tab || 'banque']}</div><button class="big sec" data-v="x">Fermer</button>`,
     v => { if (v === 'x') return closePanel(); if (v.startsWith('tab:')) { V.tab = v.slice(4); return phone() } if (v.startsWith('tel:') && V.TEL) return V.TEL.act(v.slice(4)); if (v === 'hub') { leave(); V.api.goCareer('hub') } if (v === 'go:next') return goNextEvent(); if (v.startsWith('sk:')) return skipDays(+v.slice(3)); if (v === 'spd') { speedBtn(); return phone() }
-    if (v === 'unl') { s.unlimited = !s.unlimited; save(); hud(); return phone() } if (v.startsWith('fam:')) { famAct(v.slice(4)); return phone() } });
+    if (v === 'unl') { s.unlimited = !s.unlimited; save(); hud(); return phone() }
+    if (v === 'mute') { s.mute = !s.mute; save(); if (V.au && V.au.A) { s.mute ? V.au.A.suspend() : V.au.A.resume() } else if (!s.mute) audioInit(); return phone() }
+    if (v.startsWith('wx:')) { const w = v.slice(3); s.wxForce = w === 'auto' ? null : w; save(); return phone() }
+    if (v.startsWith('ep:')) { const n = +v.slice(3); if (n < 0) { s.money += s.ep || 0; toastV('⬇️ ' + eur(s.ep || 0) + ' retirés du livret'); s.ep = 0 } else if (s.money >= n) { s.money -= n; s.ep = (s.ep || 0) + n; toastV('🐷 ' + eur(n) + ' placés sur le livret') } else toastV('Pas assez d\'argent 💸'); save(); hud(); return phone() }
+    if (v.startsWith('ig:')) { instaPost(v.slice(3)); return phone() }
+    if (v === 'nat:go') { nationMatch(); return } if (v.startsWith('fam:')) { famAct(v.slice(4)); return phone() } });
 }
 // ---------------------------------------------------------------- conférence de presse après le match
 function press(res) {
@@ -1888,6 +1895,70 @@ function autorouteSpot() { // entrée d'autoroute à la sortie de la ville (Fran
 }
 
 
+
+
+// ---------------------------------------------------------------- 📸 INSTAPIC : ton réseau social (abonnés, publications, commentaires, la presse qui parle de toi)
+function followers() { const p = V.save.pop || 0; return Math.round(8000 + p * p * 1400 + (V.save.igBonus || 0)) }
+const fmtK = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : '' + n;
+const IG_POSTS = { place: '📍 Petite balade', stade: '🏟️ À la maison', voiture: '🏎️ Nouvelle bête', tenue: '👟 Fit du jour', potes: '🤝 La team' };
+const IG_COM = ['🔥🔥🔥', 'Le boss 👑', 'Quelle saison frérot', 'On t\'aime !!', 'Ballon d\'or 2027 🏆', 'Tu viens à quelle heure au stade ?', 'Mon joueur préféré 💙', 'La classe', 'Signe chez nous 😂', 'Respect 🙏'];
+function instaPost(kind) { const s = V.save, k = s.cal; s.ig = s.ig || []; if (s.ig[0] && s.ig[0].d === k.d) return toastV('📸 Tu as déjà publié aujourd\'hui · reviens demain'); const where = V.hudPlace ? V.hudPlace.textContent : cityOf().n, likes = Math.round(followers() * (.04 + Math.random() * .05));
+  s.ig.unshift({ d: k.d, t: IG_POSTS[kind] + ' · ' + where, likes, com: [IG_COM[(Math.random() * IG_COM.length) | 0], IG_COM[(Math.random() * IG_COM.length) | 0]] }); s.ig.length = Math.min(s.ig.length, 20); s.igBonus = (s.igBonus || 0) + Math.round(likes * .15); s.pop = Math.min(100, (s.pop || 0) + 1); save(); V.phoneHold = performance.now() + 2500; toastV(`📸 Publié · ❤️ ${fmtK(likes)} · popularité +1`) }
+function instaTab() { const s = V.save, P = (s.presse || []).slice(0, 4), G = (s.ig || []).slice(0, 6);
+  return `<p><b>@${(s.name || 'alonek27').toLowerCase().replace(/[^a-z0-9]/g, '')}</b> ✔️<br>👥 <b>${fmtK(followers())}</b> abonnés · ⭐ popularité ${s.pop || 0}</p><div class="grid">${Object.entries(IG_POSTS).map(([k, t]) => `<button class="it" data-v="ig:${k}">${t}</button>`).join('')}</div>
+    ${G.length ? G.map(g => `<div style="padding:6px 0;border-bottom:1px solid #ffffff14">🖼️ ${g.t}<br>❤️ ${fmtK(g.likes)} · 💬 « ${g.com[0]} » · « ${g.com[1]} »</div>`).join('') : '<p class="dim">Aucune publication pour l\'instant.</p>'}
+    <h3 style="margin:10px 0 4px">📰 La presse parle de toi</h3>${P.length ? P.map(q => `<div style="padding:4px 0">🗞️ ${q.txt}</div>`).join('') : `<p class="dim">Pas encore d'article. Joue, gagne, réponds aux journalistes…</p>`}` }
+// ---------------------------------------------------------------- 🇫🇷 SÉLECTION NATIONALE : convoqué selon ta popularité et ta forme, trêve internationale toutes les 4 semaines
+function natWindow(d) { return d % 28 >= 24 }
+function nationTab() { const s = V.save, k = s.cal, called = (s.pop || 0) >= 35 && (s.forme == null || s.forme >= 40), next = natWindow(k.d) ? k.d : k.d + (24 - k.d % 28 + 28) % 28, N = s.nat || { caps: 0, goals: 0 };
+  return `<p>🇫🇷 <b>Équipe de France</b><br>Sélections : <b>${N.caps}</b> · Buts : <b>${N.goals}</b></p><p>${called ? '✅ Le sélectionneur te suit : tu es dans la liste.' : '⏳ Pas encore appelé : il faut au moins 35 de popularité et une bonne forme.'}<br>📅 Prochaine trêve internationale : <b>${next === k.d ? 'maintenant' : DOW[next % 7] + ' (dans ' + (next - k.d) + ' j)'}</b></p>
+    ${called && natWindow(k.d) && N.last !== k.d ? '<button class="big" data-v="nat:go">⚽ Jouer le match de l\'équipe de France</button>' : ''}` }
+function nationMatch() { const s = V.save, k = s.cal, N = s.nat = s.nat || { caps: 0, goals: 0 }; const OPP = ['Espagne', 'Allemagne', 'Italie', 'Portugal', 'Pays-Bas', 'Belgique', 'Angleterre', 'Croatie', 'Brésil', 'Argentine'], o = OPP[k.d % OPP.length];
+  const lvl = (s.pop || 0) / 100 + (s.forme || 70) / 200, g = Math.random() < lvl * .55 ? (Math.random() < .25 ? 2 : 1) : 0, a = Math.max(0, Math.round(Math.random() * 2.2 - .4)), b = Math.round(Math.random() * 1.8); const us = Math.max(g, a + g), them = b, note = Math.min(10, 5.5 + g * 1.4 + Math.random() * 1.5).toFixed(1);
+  N.caps++; N.goals += g; N.last = k.d; s.pop = Math.min(100, (s.pop || 0) + 2 + g * 2); s.money += 250000 + g * 150000; (s.presse = s.presse || []).unshift({ d: k.d, t: 0, txt: `Équipe de France : ${us}-${them} contre ${o}${g ? ', ' + (s.name || 'il') + ' a marqué ' + (g > 1 ? 'un doublé' : '') : ''}. Note ${note}/10.` }); advance(150, true); save();
+  closePanel(); panel(`<h2>🇫🇷 France ${us} - ${them} ${o}</h2><p>${us > them ? '🏆 Victoire des Bleus !' : us === them ? '🤝 Match nul' : '😤 Défaite'}<br>${g ? '⚽ Tu as marqué ' + (g > 1 ? 'deux fois' : 'un but') + ' !' : 'Pas de but cette fois.'}<br>⭐ Ta note : <b>${note}</b> · popularité +${2 + g * 2} · prime ${eur(250000 + g * 150000)}</p><button class="big" data-v="x">Retour</button>`, () => closePanel()) }
+
+// ---------------------------------------------------------------- 📱 le perso tient vraiment son téléphone en main quand tu l'utilises
+function phonePose(P, on) {
+  const hand = boneOf(P, 'RightHand'); if (!hand) return;
+  if (!P.phoneM) { const g = new T.Group(), body = new T.Mesh(new T.BoxGeometry(.08, .16, .012), new T.MeshStandardMaterial({ color: 0x15161a, roughness: .25, metalness: .6 })), scr = new T.Mesh(new T.PlaneGeometry(.072, .148), new T.MeshBasicMaterial({ color: 0x5ab0ff, side: T.DoubleSide }));
+    scr.position.z = .0052; g.add(body, scr); hand.updateWorldMatrix(true, false); const ws = new T.Vector3(); hand.getWorldScale(ws); g.scale.setScalar(1 / (ws.x || 1)); g.position.set(0, .09 / (ws.x || 1), .03 / (ws.x || 1)); g.rotation.set(-.3, 0, 0); hand.add(g); P.phoneM = g }
+  P.phoneM.visible = on; if (!on) return;
+  const f = P.g.rotation.y, fw = new T.Vector3(Math.sin(f), 0, Math.cos(f)), rt = new T.Vector3(Math.cos(f), 0, -Math.sin(f)), dn = new T.Vector3(0, -1, 0);
+  aimBone(boneOf(P, 'RightArm'), boneOf(P, 'RightForeArm'), dn.clone().multiplyScalar(.9).add(fw.clone().multiplyScalar(.3)).add(rt.clone().multiplyScalar(-.18)).normalize(), 1);
+  aimBone(boneOf(P, 'RightForeArm'), boneOf(P, 'RightHand'), fw.clone().multiplyScalar(.9).add(new T.Vector3(0, .38, 0)).add(rt.clone().multiplyScalar(.28)).normalize(), 1);
+  const head = boneOf(P, 'Head'); if (head) head.rotation.x += .35;
+}
+
+// ---------------------------------------------------------------- 📅 AUJOURD'HUI : ton programme + 3 missions du jour, toujours visibles
+const MISSIONS = [
+  ['mall', '🛍️ Fais un tour au centre commercial', s => /^mall(Enter|Porte)$/.test(s.kind)],
+  ['mate', '🏠 Rends visite à un coéquipier', s => s.kind === 'mate'],
+  ['food', '🍽️ Mange au resto ou en terrasse', s => s.kind === 'food' || s.kind === 'terrasse'],
+  ['stade', '🏟️ Passe au stade de ton club', s => s.kind === 'club'],
+  ['boutique', '👕 Entre dans une boutique', s => s.kind === 'boutique' || s.kind === 'shop'],
+  ['garage', '🚗 Sors une voiture de ton garage', s => s.kind === 'garage'],
+  ['cars', '🏎️ Va voir la concession', s => s.kind === 'cars'],
+  ['gare', '🚆 Passe à la gare', s => s.kind === 'travel' || s.kind === 'gare'],
+  ['fan', '📸 Fais une photo avec un fan', null],
+  ['taxi', '🚕 Prends un taxi', null],
+  ['home', '🛋️ Rentre chez toi', s => s.kind === 'house' || s.kind === 'home'],
+];
+function missionsToday() { const k = V.save.cal, M = V.save.mis; if (M && M.d === k.d) return M; let h = (k.d * 2654435761 + (V.save.seed || 7)) >>> 0; const pool = MISSIONS.map(m => m[0]), ids = []; while (ids.length < 3) { h = Math.imul(h ^ (h >>> 13), 1103515245) >>> 0; const id = pool[h % pool.length]; if (!ids.includes(id)) ids.push(id) } return V.save.mis = { d: k.d, ids, done: [] } }
+function misDone(id) { const M = missionsToday(); if (!M.ids.includes(id) || M.done.includes(id)) return; M.done.push(id); const gain = 25000 + 15000 * M.done.length; V.save.money += gain; V.save.pop = Math.min(100, (V.save.pop || 0) + 1); save(); const m = MISSIONS.find(q => q[0] === id);
+  toastV(`✅ Mission réussie : ${m[1].slice(2)} · +${eur(gain)} · ⭐ popularité +1${M.done.length === 3 ? ' · 🏆 toutes les missions du jour !' : ''}`); V.dayK = null; if (M.done.length === 3) { V.save.money += 100000; save() } }
+function misSpot(s) { if (!s) return; for (const [id, , t] of MISSIONS) if (t && t(s)) misDone(id) }
+function dayCard() {
+  const box = V.root && V.root.querySelector('.vday'); if (!box) return; const k = V.save.cal, M = missionsToday(), key = k.d + ':' + Math.floor(k.t / 5) + ':' + M.done.length + ':' + (V.dayOpen ? 1 : 0) + ':' + JSON.stringify(k.done || {}).length;
+  if (V.panelEl || V.spec || (V.inside && V.room && /mall|store|vest|garage/.test(V.room.id))) { box.style.display = 'none'; V.dayK = null; return } box.style.display = 'block'; if (V.dayK === key) return; V.dayK = key;
+  const ev = dayEvents(k.d).filter(e => e.k !== 'repos'), nm = typeof nextMatch === 'function' ? nextMatch() : null;
+  const st = e => { const dn = (k.done || {})[evKey(k.d, e)]; return dn === 'ok' ? '✅' : dn ? '❌' : e.t + (e.dur || 0) < k.t ? '⌛' : e.t <= k.t ? '▶️' : '🕒' };
+  const evH = ev.length ? ev.map(e => `<div>${st(e)} ${e.t ? '<b>' + hm(e.t) + '</b> ' : ''}${e.ic} ${e.n}</div>`).join('') : '<div>🌤️ Journée libre</div>';
+  const mH = M.ids.map(id => { const m = MISSIONS.find(q => q[0] === id); return `<div style="${M.done.includes(id) ? 'opacity:.55;text-decoration:line-through' : ''}">${M.done.includes(id) ? '✅' : '⬜'} ${m[1]}</div>` }).join('');
+  box.innerHTML = V.dayOpen ? `<div style="display:flex;justify-content:space-between;font-weight:900"><span>📅 ${DOW[k.d % 7]}</span><span>▴</span></div>${evH}${nm ? `<div style="margin-top:4px;color:#ffd34d">⚽ Prochain match : ${nm.e.n} · ${nm.d === k.d ? 'aujourd\'hui' : DOW[nm.d % 7]} ${hm(nm.e.t)}</div>` : ''}<div style="margin-top:6px;font-weight:900">🎯 Missions du jour ${M.done.length}/3</div>${mH}<div style="margin-top:4px;opacity:.7;font-size:10px">Touche pour réduire · 📱 Agenda pour la semaine</div>`
+    : `<div style="font-weight:900">📅 ${(ev.find(e => e.t + (e.dur || 0) >= k.t) || ev[0] || { n: 'Journée libre', ic: '🌤️' }).ic} ${(() => { const e = ev.find(e => e.t + (e.dur || 0) >= k.t); return e ? (e.t ? hm(e.t) + ' ' : '') + e.n : 'Journée libre' })()} · 🎯 ${M.done.length}/3 ▾</div>`;
+}
+
 // ---------------------------------------------------------------- 🚿 VESTIAIRES du stade : casiers aux noms des joueurs, ton casier, bancs, tableau tactique, douches
 const VS = { x: 6000, z: 400 };
 function enterVest() {
@@ -2082,13 +2153,24 @@ function garAct(s) { if (s.a === 'sortir') return exitGarage();
   if (s.a === 'take') { V.save.car = s.car; save(); exitGarage(); callCar(true); toastV('🔑 ' + s.name + ' sortie du garage') } }
 function exitGarage() { V.inside = false; V.room = null; if (V.garG) { V.S.remove(V.garG); V.garG = null } const o = V.garOut || { x: 0, z: 0 }; V.me.g.position.set(o.x, 0, o.z); roomVis() }
 // ---------------------------------------------------------------- 🌧️ MÉTÉO : certains jours il pleut (pluie autour de toi, ciel gris, sol mouillé)
-function weatherFor(d) { const r = Math.sin(d * 12.9898 + (V.save.city || '').length * 3.1) * 43758.5453; const x = r - Math.floor(r); return x < .22 ? 'pluie' : x < .4 ? 'nuages' : 'soleil' }
+function weatherFor(d) { const r = Math.sin(d * 12.9898 + (V.save.city || '').length * 3.1) * 43758.5453; const x = r - Math.floor(r), mo = new Date().getMonth(), hiver = mo === 11 || mo <= 1, froid = !/marseille|madrid|barcelone|monaco|rome|naples|lisbonne|seville/.test(V.save.city || ''); if (V.save.wxForce) return V.save.wxForce; return x < .07 ? 'orage' : x < .22 ? 'pluie' : hiver && froid && x < .36 ? 'neige' : x < .45 ? 'nuages' : 'soleil' }
 function weatherTick(dt) {
-  const k = V.save.cal, w = V.inside ? 'interieur' : weatherFor(k.d); if (V.wx !== w) { V.wx = w; if (w === 'pluie') toastV('🌧️ Il pleut aujourd\'hui'); }
+  const k = V.save.cal, w0 = V.inside ? 'interieur' : weatherFor(k.d), w = w0 === 'orage' ? 'pluie' : w0; if (V.wx0 !== w0) { V.wx0 = w0; V.wx = w; if (w0 === 'pluie') toastV('🌧️ Il pleut aujourd\'hui'); if (w0 === 'orage') toastV('⛈️ Orage aujourd\'hui : reste à l\'abri !'); if (w0 === 'neige') toastV('❄️ Il neige !') }
+  snowTick(dt, w0 === 'neige'); if (w0 === 'orage') stormTick(dt);
   if (!V.rain) { const N = 1600, geo = new T.BufferGeometry(), pos = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = (Math.random() - .5) * 60, y = Math.random() * 30, z = (Math.random() - .5) * 60; pos.set([x, y, z, x + .05, y - .7, z], i * 6) } geo.setAttribute('position', new T.BufferAttribute(pos, 3)); V.rain = new T.LineSegments(geo, new T.LineBasicMaterial({ color: 0xaab8c8, transparent: true, opacity: .45 })); V.rain.frustumCulled = false; V.S.add(V.rain) }
   const on = w === 'pluie'; V.rain.visible = on; if (on) { const p = V.cam.position; V.rain.position.set(p.x, 0, p.z); const a = V.rain.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3) { a[i] -= dt * 28; } for (let i = 0; i < a.length; i += 6) if (a[i + 1] < p.y - 12) { a[i + 1] += 30; a[i + 4] += 30 } V.rain.geometry.attributes.position.needsUpdate = true }
-  const dim = w === 'pluie' ? .55 : w === 'nuages' ? .8 : 1; if (V.sun) { V.sunBase = V.sunBase || V.sun.intensity; if (!V.sunSet || V.sunSet !== V.save.cal.t) { V.sunSet = V.save.cal.t } V.sun.intensity = (V.sunDay || V.sun.intensity) * dim } if (V.S.fog && !V.inside && w === 'pluie') V.S.fog.far = Math.min(V.S.fog.far, 420);
+  const dim = w0 === 'orage' ? .38 : w === 'pluie' ? .55 : w0 === 'neige' ? .7 : w === 'nuages' ? .8 : 1; if (V.sun) { V.sunBase = V.sunBase || V.sun.intensity; if (!V.sunSet || V.sunSet !== V.save.cal.t) { V.sunSet = V.save.cal.t } V.sun.intensity = (V.sunDay || V.sun.intensity) * dim } if (V.S.fog && !V.inside && w === 'pluie') V.S.fog.far = Math.min(V.S.fog.far, 420);
 }
+
+function snowTick(dt, on) {
+  if (!V.snow && on) { const N = 2200, geo = new T.BufferGeometry(), pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) pos.set([(Math.random() - .5) * 70, Math.random() * 30, (Math.random() - .5) * 70], i * 3); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    V.snow = new T.Points(geo, new T.PointsMaterial({ size: .34, map: new T.CanvasTexture(c), transparent: true, depthWrite: false, fog: true })); V.snow.frustumCulled = false; V.S.add(V.snow) }
+  if (!V.snow) return; V.snow.visible = on; if (!on) return; const p = V.cam.position; V.snow.position.set(p.x, 0, p.z); const a = V.snow.geometry.attributes.position.array, t = performance.now() / 1000;
+  for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * 1.6; a[i] += Math.sin(t + i) * dt * .3; if (a[i + 1] < p.y - 10) a[i + 1] += 30 } V.snow.geometry.attributes.position.needsUpdate = true;
+}
+function stormTick(dt) { if (V.inside) return; V.flash = (V.flash || 0) - dt; if (V.flash < -6 - Math.random() * 10) { V.flash = .18; if (V.au && V.au.A && !V.save.mute) try { const A = V.au.A, o = A.createBufferSource(), len = A.sampleRate * 2.5, b = A.createBuffer(1, len, A.sampleRate), d = b.getChannelData(0); let x = 0; for (let i = 0; i < len; i++) { x = .995 * x + .005 * (Math.random() * 2 - 1); d[i] = x * 14 * Math.exp(-i / len * 3) } o.buffer = b; const gn = A.createGain(); gn.gain.value = .7; o.connect(gn); gn.connect(A.destination); setTimeout(() => o.start(), 600 + Math.random() * 1200) } catch (e) {} }
+  if (V.sun) { if (V.flash > 0) V.sun.intensity = 6; } if (V.r) V.r.toneMappingExposure = V.flash > 0 ? 2.2 : 1.08 }
 // ---------------------------------------------------------------- 🔊 AMBIANCE SONORE (générée, aucun fichier) : rumeur de la ville, voitures, pluie, foule au stade, vent sur l'autoroute
 function audioInit() {
   if (V.au || V.save.mute) return; try { const A = new (window.AudioContext || window.webkitAudioContext)(), len = A.sampleRate * 2, buf = A.createBuffer(1, len, A.sampleRate), d = buf.getChannelData(0); let b = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b = .97 * b + .03 * w; d[i] = b * 3 }
@@ -2133,7 +2215,7 @@ function taxiMenu() {
     <button class="big sec" data-v="x">Annuler</button>`, v => { closePanel(); if (v !== 'x') taxiGo(L[+v]) });
 }
 function taxiGo(d) {
-  const price = taxiPrice(d.d); if (!pay(price, 'taxi')) return;
+  const price = taxiPrice(d.d); if (!pay(price, 'taxi')) return; try { misDone('taxi') } catch (e) {}
   if (V.inside && V.room && V.room.id === 'mall' && V.MALL) V.MALL.exit();
   if (V.driving) exitCar(); gpsStop(); V.fly = null;
   const p = V.me.g.position, a = V.real ? realRoadNear(V.real, p.x, p.z) : roadNear(p.x, p.z);
@@ -2213,7 +2295,7 @@ function nearest() {
   for (const id in net.peers) { const q = net.peers[id]; if (!q.P) continue; const d = q.P.g.position.distanceTo(p); if (d < 3 && d < bd) { bd = d; best = { t: 'peer', id, name: q.name } } }
   return best;
 }
-function spotAct(s) { V.near = { t: 'spot', s }; onAction() }
+function spotAct(s) { V.near = { t: 'spot', s }; try { misSpot(s) } catch (e) {} onAction() }
 function onAction() {
   const n = V.near; if (!n) return;
   if (n.t === 'fly') return flightMenu();
@@ -2317,7 +2399,7 @@ function frame(now) {
     net.tick(dt);
   }
   { const rid = V.inside && V.room ? V.room.id : null; if (rid !== V.lastRid || V.world !== V.lastWorld) { V.lastRid = rid; V.lastWorld = V.world; roomVis() } }
-  if (!V.paused) tickClock(dt);
+  if (!V.paused) tickClock(dt); if (!V.creating && V.save) { try { dayCard() } catch (e) { if (!V.dayErr) { V.dayErr = 1; console.warn('jour', e) } } }
   if (!V.paused) { gpsTick(dt); V.mmT = (V.mmT || 0) + dt; if (V.mmT > .1) { V.mmT = 0; minimap() }
     V.near = V.fly ? { t: 'fly' } : V.driving ? { t: 'exit' } : nearest(); if (!V.driving && !V.near && V.car && Math.hypot(V.car.x - V.me.g.position.x, V.car.z - V.me.g.position.z) < 3.2) V.near = { t: 'car' }; const b = V.actBtn;
     if (V.near) { b.style.display = 'block'; b.textContent = V.near.t === 'fly' ? '🛬 Destination' : V.near.t === 'exit' ? '🚪 Sortir' : V.near.t === 'car' ? '🚗 Monter' : V.near.t === 'npc' || V.near.t === 'snpc' ? '💬 Parler' : V.near.t === 'lnpc' ? '💬 Parler' : V.near.t === 'bay' || V.near.t === 'lbay' ? '👀 Regarder' : V.near.t === 'peer' ? '🌐 ' + V.near.name : V.near.t === 'out' ? '🎉 Mes amis' : ({ in: V.near.s && V.near.s.ic, vis: V.near.s && V.near.s.ic, st: V.near.s && V.near.s.ic, mall: V.near.s && V.near.s.ic, mallEnter: '🚪 Ouvrir la porte', mallPorte: '🚪 Entrer · ' + (V.near.s && V.near.s.porte || 'Westfield'), terrasse: '☕ S\'asseoir', police: '🚓 Entrer', autoroute: '🛣️ Autoroute', mate: '🏠 Toquer', garage: '🚗 Garage', gar: V.near.s && V.near.s.ic, boutique: '🛍️ Entrer', sh: V.near.s && V.near.s.ic, lx: V.near.s && V.near.s.ic, food: '🍽️ Manger', pilot: '✈️ Piloter', cars: '🚗 Concession', shop: '🛍️ Entrer', house: '🏠 Entrer', travel: V.near.s.mode === 'avion' ? '✈️ Voyager' : '🚆 Voyager', club: '🏟️ Stade', train: '🏃 S\'entraîner' })[V.near.s.kind] || '⚽ Jouer' } else b.style.display = 'none';
@@ -2337,6 +2419,7 @@ function frame(now) {
   if (V.look) V.look.o.rotation.y += dt * .6;
   if (V.me.tag) V.me.tag.visible = !V.inside;
   V.sun.position.set(p.x + 30, 60, p.z + 20); V.sun.target.position.set(p.x, 0, p.z);
+  if (V.me) phonePose(V.me, !!(V.phoneOpen || V.phoneHold > now) && !V.driving && !V.seated);
   V.r.render(V.S, V.cam);
   if (V.look) { V.r.autoClear = false; V.r.clearDepth(); V.r.render(V.lookS, V.lookC); V.r.autoClear = true }
 }
@@ -2388,7 +2471,7 @@ export async function open(api) {
   V.root = el(`<div id="ville"><canvas></canvas>
     <div class="vtop"><div class="vstat"><span class="chip vcal">--:--</span><span class="sep"></span><span class="chip vmoney">€</span><button class="btn vspd">×1</button></div><span class="chip vplace">Ville</span><span class="chip vnet"></span></div>
     <div class="vdock"><button class="btn vgpsb" aria-label="GPS"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button><button class="btn vtaxib" aria-label="Taxi" style="font-size:20px">🚕</button><button class="btn vticket" aria-label="Matchs" style="font-size:20px">🎟️</button><button class="btn vnetb" aria-label="En ligne" style="font-size:16px;font-weight:800">🌐</button><button class="btn vcarb" aria-label="Voiture"><svg viewBox="0 0 24 24"><path d="M5 16V12l2-5h10l2 5v4"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16.5" r=".6"/><circle cx="16.5" cy="16.5" r=".6"/></svg></button><button class="btn vphone" aria-label="Téléphone"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button class="btn vlook" aria-label="Style"><svg viewBox="0 0 24 24"><path d="M8 3l-4 3 2 4 2-1v12h8V9l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 4.5 8 3z"/></svg></button><button class="btn vhome" aria-label="Maison"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button><button class="btn vquit" aria-label="Quitter"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="vgps" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:58px;background:#0b2a3acc;border:1px solid #22d3ff88;border-radius:14px;padding:8px 14px;text-align:center;font-weight:700;min-width:220px"></div><canvas class="mini" width="240" height="240"></canvas><div class="vwanted" style="display:none"></div><button class="btn vparty" style="display:none;position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 250px);font-weight:800">👥</button><div class="vspec" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 40px);background:rgba(10,12,20,.82);border:1px solid #ffd34d88;border-radius:16px;padding:8px 10px;gap:8px;align-items:center;font-weight:800;pointer-events:auto"><span class="t">🏟️</span><button class="btn" data-s="fast">⏩ Accélérer</button><button class="btn" data-s="out">🚪 Partir</button></div><div class="vhw" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 40px);background:rgba(20,50,120,.82);border:1px solid #8fb4ff;border-radius:16px;padding:8px 10px;gap:8px;align-items:center;font-weight:800;pointer-events:auto"><span class="t">🛣️</span><button class="btn" data-h="50">⏩ +50 km</button><button class="btn" data-h="all">🏁 Arriver</button><button class="btn" data-h="q">✖</button></div><div class="vfight"><button class="btn vpunch" aria-label="Coup de poing">👊</button><button class="btn vkick" aria-label="Coup de pied">🦶</button><button class="btn vgun" aria-label="Tirer" style="display:none">🔫</button></div><div class="vzoom"><button class="btn" data-z="in">＋</button><button class="btn" data-z="out">－</button></div><div class="vtaxibar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(12,14,20,.78);border:1px solid #ffd21f88;border-radius:18px;padding:10px 12px;gap:10px;align-items:center;font-weight:800;pointer-events:auto"><span class="vtaxit">🚕</span><button class="btn" data-t="skip">⏩ Arriver</button><button class="btn" data-t="stop">🛑 Descendre ici</button></div><div class="vspeed" style="position:absolute;right:150px;bottom:150px;font:900 22px Barlow,Arial;text-shadow:0 2px 6px #000"></div><div class="joy"><i></i></div><button class="run">SPRINT</button><div class="vsteer" style="display:none"><button class="stl" aria-label="Gauche">◀</button><button class="str" aria-label="Droite">▶</button></div><div class="vped" style="display:none"><button class="park">🅿️<small>Se garer</small></button><button class="brk">FREIN<small>recul</small></button><button class="gas">GAZ</button></div><button class="act">Parler</button>
+    <div class="vday" style="position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 64px);max-width:250px;background:rgba(16,19,27,.86);border:1px solid #ffffff22;border-radius:14px;padding:7px 10px;font-size:11.5px;line-height:1.45;color:#fff;z-index:6;backdrop-filter:blur(10px)"></div><div class="vgps" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:58px;background:#0b2a3acc;border:1px solid #22d3ff88;border-radius:14px;padding:8px 14px;text-align:center;font-weight:700;min-width:220px"></div><canvas class="mini" width="240" height="240"></canvas><div class="vwanted" style="display:none"></div><button class="btn vparty" style="display:none;position:absolute;left:calc(12px + env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 250px);font-weight:800">👥</button><div class="vspec" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 40px);background:rgba(10,12,20,.82);border:1px solid #ffd34d88;border-radius:16px;padding:8px 10px;gap:8px;align-items:center;font-weight:800;pointer-events:auto"><span class="t">🏟️</span><button class="btn" data-s="fast">⏩ Accélérer</button><button class="btn" data-s="out">🚪 Partir</button></div><div class="vhw" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 40px);background:rgba(20,50,120,.82);border:1px solid #8fb4ff;border-radius:16px;padding:8px 10px;gap:8px;align-items:center;font-weight:800;pointer-events:auto"><span class="t">🛣️</span><button class="btn" data-h="50">⏩ +50 km</button><button class="btn" data-h="all">🏁 Arriver</button><button class="btn" data-h="q">✖</button></div><div class="vfight"><button class="btn vpunch" aria-label="Coup de poing">👊</button><button class="btn vkick" aria-label="Coup de pied">🦶</button><button class="btn vgun" aria-label="Tirer" style="display:none">🔫</button></div><div class="vzoom"><button class="btn" data-z="in">＋</button><button class="btn" data-z="out">－</button></div><div class="vtaxibar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));background:rgba(12,14,20,.78);border:1px solid #ffd21f88;border-radius:18px;padding:10px 12px;gap:10px;align-items:center;font-weight:800;pointer-events:auto"><span class="vtaxit">🚕</span><button class="btn" data-t="skip">⏩ Arriver</button><button class="btn" data-t="stop">🛑 Descendre ici</button></div><div class="vspeed" style="position:absolute;right:150px;bottom:150px;font:900 22px Barlow,Arial;text-shadow:0 2px 6px #000"></div><div class="joy"><i></i></div><button class="run">SPRINT</button><div class="vsteer" style="display:none"><button class="stl" aria-label="Gauche">◀</button><button class="str" aria-label="Droite">▶</button></div><div class="vped" style="display:none"><button class="park">🅿️<small>Se garer</small></button><button class="brk">FREIN<small>recul</small></button><button class="gas">GAZ</button></div><button class="act">Parler</button>
     <div class="panel vload"><div class="card"><h2>🏙️ Alonek City</h2><p>Chargement de la ville…</p></div></div></div>`);
   document.body.appendChild(V.root);
   V.actBtn = V.root.querySelector('.act'); V.hudPlace = V.root.querySelector('.vplace'); V.hudNet = V.root.querySelector('.vnet');
@@ -2397,7 +2480,7 @@ export async function open(api) {
   V.root.querySelector('.vphone').onclick = () => phone();
   V.root.querySelector('.vcal').onclick = () => { V.tab = 'agenda'; phone() };
   V.root.querySelector('.vspd').onclick = () => speedBtn();
-  V.root.querySelector('.vgpsb').onclick = () => gpsMenu(); V.root.querySelector('.vgps').onclick = () => { gpsStop(); toastV('🧭 Guidage arrêté') }; V.root.querySelector('.mini').onclick = () => (V.inside && V.room && V.room.id === 'mall' && V.MALL) ? V.MALL.plan() : bigMap(); V.root.querySelector('.vtaxib').onclick = () => taxiMenu(); V.root.querySelector('.vticket').onclick = () => matchList(); V.root.querySelector('.vnetb').onclick = () => netMenu(); V.root.querySelector('.vparty').onclick = () => partyMenu(); V.root.querySelector('.vspec').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || !V.spec) return; if (b.dataset.s === 'fast') { V.spec.fast = !V.spec.fast; b.textContent = V.spec.fast ? '▶️ Normal' : '⏩ Accélérer' } else endSpectate() }; V.root.querySelector('.vhw').onclick = e => { const b = e.target.closest('[data-h]'); if (!b || !V.HWY) return; const h = b.dataset.h; if (h === 'q') V.HWY.quit(); else V.HWY.skip(h === 'all' ? 1e5 : 50) }; V.root.querySelector('.vpunch').onclick = () => punch(); V.root.querySelector('.vkick').onclick = () => kick(); V.root.querySelector('.vgun').onclick = () => shoot(); combatHud(); V.root.querySelector('.vzoom').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * (b.dataset.z === 'in' ? 1 / 1.4 : 1.4))); toastV(V.zoom > 2.5 ? '🔭 Vue de loin' : V.zoom < .9 ? '🔍 Vue rapprochée' : '🎥 Vue normale') }; { let pd = 0; const two = e => { const t = e.touches; if (t.length !== 2 || [...t].some(q => q.clientX < innerWidth * .45 && q.clientY > innerHeight * .35)) return 0; return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) };   // pincer pour zoomer / dézoomer
+  V.root.querySelector('.vday').onclick = () => { V.dayOpen = !V.dayOpen; V.dayK = null; dayCard() }; V.root.querySelector('.vgpsb').onclick = () => gpsMenu(); V.root.querySelector('.vgps').onclick = () => { gpsStop(); toastV('🧭 Guidage arrêté') }; V.root.querySelector('.mini').onclick = () => (V.inside && V.room && V.room.id === 'mall' && V.MALL) ? V.MALL.plan() : bigMap(); V.root.querySelector('.vtaxib').onclick = () => taxiMenu(); V.root.querySelector('.vticket').onclick = () => matchList(); V.root.querySelector('.vnetb').onclick = () => netMenu(); V.root.querySelector('.vparty').onclick = () => partyMenu(); V.root.querySelector('.vspec').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || !V.spec) return; if (b.dataset.s === 'fast') { V.spec.fast = !V.spec.fast; b.textContent = V.spec.fast ? '▶️ Normal' : '⏩ Accélérer' } else endSpectate() }; V.root.querySelector('.vhw').onclick = e => { const b = e.target.closest('[data-h]'); if (!b || !V.HWY) return; const h = b.dataset.h; if (h === 'q') V.HWY.quit(); else V.HWY.skip(h === 'all' ? 1e5 : 50) }; V.root.querySelector('.vpunch').onclick = () => punch(); V.root.querySelector('.vkick').onclick = () => kick(); V.root.querySelector('.vgun').onclick = () => shoot(); combatHud(); V.root.querySelector('.vzoom').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * (b.dataset.z === 'in' ? 1 / 1.4 : 1.4))); toastV(V.zoom > 2.5 ? '🔭 Vue de loin' : V.zoom < .9 ? '🔍 Vue rapprochée' : '🎥 Vue normale') }; { let pd = 0; const two = e => { const t = e.touches; if (t.length !== 2 || [...t].some(q => q.clientX < innerWidth * .45 && q.clientY > innerHeight * .35)) return 0; return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) };   // pincer pour zoomer / dézoomer
     V.root.addEventListener('touchstart', e => { pd = two(e) }, { passive: true }); V.root.addEventListener('touchmove', e => { const d = two(e); if (d && pd) { V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * pd / d)); pd = d } }, { passive: true }) }
   V.root.addEventListener('wheel', e => { V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * (e.deltaY > 0 ? 1.12 : 1 / 1.12))) }, { passive: true });
   V.root.querySelector('.vcarb').onclick = () => { if (!V.save.car) { toastV('Pas encore de voiture : va à la concession (🧭 GPS → Concession)'); gpsStart(V.spots.find(s => s.kind === 'cars'), 'Concession') } else if (V.driving) exitCar(); else callCar(false) };
