@@ -75,6 +75,36 @@ export const REAL = {
     mall: ['bourse', 'CENTRE BOURSE'],
     gareName: '🚆 GARE SAINT-CHARLES'
   },
+  madrid: {
+    lat0: 40.41775, lon0: -3.70475,
+    osm: '3d/madrid/madrid_osm.json', glb: ['3d/madrid/madrid.glb'], tree: '3d/lyon/arbre_vrai.glb',
+    ground: [-580, 580, -570, 600], fog: [180, 1300],
+    stadium: { glb: '3d/madrid/bernabeu.glb', x: 740, z: 0, w: 248, d: 204, name: 'Santiago Bernabéu' },
+    airport: { x: -900, z: 60 }, bounds: [-1200, 900, -650, 700],
+    spots: [
+      ['h_studio', 'Calle de Hortaleza', .5, 1], ['h_maison', 'Calle del Prado', .5, 1], ['h_villa', 'Carrera de San Jerónimo', .5, 1], ['h_penthouse', 'Gran Vía', .5, 1],
+      ['gare', 'Calle de Atocha', .7, 1], ['boulangerie', 'Calle Mayor', .5, 1], ['fastfood', 'Calle de la Montera', .5, 1], ['pizzeria', 'Calle de la Cruz', .5, 1],
+      ['supermarche', 'Calle del Carmen', .5, 1], ['apple', 'Plaza de la Puerta del Sol', .5, 1], ['maillots', 'Calle Preciados', .35, 1], ['chaussures', 'Calle Preciados', .55, 1],
+      ['luxe', 'Calle de Fuencarral', .5, 1], ['immo', 'Calle de Alcalá', .4, 1],
+    ],
+    landmarks: {}, mallStreet: ['Calle Preciados', .8, -1], mallName: 'EL CORTE INGLÉS', gareName: '🚆 ESTACIÓN DE ATOCHA'
+  },
+  londres: {
+    lat0: 51.50275, lon0: -0.1220,
+    osm: '3d/londres/londres_osm.json', glb: ['3d/londres/londres.glb'], tree: '3d/lyon/arbre_vrai.glb',
+    ground: [-540, 770, -520, 580], fog: [200, 1400],
+    stadium: { glb: '3d/londres/stade.glb', x: 925, z: 0, w: 240, d: 196, name: 'Stade' },
+    airport: { x: -900, z: 60 }, bounds: [-1200, 1100, -620, 660],
+    extras: [{ glb: '3d/londres/westminster.glb', at: [51.50073, -0.12463], name: 'Big Ben & Westminster', solids: [[0, 0, 14]] },
+             { glb: '3d/londres/london_eye.glb', at: [51.50330, -0.11955], rot: 1.34, name: 'London Eye' }],
+    spots: [
+      ['h_studio', 'Whitehall Place', .5, 1], ['h_maison', 'Great Scotland Yard', .5, 1], ['h_villa', 'King Charles Street', .5, 1], ['h_penthouse', 'Northumberland Avenue', .5, 1],
+      ['gare', 'York Road', .6, 1], ['boulangerie', 'Whitehall', .3, 1], ['fastfood', 'Parliament Street', .5, 1], ['pizzeria', 'Belvedere Road', .5, 1],
+      ['supermarche', 'Horse Guards Avenue', .5, 1], ['apple', 'Northumberland Avenue', .25, 1], ['maillots', 'Whitehall', .6, 1], ['chaussures', 'Whitehall', .75, 1],
+      ['luxe', 'The Mall', .4, 1], ['immo', 'Great George Street', .5, 1],
+    ],
+    landmarks: {}, mallStreet: ['Belvedere Road', .25, 1], mallName: 'SOUTHBANK CENTRE', gareName: '🚆 WATERLOO STATION'
+  },
   paris: {
     lat0: 48.8585, lon0: 2.2930,
     osm: '3d/paris/paris_osm.json',
@@ -316,7 +346,7 @@ export function buildReal(R, W, T, X, V, H) {
   }
   // monuments posés à leur vraie place (Notre-Dame de la Garde sur sa colline…)
   for (const E of C.extras || []) { const [ex, ez] = R.P(E.at[0], E.at[1]);
-    load(E.glb).then(gl => { gl.scene.position.set(ex, 0, ez); gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const m = o.material; if (m && m.map && m.transparent) { m.alphaTest = .3; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true; m.map.generateMipmaps = false; m.map.minFilter = T.LinearFilter; m.map.needsUpdate = true } } }); W.add(gl.scene) }).catch(e => console.warn(E.name, e));
+    load(E.glb).then(gl => { gl.scene.position.set(ex, 0, ez); if (E.rot) gl.scene.rotation.y = E.rot; gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const m = o.material; if (m && m.map && m.transparent) { m.alphaTest = .3; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true; m.map.generateMipmaps = false; m.map.minFilter = T.LinearFilter; m.map.needsUpdate = true } } }); W.add(gl.scene) }).catch(e => console.warn(E.name, e));
     if (E.solidR) V.solids.push({ x0: ex - E.solidR * .8, x1: ex + E.solidR * .8, z0: ez - E.solidR * .8, z1: ez + E.solidR * .8 });
     for (const [dx, dz, w] of E.solids || []) V.solids.push({ x0: ex + dx - w / 2, x1: ex + dx + w / 2, z0: ez + dz - w / 2, z1: ez + dz + w / 2 }) }
   // aéroport

@@ -1,4 +1,9 @@
 # Changelog
+## v17.8 — Madrid & Londres réels
+- Real Madrid / Atlético / Rayo / Getafe : vrai centre de Madrid (Gran Vía, Puerta del Sol, Preciados…), toits terracotta, Santiago Bernabéu.
+- Arsenal / Chelsea / Tottenham / Crystal Palace / Fulham / Brentford : vrai Westminster (Big Ben, Parlement, Tamise, London Eye, Whitehall).
+- Magasins, maisons, gare et centre commercial placés sur de vraies rues.
+
 ## v17.7 — 22/12/2026 — Silhouettes de vraies voitures
 - 5 nouvelles carrosseries Blender : Mercedes Classe G (cube), Porsche 911 (arrière plongeant), Lamborghini (coin anguleux + aileron, aussi pour la Ferrari), Bugatti Chiron (lignes rondes), Audi RS6 (break). La circulation mélange tous les modèles.
 
