@@ -178,13 +178,13 @@ export function makeVie(X) {
   }
   function party(host) {
     X.closePanel(); if (!isHome() && X.enterHome) X.enterHome();
-    const g = new T.Group(); g.position.set(X.IN.x, 0, X.IN.z); X.V.S.add(g); V.partyG = g; V.partyPpl = [];
+    const g = new T.Group(); g.position.set(X.IN.x, 0, X.IN.z); X.V.S.add(g); V.feteG = g; V.fetePpl = [];
     const cols = [0xff2bd6, 0x2bd9ff, 0xffd32b, 0x7cff2b], Ls = cols.map((c, i) => { const l = new T.PointLight(c, 18, 12, 1.4); l.position.set(-6 + i * 4, 2.8, 0); g.add(l); return l });
     const ball = new T.Mesh(new T.SphereGeometry(.3, 20, 14), M({ color: 0xffffff, metalness: 1, roughness: .1 })); ball.position.set(-3, 3.0, 0); g.add(ball);
     B2(g, 2.2, .9, .8, M({ color: 0x15161a, roughness: .3 }), 0, .45, -1); B2(g, 1.8, .06, .6, M({ color: 0x2a2d33, emissive: 0x2244ff, emissiveIntensity: .4 }), 0, .93, -1); // DJ
     const kits = Object.values(V.api.KIT_IMG || {}), names = friendsList().slice(0, 9);
-    names.forEach((n, i) => { const P = X.makePerson(X.randLook(kits)); const a = i / names.length * Math.PI * 2; P.g.position.set(X.IN.x - 3.5 + Math.cos(a) * 2.6, 0, X.IN.z + .8 + Math.sin(a) * 2.2); P.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); X.V.S.add(P.g); P.ph = Math.random() * 6; V.partyPpl.push(P) });
-    V.party = { t: performance.now(), Ls, ball, host };
+    names.forEach((n, i) => { const P = X.makePerson(X.randLook(kits)); const a = i / names.length * Math.PI * 2; P.g.position.set(X.IN.x - 3.5 + Math.cos(a) * 2.6, 0, X.IN.z + .8 + Math.sin(a) * 2.2); P.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); X.V.S.add(P.g); P.ph = Math.random() * 6; V.fetePpl.push(P) });
+    V.fete = { t: performance.now(), Ls, ball, host };
     X.toastV(`🎉 SOIRÉE de la victoire chez toi · ${names.length} potes · musique à fond`);
     setTimeout(() => X.panel(`<h2>🎉 La soirée</h2><p>Musique, lumières, tout le monde chante ton nom 🔥</p><button class="big" data-v="dance">💃 Danser</button><button class="big sec" data-v="drink">🥤 Prendre un soft</button><button class="big sec" data-v="photo">📸 Photo de groupe pour Instapic</button><button class="big sec" data-v="end">😴 Finir la soirée</button>`, onParty), 2500);
   }
@@ -195,11 +195,11 @@ export function makeVie(X) {
     if (v === 'photo') { X.closePanel(); V.save.pop = Math.min(100, (V.save.pop || 0) + 2); X.save(); return X.toastV('📸 Photo postée · +2 popularité') }
     if (v === 'end') { X.closePanel(); endParty(); X.advance(120, true); X.toastV('🌙 Fin de soirée · tout le monde rentre') }
   }
-  function endParty() { if (V.partyG) X.V.S.remove(V.partyG); for (const P of V.partyPpl || []) X.V.S.remove(P.g); V.partyG = null; V.partyPpl = []; V.party = null }
+  function endParty() { if (V.feteG) X.V.S.remove(V.feteG); for (const P of V.fetePpl || []) X.V.S.remove(P.g); V.feteG = null; V.fetePpl = []; V.fete = null }
   function partyTick(dt, now) {
-    const Pa = V.party; if (!Pa) return; if (!isHome()) return endParty();
+    const Pa = V.fete; if (!Pa) return; if (!isHome()) return endParty();
     Pa.ball.rotation.y += dt * 1.5; Pa.Ls.forEach((l, i) => { l.intensity = 10 + 12 * (Math.sin(now / 180 + i * 1.7) * .5 + .5) });
-    for (const P of V.partyPpl) { try { X.animate(P, 0, dt) } catch (e) {} P.g.position.y = Math.abs(Math.sin(now / 230 + P.ph)) * .18; P.g.rotation.y += Math.sin(now / 400 + P.ph) * dt * .8 }
+    for (const P of V.fetePpl) { try { X.animate(P, 0, dt) } catch (e) {} P.g.position.y = Math.abs(Math.sin(now / 230 + P.ph)) * .18; P.g.rotation.y += Math.sin(now / 400 + P.ph) * dt * .8 }
     if (!V.panelEl && Math.random() < dt * .05) X.panel(`<h2>🎉 La soirée continue</h2><button class="big" data-v="dance">💃 Danser</button><button class="big sec" data-v="photo">📸 Photo</button><button class="big sec" data-v="end">😴 Finir la soirée</button>`, onParty);
   }
 

@@ -122,6 +122,15 @@ export function makeMall(X) {
     if (type === 'parfum') for (let r = 0; r < 3; r++) { box(SW - 2, .06, .5, M({ color: 0xffffff }), sx, y + 1 + r * 1.1, zb - side * .5); for (let k = 0; k < 18; k++) inst('bottle', Gm.bottle, sx - 4.2 + k * .5, y + 1.11 + r * 1.1, zb - side * .5, 0, pick(k + r)) }
     if (type === 'montre' || type === 'bijou' || type === 'optique') for (const dx of [-2.6, 0, 2.6]) { box(2, .95, .8, M({ color: 0x1a1a1a, roughness: .4 }), sx + dx, y + .47, zIn(3.6)); box(2, .4, .8, M({ color: 0xcfe8f2, transparent: true, opacity: .3, roughness: .02 }), sx + dx, y + 1.15, zIn(3.6));
       for (let k = 0; k < 6; k++) inst('watch', Gm.watch, sx + dx - .75 + k * .3, y + 1.0, zIn(3.6), 0, pick(k)) }
+    if (type === 'apple' || type === '@apple') { // tables en bois clair avec les MacBook ouverts, iPhone, iPad, AirPods, Watch + grand écran au fond
+      const wood = M({ color: 0xd9c3a0, roughness: .55 }), alu = M({ color: 0xd6d8dc, metalness: .85, roughness: .25 }), scr = M({ color: 0x0b1220, emissive: 0x3a6fd8, emissiveIntensity: .55, roughness: .2 }), wht = M({ color: 0xfbfbfb, roughness: .2 }), blk = M({ color: 0x111214, roughness: .3, metalness: .4 });
+      const wall = box(SW - 2.4, 2.2, .06, M({ color: 0x0b0d12, emissive: 0x9fb8ff, emissiveIntensity: .35 }), sx, y + 2.4, zb - side * .2);
+      for (const [dx, dd] of [[-2.7, 2.4], [2.7, 2.4], [0, 4.6]]) { const tz = zIn(dd); box(2.8, .06, 1.1, wood, sx + dx, y + .9, tz); for (const ox of [-1.25, 1.25]) box(.08, .88, 1, wood, sx + dx + ox, y + .45, tz);
+        for (let k = 0; k < 3; k++) { const mx = sx + dx - .9 + k * .9; box(.34, .014, .23, alu, mx, y + .94, tz + side * .12); const sc = new T.Mesh(new T.BoxGeometry(.34, .22, .008), alu); sc.position.set(mx, y + 1.05, tz + side * .23); sc.rotation.x = side * -.25; G.add(sc);
+          const gl = new T.Mesh(new T.PlaneGeometry(.31, .19), scr); gl.position.set(0, 0, side * -.006); if (side > 0) gl.rotation.y = Math.PI; sc.add(gl) }
+        for (let k = 0; k < 5; k++) { const ph = box(.075, .008, .155, k % 2 ? blk : alu, sx + dx - 1.1 + k * .55, y + .937, tz - side * .3); ph.rotation.y = .1 }
+        for (let k = 0; k < 3; k++) { box(.05, .022, .045, wht, sx + dx - .8 + k * .8, y + .944, tz - side * .45); box(.042, .044, .012, blk, sx + dx - .55 + k * .8, y + .955, tz - side * .45) } }
+      return true }
     return clothes || /baskets|luxe|parfum|montre|bijou|optique/.test(type);
   }
   function shoeWall(y, sx, z, side, pal, rows) { const Gm = geos();
@@ -367,6 +376,9 @@ export function makeMall(X) {
     if (V.riding) { const R = V.riding; R.t = Math.min(1, R.t + dt / 2.6); p.x = MO.x + R.xa + (R.xb - R.xa) * R.t; p.z = MO.z + R.E.z; p.y = R.from + (R.to - R.from) * R.t; V.me.g.rotation.y = R.xb > R.xa ? Math.PI / 2 : -Math.PI / 2;
       if (R.t >= 1) { V.riding = null; p.x += Math.sign(R.xb - R.xa) * 2; V.mallPrev = { x: p.x, z: p.z }; roomSpots(); X.toastV(`${LEVELS[V.mallF][0]} · ${LEVELS[V.mallF][1]} — ${LT[V.mallF]}`) } }
     else if (!V.seated) p.y = FLOOR_Y[V.mallF || 0];
+    // tu marches sur l'escalator → il t'emmène (plus besoin de chercher le bouton)
+    if (!V.riding && !V.seated && !V.paused && (V.escCool || 0) < performance.now()) for (const q of V.mallSpots) { if ((q.a !== 'up' && q.a !== 'down') || q.f !== (V.mallF || 0)) continue; const E = escal[q.esc], dir = q.a === 'up' ? Math.sign(E.x1 - E.x0) : Math.sign(E.x0 - E.x1);
+      if (Math.abs(lz - q.z) < 1.3 && Math.abs(lx - q.x) < 1.6 && Math.sin(V.me.g.rotation.y) * dir > .5) { V.escCool = performance.now() + 2500; ride(q); break } }
     // portes vitrées automatiques
     for (const d of doors) { const near = (V.mallF || 0) === d.f && Math.abs(lx - d.x) < 4 && Math.abs(lz - d.z) < 4.5; if (!d.open && (V.mallF || 0) === d.f && Math.abs(lx - d.x) < 1.8 && Math.abs(lz - d.z) < 2.2) { d.open = true; d.away = 0 } if (d.open && !near) { d.away += dt; if (d.away > 2.5) d.open = false } else d.away = 0; d.o += ((d.open ? 1 : 0) - d.o) * Math.min(1, dt * 4); d.L.position.x = d.x - .78 - d.o * 1.5; d.R.position.x = d.x + .78 + d.o * 1.5 }
     // passants

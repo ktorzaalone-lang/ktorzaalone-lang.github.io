@@ -1,4 +1,11 @@
 # Changelog
+## v20.6 — Ton pote dans ta voiture, escalators, Apple Store, armurerie
+- 🚗 En ligne : approche-toi de la voiture d'un pote qui conduit → « 🚗 Monter avec … ». Tu es passager, la caméra suit la voiture, « 🚪 Descendre » pour sortir. Lui aussi peut monter dans la tienne.
+- 🛗 Centre commercial : tu marches sur l'escalator et il t'emmène à l'étage (plus besoin de chercher un bouton).
+- 🍏 Apple Store : iPhone, MacBook Air / Pro, iMac, AirPods 4 / Pro / Max, Apple Watch Series 11 / Ultra, iPad, Apple Pencil. MacBook ouverts, iPhone et AirPods posés sur les tables en bois. Les AirPods et la montre se voient sur ton perso (et tes potes en ligne les voient).
+- 🔫 Armurerie avec stand de tir dans chaque ville : pistolet + permis, gilet pare-balles, airsoft, paintball, séances de tir.
+- 🐛 La soirée de victoire ne cassait plus la météo et le son de la ville.
+
 ## v20.5 — Petits bugs : entrer, sortir, taxi
 - 🚕 Taxi : la caméra reste derrière le taxi et ne rentre plus dans la voiture (c'était l'image toute blanche).
 - 🚪 Bouton « 🚪 Sortir » en haut dès que tu es à l'intérieur (maison, appart, magasin, stade, vestiaire, garage, centre commercial) : tu ne peux plus rester coincé.

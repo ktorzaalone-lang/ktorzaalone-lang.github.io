@@ -624,7 +624,7 @@ export function buildReal(R, W, T, X, V, H) {
   V.spots.push({ x: V.jet.x + 8, z: V.jet.z, r: 7, kind: 'pilot', name: 'Ton jet privé' });
   // les lieux du jeu posés sur les vraies rues
   const NAMES = { boulangerie: ['PAUL', '#1c1a17', '#f3e3c3'], fastfood: ['McDONALD\'S', '#c4161c', '#ffd21f'], pizzeria: ['DOMINO\'S PIZZA', '#0a5aa6', '#fff'], supermarche: ['CARREFOUR CITY', '#0f4c9c', '#fff'],
-    apple: ['APPLE STORE', '#f5f5f7', '#111'], maillots: ['INTERSPORT', '#0b2a6e', '#ffffff'], chaussures: ['FOOT LOCKER', '#111', '#ffffff'], immo: ['AGENCE IMMO', '#1d8a52', '#fff'], luxe: ['LOUIS VUITTON', '#3b2a1a', '#e9dccb'] };
+    apple: ['APPLE STORE', '#f5f5f7', '#111'], maillots: ['INTERSPORT', '#0b2a6e', '#ffffff'], chaussures: ['FOOT LOCKER', '#111', '#ffffff'], immo: ['AGENCE IMMO', '#1d8a52', '#fff'], luxe: ['LOUIS VUITTON', '#3b2a1a', '#e9dccb'], armurerie: ['ARMURERIE · STAND DE TIR', '#2b2f24', '#e8d9a8'] };
   // le mur de l'immeuble le plus proche, exactement (point sur la façade + vers la rue + le long du mur)
   const snapWall = (x, z, max = 16) => { let best = null, bd = max * max; for (let cx = Math.floor((x - max) / CELL); cx <= Math.floor((x + max) / CELL); cx++) for (let cz = Math.floor((z - max) / CELL); cz <= Math.floor((z + max) / CELL); cz++) for (const Q of R.grid.get(cx + ',' + cz) || []) { if (Q.water || Q.fill) continue; const n = Q.pts.length;
       for (let i = 0; i < n - 1; i++) { const [ax, az] = Q.pts[i], [bx, bz] = Q.pts[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz; if (L2 < 4) continue; const t = Math.max(.15, Math.min(.85, ((x - ax) * dx + (z - az) * dz) / L2)), qx = ax + dx * t, qz = az + dz * t, d = (qx - x) ** 2 + (qz - z) ** 2; if (d < bd) { const L = Math.sqrt(L2); let nx = dz / L, nz = -dx / L; if (inside(Q.pts, qx + nx * .5, qz + nz * .5)) { nx = -nx; nz = -nz } if (inBuilding(R, qx + nx * 1.5, qz + nz * 1.5)) continue; bd = d; best = { x: qx, z: qz, nx, nz, ux: dx / L, uz: dz / L, len: L } } } } return best };
@@ -640,7 +640,8 @@ export function buildReal(R, W, T, X, V, H) {
     if (txt) { const s = H.sign(txt, bg, fg, w); s.position.set(wq.x + wq.nx * .08, 4.6, wq.z + wq.nz * .08); s.rotation.y = Math.atan2(wq.nx, wq.nz) + Math.PI; W.add(s) }
     realDoor(wq, glass); p.door = { x: wq.x, z: wq.z, nx: wq.nx, nz: wq.nz }; p.x = wq.x + wq.nx * 2.2; p.z = wq.z + wq.nz * 2.2; p.face = Math.atan2(-wq.nx, -wq.nz); p.wq = wq;
   };
-  for (const [kind, where, f, side] of C.spots) {
+  const pol = C.spots.find(q => q[0] === 'police'), SPL = pol && pol[1][0] !== '@' ? C.spots.concat([['armurerie', pol[1], pol[2] > .5 ? pol[2] - .3 : pol[2] + .3, -(pol[3] || 1)]]) : C.spots;
+  for (const [kind, where, f, side] of SPL) {
     let p = null;
     if (where[0] === '@') { const L = C.landmarks[where.slice(1)]; if (L) p = landmarkPoint(R, L[0], L[1], f || 0) }
     else p = streetPoint(R, where, f, side);
