@@ -416,7 +416,8 @@ export function buildReal(R, W, T, X, V, H) {
           let wet = false; for (const [ox, oz] of [[0, 0], [-uz * w, ux * w], [uz * w, -ux * w], [ux * 5, uz * 5], [-ux * 5, -uz * 5]]) if (inWater(R, x + ox, z + oz)) { wet = true; break } if (!wet) continue;
           deck.push([x, z, ry, cl + .5, 2 * w]); if (r.car) top.push([x, z, ry, cl + .3, 2 * r.half]);
           if (r.car && r.half >= 5.5 && k % 3 === 0) mid.push([x, z, ry, 3, .18]);
-          if (r.bridge) for (const sd of [1, -1]) { const px = x - uz * (w - .22) * sd, pz = z + ux * (w - .22) * sd, ex = x - uz * (w + .6) * sd, ez = z + ux * (w + .6) * sd; if (onBridge(R, px, pz, r) || onBridge(R, ex, ez, r)) continue; para.push([px, pz, ry, cl + .05, 1]) } } } }
+          if (r.bridge) for (const sd of [1, -1]) { const px = x - uz * (w - .22) * sd, pz = z + ux * (w - .22) * sd, ex = x - uz * (w + .6) * sd, ez = z + ux * (w + .6) * sd; if (onBridge(R, ex, ez, r)) continue; para.push([px, pz, ry, cl + .05, 1]);
+            if (H.place && r.car && k % 8 === 4) H.place('lampadaire', x - uz * (w - .7) * sd, z + ux * (w - .7) * sd, Math.atan2(-uz * sd, ux * sd) + Math.PI / 2, 1) } } } }
     const put = (list, geo, m, y, sh) => { if (!list.length) return; const im = new T.InstancedMesh(geo, m, list.length), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
       list.forEach(([x, z, ry, L, Wd], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; im.castShadow = !!sh; W.add(im) };
     const pierre = mat(0xd3c9b1, .92), chaus = mat(0x3a3c40, .9); chaus.polygonOffset = true; chaus.polygonOffsetFactor = -1; chaus.polygonOffsetUnits = -2;
@@ -424,8 +425,9 @@ export function buildReal(R, W, T, X, V, H) {
     put(deck, new T.BoxGeometry(1, 1.3, 1), pierre, .09 - .65);
     put(top, new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), chaus, .1);
     put(mid, new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), lig, .102);
-    put(para, new T.BoxGeometry(1, 1.0, .45), pierre, .09 + .5, true);
-    put(para, new T.BoxGeometry(1, .1, .6), mat(0xe2dac6, .85), 1.14) }
+    put(para, new T.BoxGeometry(1, 1.0, .45), mat(0xb9ae94, .95), .09 + .5, true);
+    put(para, new T.BoxGeometry(1, .12, .62), mat(0xeee6d2, .8), 1.15);
+    put(para, new T.BoxGeometry(1, .25, .7), mat(0xa89d84, .95), .2) }
   const asph = mat(0x34363a, .9), road = (x0, z0, x1, z1, w) => { const L = Math.hypot(x1 - x0, z1 - z0), m = new T.Mesh(new T.PlaneGeometry(L, w).rotateX(-Math.PI / 2), asph); m.position.set((x0 + x1) / 2, .02, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); m.receiveShadow = true; W.add(m); ACC.push([x0, z0, x1, z1, w]) }, ACC = [];
   const S = C.stadium, A = C.airport, [gx0, gx1] = C.ground;
   road(gx1 - 30, S.z, S.x - S.w / 2, S.z, 14); road(A.x + 30, A.z, gx0 + 30, A.z, 14);

@@ -1,7 +1,9 @@
 # Changelog
+## v19.16 — Ponts de Paris : parapets et lampadaires
+- Parapets en pierre plus visibles (socle, mur, chaperon clair), y compris sur les ponts où le trottoir est dessiné à part (Iéna).
+- Lampadaires sur les ponts (Iéna, Bir-Hakeim…).
 ## v19.15 — Routes du stade et de l'aéroport finies
 - Les routes vers le stade et l'aéroport ont maintenant marquage au sol, bordures, trottoirs et lampadaires (avant : simple bande noire).
-- Lampadaires aussi sur les ponts de Paris.
 - Ville plus fluide : la silhouette d'immeubles au loin et les trottoirs coûtent moins cher à afficher.
 ## v19.14 — Trottoirs plus propres
 - Le trottoir va maintenant jusqu'à la façade quand l'immeuble est proche (plus de bande vide entre trottoir et immeuble).
