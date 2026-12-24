@@ -2207,7 +2207,7 @@ function enterGarage() {
 }
 function garAct(s) { if (s.a === 'sortir') return exitGarage();
   if (s.a === 'take') { V.save.car = s.car; save(); exitGarage(); callCar(true); toastV('🔑 ' + s.name + ' sortie du garage') } }
-function exitGarage() { V.inside = false; V.room = null; if (V.garG) { V.S.remove(V.garG); V.garG = null } const o = V.garOut || { x: 0, z: 0 }; V.me.g.position.set(o.x, 0, o.z); roomVis() }
+function exitGarage() { V.inside = false; V.room = null; if (V.garG) { V.S.remove(V.garG); V.garG = null } let o = V.garOut || { x: 0, z: 0 }; if (V.realR && inBuilding(V.realR, o.x, o.z)) o = escapeOut(V.realR, o.x, o.z); V.me.g.position.set(o.x, 0, o.z); roomVis() }
 // ---------------------------------------------------------------- 🌧️ MÉTÉO : certains jours il pleut (pluie autour de toi, ciel gris, sol mouillé)
 function weatherFor(d) { const r = Math.sin(d * 12.9898 + (V.save.city || '').length * 3.1) * 43758.5453; const x = r - Math.floor(r), mo = new Date().getMonth(), hiver = mo === 11 || mo <= 1, froid = !/marseille|madrid|barcelone|monaco|rome|naples|lisbonne|seville/.test(V.save.city || ''); if (V.save.wxForce) return V.save.wxForce; return x < .07 ? 'orage' : x < .22 ? 'pluie' : hiver && froid && x < .36 ? 'neige' : x < .45 ? 'nuages' : 'soleil' }
 function weatherTick(dt) {
@@ -2465,7 +2465,7 @@ function frame(now) {
   marksTick(); if (V.sky) V.sky.position.copy(V.cam.position);
   if (V.driving || V.taxi) { const c = V.taxi || V.car; const ty = c.yaw + Math.PI / 2; let d = ty - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 3) }
   if (V.fly) { const F = V.fly; let d = (F.yaw + Math.PI / 2) - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 2.5) }
-  let p = V.me.g.position, dist = V.creating && V.panelEl ? 3.6 : V.fly ? 24 : V.driving || V.taxi ? 10 : V.inside && !V.room.far ? 3.4 : 7.5, h = V.creating && V.panelEl ? 1.7 : V.fly ? 7 : V.driving || V.taxi ? 4.2 : V.inside && !V.room.far ? 2.1 : 3.6; { const Z = V.inside ? Math.min(V.zoom || 1, 1.6) : (V.zoom || 1); dist *= Z; h += (Z - 1) * dist * .32; let dd = dist; if (V.real && !V.inside && !V.fly && Z < 1.8) { for (let k = 1; k <= 10; k++) { const f = dist * k / 10; if (inBuilding(V.real, p.x - Math.sin(V.yaw) * f, p.z - Math.cos(V.yaw) * f)) { dd = Math.max(1.6, f - 1.2); break } } }   // la caméra ne traverse plus les murs
+  let p = V.me.g.position, dist = V.creating && V.panelEl ? 3.6 : V.fly ? 24 : V.driving || V.taxi ? 10 : V.inside && !V.room.far ? 3.4 : 7.5, h = V.creating && V.panelEl ? 1.7 : V.fly ? 7 : V.driving || V.taxi ? 4.2 : V.inside && !V.room.far ? 2.1 : 3.6; { const Z = V.inside ? Math.min(V.zoom || 1, 1.6) : (V.zoom || 1); dist *= Z; h += (Z - 1) * dist * .32; let dd = dist; if (V.real && !V.inside && !V.fly) { for (let k = 1; k <= 10; k++) { const f = dist * k / 10; if (inBuilding(V.real, p.x - Math.sin(V.yaw) * f, p.z - Math.cos(V.yaw) * f)) { dd = Math.max(1.6, f - 1.2); break } } }   // la caméra ne traverse plus les murs
   if (V.inside && V.room && V.room.id === 'mall' && V.MALL) { for (let k = 1; k <= 10; k++) { const f = dist * k / 10; if (!V.MALL.camOk(p.x - Math.sin(V.yaw) * f, p.z - Math.cos(V.yaw) * f)) { dd = Math.max(1.8, f - .8); break } } }
   const pi = V.pitch || 0, hh = h + pi * dd * .9, ddh = dd * (1 - Math.abs(pi) * .25);
   V.cam.position.lerp(new T.Vector3(p.x - Math.sin(V.yaw) * ddh, p.y + hh + (dist - dd) * .25, p.z - Math.cos(V.yaw) * ddh), 1 - Math.exp(-dt * (dd < dist ? 14 : 7))) } if (V.creating && V.panelEl) { const rx = Math.cos(V.yaw) * 1.1, rz = -Math.sin(V.yaw) * 1.1; V.cam.lookAt(p.x + rx, p.y + 1.25, p.z + rz) } else V.cam.lookAt(p.x, p.y + 1.4, p.z);
@@ -2473,7 +2473,7 @@ function frame(now) {
   if (V.inside && V.room.ell) ellClamp(V.cam.position, V.room.o, V.room.ell[2], V.room.ell[3]);
   if (V.inside) { const R = V.room, O = R.o; V.cam.position.x = Math.max(O.x + R.cam[0], Math.min(O.x + R.cam[1], V.cam.position.x)); V.cam.position.z = Math.max(O.z + R.cam[2], Math.min(O.z + R.cam[3], V.cam.position.z)); V.cam.position.y = Math.min(R.cy + p.y, V.cam.position.y); if (R.stand) V.cam.position.y = Math.max(V.cam.position.y, standY(V.cam.position.x - O.x, V.cam.position.z - O.z) + 1.4); V.cam.lookAt(p.x, p.y + 1.3, p.z) }
   if (V.look) V.look.o.rotation.y += dt * .6;
-  if (V.me.tag) V.me.tag.visible = !V.inside;
+  if (V.me.tag) V.me.tag.visible = false;   // pas d'étiquette flottante au-dessus de toi
   V.sun.position.set(p.x + 30, 60, p.z + 20); V.sun.target.position.set(p.x, 0, p.z);
   try { stBallTick(dt) } catch (e) {}
   if (V.stGate && !V.inside && !V.driving && !V.enterBusy && !V.paused) { const p = V.me.g.position; if (Math.hypot(p.x - V.stGate.x, p.z - V.stGate.z) < 4) { V.enterBusy = true; const sp = V.spots.find(q => q.kind === 'club') || V.stGate; fadeV(() => { enterStade(sp); V.enterBusy = false }) } }

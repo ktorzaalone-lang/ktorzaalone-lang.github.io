@@ -1,4 +1,9 @@
 # Changelog
+## v19.24 — Plus de nom flottant, caméra propre
+- Plus d'étiquette « ⭐ ton nom » au-dessus de ta tête.
+- Caméra : même en dézoomant, elle ne passe plus à l'intérieur des immeubles (elle monte au-dessus de toi à la place).
+- Sortie du garage : tu ressors toujours sur le trottoir, jamais dans un immeuble.
+
 ## v19.23 — Plus de poteaux au milieu de la rue
 - Paris, Lyon, Marseille : les lampadaires ne sont plus plantés sur la chaussée d'une rue qui croise (150 à 250 par ville étaient sur la route).
 - Les feux tricolores sont toujours posés sur le trottoir : s'il y a une autre rue à l'endroit prévu, le poteau se décale un peu plus loin ou de l'autre côté.
