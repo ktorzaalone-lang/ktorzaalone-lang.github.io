@@ -1,4 +1,12 @@
 # Changelog
+## v21.3 — Cinéma, boîte de nuit, ton chien, et plein de réglages
+- 🎬 Vraie salle de cinéma (dans le centre commercial) : tu choisis ton film, fauteuils rouges en gradins avec des spectateurs, marches lumineuses, grand écran où le film passe. Regarde tout le film ou pars quand tu veux.
+- 🪩 Boîte de nuit dans chaque grande ville (Le Sucre à Lyon, Baby Club à Marseille, Noto à Paris, Opium à Barcelone, Fabric à Londres…), ouverte de 23 h à 5 h : piste de danse lumineuse qui change de couleur, lasers, boule à facettes, DJ, plein de monde qui danse, bar, carré VIP avec banquettes.
+- 🐶 Animalerie : achète un chien (Golden, Berger allemand, Bouledogue, Husky, Doberman, Pomeranian). Il te suit partout dans la rue, ses pattes bougent, il remue la queue.
+- 📺 La télé chez toi a de vraies chaînes : Téléfoot, journal de 20 h, film du soir, gaming, clips, NBA.
+- 🔫 Pistolet : vrai bruit de tir et un cercle rouge sous la personne que tu vises.
+- 🌳 Les arbres entre la caméra et toi disparaissent : plus d'écran tout vert quand tu passes dessous.
+
 ## v21.2 — Du monde dans les magasins, des tailles différentes, le pistolet visible
 - 🔫 Quand tu tires, ton perso sort le pistolet : on le voit dans sa main, bras tendu pour viser (il le garde quelques secondes).
 - 👥 Des clients partout : dans les magasins de la rue ils flânent entre les rayons et s'arrêtent, dans les restos ils sont assis aux tables, et il y a aussi des clients dans les boutiques du centre commercial.

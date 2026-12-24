@@ -566,7 +566,8 @@ export function buildReal(R, W, T, X, V, H) {
     arb.scene.updateMatrixWorld(true); const meshes = []; arb.scene.traverse(o => { if (o.isMesh) { meshes.push(o); const m = o.material; if (m && m.map && /feuille/i.test(m.name)) { m.alphaTest = .5; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true } } });
     const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p3 = new T.Vector3(), up = new T.Vector3(0, 1, 0); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const ms = R.trees.map(([x, z]) => { const k = .85 + rnd() * .4; q.setFromAxisAngle(up, rnd() * 6.28); s.set(k, k, k); p3.set(x, 0, z); return m4.compose(p3, q, s).clone() });
-    for (const me of meshes) { const im = new T.InstancedMesh(me.geometry, me.material, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, me.matrixWorld.clone().premultiply(m))); im.castShadow = im.receiveShadow = true; W.add(im) }
+    const ims = []; for (const me of meshes) { const im = new T.InstancedMesh(me.geometry, me.material, ms.length); const full = []; ms.forEach((m, i) => { const mm = me.matrixWorld.clone().premultiply(m); full.push(mm); im.setMatrixAt(i, mm) }); im.castShadow = im.receiveShadow = true; W.add(im); ims.push({ im, full }) }
+    V.treesI = { ims, pos: R.trees, hid: new Set() };
   }).catch(e => console.warn('arbres', e));
   // le stade du club (Blender) + centre d'entraînement + terrains
   load(S.glb).then(gl => { gl.scene.position.set(S.x, 0, S.z); gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true } }); W.add(gl.scene) }).catch(e => console.warn('stade', e));
@@ -755,6 +756,8 @@ export function buildReal(R, W, T, X, V, H) {
   if (H.HOTELS) { const st = [...new Set((C.spots || []).filter(q => q[1] && q[1][0] !== '@').map(q => q[1]).concat((C.boutiques || []).map(q => q[3])))], cid = H.cityOf().id, used = [];
     const place = (i, fn) => { for (let t = 0; t < st.length * 2; t++) { const p = streetPoint(R, st[(i * 3 + 1 + t) % st.length], [.12, .88, .32, .68, .5, .2, .8][(i + t) % 7], (i + t) % 2 ? 1 : -1); if (!p || used.some(u => Math.hypot(u.x - p.x, u.z - p.z) < 16)) continue; used.push({ x: p.x, z: p.z }); fn(p); return } };
     (H.HOTELS[cid] || H.HOTELS.def).forEach((h, i) => place(i, p => { front(p, '★ ' + h[0].toUpperCase() + ' ★', h[2], h[3], 13, true); V.spots.push({ door: p.door, x: p.x, z: p.z, r: 5, kind: 'hotel', hotel: { n: h[0], st: h[1], p: h[4] }, name: h[0] }) }));
+    if (H.CLUBS) place(14, p => { const n = H.CLUBS[cid] || H.CLUBS.def; front(p, '🪩 ' + n, '#14081e', '#ff9ef0', 10, true); V.spots.push({ door: p.door, x: p.x, z: p.z, r: 5, kind: 'club_nuit', club: { n }, name: n }) });
+    place(15, p => { front(p, '🐶 ANIMALERIE', '#1d6b3a', '#ffffff', 10, true); V.spots.push({ door: p.door, x: p.x, z: p.z, r: 5, kind: 'animalerie', name: 'Animalerie' }) });
     (H.RESTOS[cid] || H.RESTOS.def).forEach((r, i) => place(i + 9, p => { front(p, r[0].toUpperCase(), '#2a1d12', '#e8cf8a', 10, true); V.spots.push({ door: p.door, x: p.x, z: p.z, r: 5, kind: 'resto', resto: { n: r[0] }, name: r[0] }) })) }
   for (const [name, type, bg, where, f, side] of C.boutiques || []) { const p = streetPoint(R, where, f, side); if (!p) continue; front(p, name, bg, '#ffffff', 10);
     const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const ox = Math.cos(p.face), oz = -Math.sin(p.face);
