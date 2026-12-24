@@ -1,4 +1,11 @@
 # Changelog
+## v20.3 — Le coach vous parle, vrai banc, simuler le match
+- 🧢 Réunion d'avant-match et discours au vestiaire en 3D : tu es assis à ton casier avec tes coéquipiers, le coach se tient devant le tableau tactique, il parle et fait des gestes, la caméra passe de toi au coach puis au groupe. À la fin, tu prends la parole ou tu restes concentré.
+- 🚶 Entrée des joueurs beaucoup plus rapide et naturelle, avec de vrais visages différents, plusieurs corpulences et des tailles variées.
+- 🪑 Si tu commences remplaçant, tu ne joues plus le match à la place de l'équipe : tu regardes depuis le banc, et c'est à toi seulement quand le coach te fait entrer.
+- ⏩ Dans le menu Pause du match : « Simuler la fin du match ». Le score final dépend du temps restant et de la force des deux équipes.
+- ⏱️ Vitesse du temps plus douce : ×1, ×3, ×10, ×30 (avant ça sautait direct à ×60).
+
 ## v20.2 — Chez toi pour de vrai, la vie de tous les jours
 - 🚪 Devant chez toi : plus de « trucs » qui flottent. Une vraie porte en bois avec encadrement en pierre, collée au mur de l'immeuble, et le garage dans le même mur. Tu marches dans la porte et tu rentres, sans bouton. Pareil pour les magasins, les restos, la gare et le commissariat.
 - 🏠 Ton appart : une vraie porte d'entrée (elle s'ouvre quand tu t'approches, tu sors en marchant dedans), une salle de bain fermée avec WC, lavabo, miroir éclairé et douche à l'italienne, et une vraie cuisine : frigo américain, four, plaques, évier, machine à café, micro-ondes, fruits, baguette.
