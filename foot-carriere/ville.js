@@ -256,6 +256,7 @@ async function loadModel() {
   let hb = null; SRC.traverse(o => { if (o.isBone && /Hips$/.test(o.name) && !hb) hb = o });
   const hx = hb ? hb.position.x : 0, hy = hb ? hb.position.y : 0;
   g.animations.forEach(c => { c.tracks.forEach(t => { if (/Hips\.position$/.test(t.name)) { const v = t.values; for (let i = 0; i < v.length; i += 3) { v[i] = hx; v[i + 1] = hy } } }); CLIPS[c.name] = c });
+  try { if (CLIPS.course && !CLIPS.marche) CLIPS.marche = makeWalk(CLIPS.course, CLIPS.idle) } catch (e) { console.warn('marche', e) }
   const bb = new T.Box3().setFromObject(SRC, true); SCALE = 1.8 / Math.max(.1, bb.max.y - bb.min.y);
   // coiffures et barbes faites dans Blender (même squelette que le joueur)
   VET = {}; try { const v = await new Promise((ok, ko) => new X.GLTFLoader().load('3d/vetements.glb', ok, undefined, ko)); v.scene.updateMatrixWorld(true); v.scene.traverse(o => { const k = o.isSkinnedMesh && (o.name.match(/^(Top|Bot|Shoe)_[A-Za-z0-9]+/) || [])[0]; if (k) VET[k] = o }) } catch (e) { console.warn('vêtements', e) }
@@ -355,13 +356,13 @@ function persoSrc(id) {
   return PERSO[id] = PERSO[id] || new Promise((ok, ko) => new X.GLTFLoader().load('3d/persos/' + id + '.glb', ok, undefined, ko)).then(g => {
     g.scene.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false; const M = m.material, a = ALPHA_MAT.test(M.name); M.transparent = false; M.depthWrite = true; M.opacity = 1; M.alphaTest = a ? .5 : 0; M.side = a ? T.DoubleSide : T.FrontSide });
     const rt = makeRetargeter(X.SU.clone(SRC), g.scene), clips = {};
-    for (const k of ['idle', 'course']) if (CLIPS[k]) clips[k] = rt(CLIPS[k]);
+    for (const k of ['idle', 'course', 'marche']) if (CLIPS[k]) clips[k] = rt(CLIPS[k]);
     return { scene: g.scene, clips };
   });
 }
 async function makePerso(id) {
   const s = await persoSrc(id), root = X.SU.clone(s.scene); root.traverse(o => { if (o.isMesh) o.frustumCulled = false });
-  const mixer = new T.AnimationMixer(root), A = { idle: mixer.clipAction(s.clips.idle), course: mixer.clipAction(s.clips.course) };
+  const mixer = new T.AnimationMixer(root), A = { idle: mixer.clipAction(s.clips.idle), course: mixer.clipAction(s.clips.course) }; if (s.clips.marche) { A.marche = mixer.clipAction(s.clips.marche); A.marche.play(); A.marche.setEffectiveWeight(0) }
   A.idle.play(); A.course.play(); A.course.setEffectiveWeight(0); A.idle.time = Math.random() * 2;
   const g = new T.Group(); g.add(root);
   const blob = new T.Mesh(new T.CircleGeometry(.4, 16).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .28, depthWrite: false })); blob.position.y = .02; g.add(blob);
@@ -404,9 +405,22 @@ function makePerson(look) {
   const blob = new T.Mesh(new T.CircleGeometry(.45, 16).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .3, depthWrite: false })); blob.position.y = .02; g.add(blob);
   return { g, root, mixer, A, v: 0 };
 }
+// 🚶 une vraie marche (dérivée de la course : foulée et balancement des bras réduits, tronc plus droit) pour les passants
+function makeWalk(run, idle) {
+  const tracks = run.tracks.map(t => { const c = t.clone(), v = c.values;
+    if (/quaternion$/.test(t.name)) { const ref = idle && idle.tracks.find(q => q.name === t.name), r0 = ref ? ref.values : v, q0 = new T.Quaternion(r0[0], r0[1], r0[2], r0[3]), q = new T.Quaternion(), k = /Spine|Neck|Head/.test(t.name) ? .25 : /Arm|Hand|Shoulder/.test(t.name) ? .4 : .55;
+      for (let i = 0; i < v.length; i += 4) { q.set(v[i], v[i + 1], v[i + 2], v[i + 3]); q.copy(q0.clone().slerp(q, k)); v[i] = q.x; v[i + 1] = q.y; v[i + 2] = q.z; v[i + 3] = q.w } }
+    else if (/position$/.test(t.name)) { let m = 0; const n = v.length / 3; for (let i = 2; i < v.length; i += 3) m += v[i] / n; for (let i = 2; i < v.length; i += 3) v[i] = m + (v[i] - m) * .35 }
+    return c });
+  return new T.AnimationClip('marche', run.duration, tracks);
+}
 function animate(P, speed, dt) {
   const m = Math.min(1, speed / 1.2); P.v += (m - P.v) * Math.min(1, dt * 8);
-  P.A.course.setEffectiveWeight(P.v); P.A.course.timeScale = Math.max(.6, Math.min(2.2, speed / 3)); P.A.idle.setEffectiveWeight(1 - P.v);
+  const W = P.A.marche;
+  if (!W && P.mixer && CLIPS && CLIPS.marche && !P.real) { P.A.marche = P.mixer.clipAction(CLIPS.marche); P.A.marche.play(); P.A.marche.setEffectiveWeight(0) }
+  const w = P.A.marche, walk = w && speed < 2.8 ? 1 : 0; P.w = (P.w || 0) + (walk - (P.w || 0)) * Math.min(1, dt * 6);
+  if (w) { w.setEffectiveWeight(P.v * P.w); w.timeScale = Math.max(.55, Math.min(1.5, speed / 1.45)) }
+  P.A.course.setEffectiveWeight(P.v * (w ? 1 - P.w : 1)); P.A.course.timeScale = Math.max(.6, Math.min(2.2, speed / 3)); P.A.idle.setEffectiveWeight(1 - P.v);
   P.mixer.update(dt);
 }
 
@@ -2535,6 +2549,7 @@ function onAction() {
   if (s.kind === 'mallEnter' && V.MALL) { const D = V.mallDoor; if (D && !D.open) { D.open = true; toastV('🚪 Les portes s\'ouvrent…'); setTimeout(() => { if (!V.inside && V.MALL) { if (V.gps) gpsStop(); fadeV(() => V.MALL.enter(s)) } }, 900); return } if (V.gps) gpsStop(); return fadeV(() => V.MALL.enter(s)) }
   if (s.kind === 'vis' && V.IMMO) return V.IMMO.act(s.a);
   if (s.kind === 'sh') return s.a === 'sortir' ? exitShoeShop() : checkout();
+  if (s.kind === 'food' && V.MALL && !V.inside) { const FC = { boulangerie: ['#f3e3c3', '#1c1a17'], fastfood: ['#c4161c', '#fff4e0'], pizzeria: ['#0a5aa6', '#f4efe6'], supermarche: ['#0f4c9c', '#f2f4f7'] }[s.food] || ['#333', '#eee']; return fadeV(() => V.MALL.store([s.name, '#' + s.food, FC[0], FC[1]], { x: s.x, z: s.z + 2 })) }
   if (s.kind === 'food') return s.food === 'boulangerie' && V.VIE ? V.VIE.boulangerie() : food(s.food);
   if (s.kind === 'pilot') return startFlight();
   if (s.kind === 'shop') return s.shop === 'chaussures' ? enterShoeShop(s) : s.shop === 'luxe' ? enterLux(s) : shop(s.shop);
@@ -2605,7 +2620,7 @@ function frame(now) {
       const g = n.P.g, d = g.position.distanceTo(me), talky = n.role !== 'passant' || n.fan;
       const vis = !V.inside && d < 70; if (g.visible !== vis) g.visible = vis; if (!vis) { if (n.cool > 0) n.cool = Math.max(0, n.cool - dt); }
       // un passant peut te reconnaître (plus tu es populaire, plus ça arrive) : il vient te demander une photo
-      if (n.role === 'passant' && !n.fan && !n.seen && d < 8 && !V.driving && !V.fly && !V.inside) { n.seen = true; if (!V.wanted && Math.random() < .12 + pop / 100 * .35) { n.fan = true; n.asked = false; n.fanT = 14; fanTag(n, true) } }
+      if (n.role === 'passant' && !n.fan && !n.seen && d < 8 && !V.driving && !V.fly && !V.inside) { n.seen = true; if (!V.wanted && (V.fanNext || 0) < performance.now() && Math.random() < .05 + pop / 100 * .12) { V.fanNext = performance.now() + (75 + Math.random() * 120) * 1000; n.fan = true; n.asked = false; n.fanT = 14; fanTag(n, true) } }
       if (d > 14) n.seen = false;
       if (n.fan) { n.fanT -= dt; if (n.fanT <= 0 || V.driving) { n.fan = false; fanTag(n, false); n.cool = 60 } }
       const stop = (talky && d < 2.4) || n.mode !== 'walk' || n.pause > 0;
@@ -2743,7 +2758,7 @@ export async function open(api) {
   V.HOT = null; try { V.HOT = makeHotels({ V, T, makePerson, randLook: k => randLook(k || Object.values(V.api.KIT_IMG || {})), animate, seatPose, panel, closePanel, exitCar, roomVis, toastV, fadeV, pay, save, hud, advance, sleep, hm, cityId: () => cityOf().id, blackout: (t, ms, cb) => V.VIE ? V.VIE.blackout(t, ms, cb) : cb && cb() }) } catch (e) { console.error('hôtels indisponibles', e) }
   V.IMMO = null; try { const M = await import('./immo.js' + new URL(import.meta.url).search); V.IMMO = M.makeImmo({ V, HOUSES, IN, buildInterior, makePerson, label, animate, panel, closePanel, toastV, pay, save, hud, advance, gpsStart, cityOf, exitCar }) } catch (e) { console.error('immobilier indisponible', e); V.IMMO = null }
   V.HWY = null; try { const M = await import('./autoroute.js' + new URL(import.meta.url).search); V.HWY = M.makeHighway({ V, T, panel, closePanel, toastV, pay, save, hud, advance, eur, carMesh, sign, canvasTex, arrive: (C, m) => arriveIn(C, m), CITIES, cityOf, callCar, syncCar, buzz }) } catch (e) { console.error('autoroute', e) }
-  V.MALL = null; try { const M = await import('./mall.js' + new URL(import.meta.url).search); V.MALL = M.makeMall({ V, T, label, cityId: () => cityOf().id, makePerson, randLook: () => randLook(Object.values(V.api.KIT_IMG)), animate, panel, closePanel, toastV, save, pay, advance, food, shop, hud, relook: () => relooking(), rebuildMe: () => { rebuildMe(); net.sendLook && net.sendLook() } }) } catch (e) { console.error('centre commercial', e) }
+  V.MALL = null; try { const M = await import('./mall.js' + new URL(import.meta.url).search); V.MALL = M.makeMall({ V, T, label, cityId: () => cityOf().id, makePerson, randLook: () => randLook(Object.values(V.api.KIT_IMG)), animate, panel, closePanel, toastV, save, pay, advance, food: k => k === 'boulangerie' && V.VIE ? V.VIE.boulangerie() : food(k), shop, hud, relook: () => relooking(), rebuildMe: () => { rebuildMe(); net.sendLook && net.sendLook() } }) } catch (e) { console.error('centre commercial', e) }
   if (api.halftime) { V.realR = null; V.real = null; V.world = new T.Group(); V.S.add(V.world); V.homes = V.homes || {}; V.spots = []; V.solids = []; V.npcs = []; V.traffic = null; rebuildMe(); bindControls(); V.root.querySelector('.vload').remove(); V.on = true; V.last = 0; requestAnimationFrame(frame); halftimeVest(api.halftime); return }
   syncWeek(); V.realR = await loadRealSafe(cityOf().id); V.world = buildCity(V.S); setDay(); try { buildMarks() } catch (e) { console.warn('repères', e) }
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);

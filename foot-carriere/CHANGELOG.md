@@ -1,4 +1,9 @@
 # Changelog
+## v21.1 — Une ville plus vraie
+- 🚶 Les passants marchent pour de vrai : nouvelle animation de marche (foulée normale, bras qui balancent doucement, tronc droit) au lieu de courir au ralenti. Les joggeurs courent toujours.
+- ✍️ Les fans sont beaucoup plus rares : de temps en temps quelqu'un te reconnaît, mais plus à chaque coin de rue (au maximum une fois toutes les 1 à 3 minutes, plus souvent si tu es très populaire).
+- 🍔 Les restos de la rue (McDonald's, Domino's, PAUL, Carrefour City) ont maintenant un vrai intérieur : porte vitrée, comptoir, menu lumineux, tables et chaises, vendeur. Tu entres en marchant dans la porte.
+
 ## v21.0 — Nouvelles voitures
 - 🚗 Toutes les voitures sont refaites (la tienne, le trafic, les voitures garées, le taxi) : carrosserie arrondie et galbée avec de vrais passages de roues, peinture vernie qui brille, vitres teintées, toit couleur carrosserie, rétroviseurs, poignées chromées, phares LED effilés, bandeau de feux arrière rouge, calandre, diffuseur et échappements, jantes à branches avec étriers rouges.
 - 🏎️ Chaque modèle a sa silhouette : citadine, berline, break, SUV, Classe G cubique avec roue de secours, 911, coupé sport avec becquet, supercar Lamborghini / Ferrari avec aileron, Bugatti.
