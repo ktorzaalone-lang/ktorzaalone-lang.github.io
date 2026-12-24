@@ -1,4 +1,10 @@
 # Changelog
+## v21.2 — Du monde dans les magasins, des tailles différentes, le pistolet visible
+- 🔫 Quand tu tires, ton perso sort le pistolet : on le voit dans sa main, bras tendu pour viser (il le garde quelques secondes).
+- 👥 Des clients partout : dans les magasins de la rue ils flânent entre les rayons et s'arrêtent, dans les restos ils sont assis aux tables, et il y a aussi des clients dans les boutiques du centre commercial.
+- 📐 Les magasins de la rue n'ont plus tous la même taille : Carrefour très grand, Apple Store et Intersport grands, McDonald's moyen, PAUL petit, etc. Les rayons, les tables et la caisse s'adaptent.
+- 🛒 Supermarché : rayons pleins de produits, frigos vitrés au fond, caisses avec tapis, caddies.
+
 ## v21.1 — Une ville plus vraie
 - 🚶 Les passants marchent pour de vrai : nouvelle animation de marche (foulée normale, bras qui balancent doucement, tronc droit) au lieu de courir au ralenti. Les joggeurs courent toujours.
 - ✍️ Les fans sont beaucoup plus rares : de temps en temps quelqu'un te reconnaît, mais plus à chaque coin de rue (au maximum une fois toutes les 1 à 3 minutes, plus souvent si tu es très populaire).

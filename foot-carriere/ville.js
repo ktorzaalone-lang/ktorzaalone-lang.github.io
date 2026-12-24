@@ -1915,7 +1915,7 @@ function punch() {
 function kick() { if (V.inside && V.room && V.room.id === 'appart' && !V.seated && !V.paused) { attackAnim('kick'); buzz(30); setTimeout(() => smashIn(), 220); return } if (V.inside && V.room && V.room.id === 'stade' && V.stBall && !V.seated) { attackAnim('kick'); buzz(30); setTimeout(() => ballShoot(true), 180); return } if (V.inside || V.driving || V.taxi || V.seated || V.paused) return; attackAnim('kick'); buzz(30); setTimeout(() => { const n = npcFront(2.2, .8); if (!n) return; knock(n, false); toastV('🦶 Coup de pied !'); crime(1, 'agression') }, 300) }
 function shoot() {
   if (V.inside || V.taxi || V.seated || V.paused) return; if (!V.save.gun) return toastV('🔫 Tu n\'as pas de pistolet');
-  V.punchK = { t: 0, left: false, hook: false }; buzz(60); const p = V.me.g.position, f = V.me.g.rotation.y;
+  V.gunT = performance.now() + 6000; buzz(60); const p = V.me.g.position, f = V.me.g.rotation.y;
   // flash + trace de la balle
   const n = npcFront(32, .18), L = n ? n.P.g.position.distanceTo(p) : 30, geo = new T.BufferGeometry().setFromPoints([new T.Vector3(p.x + Math.sin(f) * .6, 1.3, p.z + Math.cos(f) * .6), new T.Vector3(p.x + Math.sin(f) * L, 1.2, p.z + Math.cos(f) * L)]);
   const tr = new T.Line(geo, new T.LineBasicMaterial({ color: 0xffe08a })); V.S.add(tr); const fl = new T.PointLight(0xffc860, 40, 8); fl.position.set(p.x + Math.sin(f) * .7, 1.4, p.z + Math.cos(f) * .7); V.S.add(fl); setTimeout(() => { V.S.remove(tr); V.S.remove(fl) }, 90);
@@ -2118,6 +2118,18 @@ function coachTalk(o, cb) {
     else if (sh === 1) { V.cam.position.set(VS.x - 1.1 + Math.sin(CT.t * .2) * .2, 1.72, VS.z + 2.4); V.cam.lookAt(hx, 1.62, hz) }
     else { V.cam.position.set(VS.x + .6, 1.9, VS.z + 3.2); V.cam.lookAt(VS.x - 2.5, .9, VS.z - 4.3) } };
   V.ct = CT; next();
+}
+// ---------------------------------------------------------------- 🔫 le pistolet dans la main, bras tendu quand tu vises / tires
+function gunPose(P, on) {
+  const hand = boneOf(P, 'RightHand'); if (!hand) return;
+  if (!P.gunM) { const g = new T.Group(), mb = new T.MeshStandardMaterial({ color: 0x1a1b1e, metalness: .7, roughness: .35 }), mg = new T.MeshStandardMaterial({ color: 0x2a2b2f, roughness: .7 });
+    const add = (w, h, d, m, x, y, z, rx = 0) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.x = rx; g.add(o) };
+    add(.032, .035, .19, mb, 0, .05, .06); add(.03, .03, .17, mg, 0, .022, .055); add(.03, .11, .045, mg, 0, -.02, -.02, -.25); add(.008, .02, .04, mb, 0, .0, .02); const mz = new T.Mesh(new T.CylinderGeometry(.007, .007, .02, 8), mb); mz.rotation.x = Math.PI / 2; mz.position.set(0, .05, .16); g.add(mz);
+    hand.updateWorldMatrix(true, false); const ws = new T.Vector3(); hand.getWorldScale(ws); g.scale.setScalar(1 / (ws.x || 1)); g.position.set(0, .08 / (ws.x || 1), .03 / (ws.x || 1)); g.rotation.set(-Math.PI / 2, 0, 0); hand.add(g); P.gunM = g }
+  P.gunM.visible = on; if (!on) return;
+  const f = P.g.rotation.y, fw = new T.Vector3(Math.sin(f), 0, Math.cos(f));
+  aimBone(boneOf(P, 'RightArm'), boneOf(P, 'RightForeArm'), fw.clone().add(new T.Vector3(0, .05, 0)).normalize(), 1);
+  aimBone(boneOf(P, 'RightForeArm'), boneOf(P, 'RightHand'), fw.clone().add(new T.Vector3(0, .02, 0)).normalize(), 1);
 }
 // ---------------------------------------------------------------- 📱 le perso tient vraiment son téléphone en main quand tu l'utilises
 function phonePose(P, on) {
@@ -2675,6 +2687,7 @@ function frame(now) {
   if (V.ct) try { V.ct.tick(dt) } catch (e) { console.warn('coach', e) }
   if (V.trip) try { V.trip.tick(dt) } catch (e) { console.warn('voyage', e) }
   if (V.me) phonePose(V.me, !!(V.phoneOpen || V.phoneHold > now) && !V.driving && !V.seated);
+  if (V.me) try { gunPose(V.me, !!V.save.gun && (V.gunT || 0) > now && !V.driving && !V.seated && !V.inside) } catch (e) {}
   V.r.render(V.S, V.cam);
   if (V.look) { V.r.autoClear = false; V.r.clearDepth(); V.r.render(V.lookS, V.lookC); V.r.autoClear = true }
 }
@@ -2758,7 +2771,7 @@ export async function open(api) {
   V.HOT = null; try { V.HOT = makeHotels({ V, T, makePerson, randLook: k => randLook(k || Object.values(V.api.KIT_IMG || {})), animate, seatPose, panel, closePanel, exitCar, roomVis, toastV, fadeV, pay, save, hud, advance, sleep, hm, cityId: () => cityOf().id, blackout: (t, ms, cb) => V.VIE ? V.VIE.blackout(t, ms, cb) : cb && cb() }) } catch (e) { console.error('hôtels indisponibles', e) }
   V.IMMO = null; try { const M = await import('./immo.js' + new URL(import.meta.url).search); V.IMMO = M.makeImmo({ V, HOUSES, IN, buildInterior, makePerson, label, animate, panel, closePanel, toastV, pay, save, hud, advance, gpsStart, cityOf, exitCar }) } catch (e) { console.error('immobilier indisponible', e); V.IMMO = null }
   V.HWY = null; try { const M = await import('./autoroute.js' + new URL(import.meta.url).search); V.HWY = M.makeHighway({ V, T, panel, closePanel, toastV, pay, save, hud, advance, eur, carMesh, sign, canvasTex, arrive: (C, m) => arriveIn(C, m), CITIES, cityOf, callCar, syncCar, buzz }) } catch (e) { console.error('autoroute', e) }
-  V.MALL = null; try { const M = await import('./mall.js' + new URL(import.meta.url).search); V.MALL = M.makeMall({ V, T, label, cityId: () => cityOf().id, makePerson, randLook: () => randLook(Object.values(V.api.KIT_IMG)), animate, panel, closePanel, toastV, save, pay, advance, food: k => k === 'boulangerie' && V.VIE ? V.VIE.boulangerie() : food(k), shop, hud, relook: () => relooking(), rebuildMe: () => { rebuildMe(); net.sendLook && net.sendLook() } }) } catch (e) { console.error('centre commercial', e) }
+  V.MALL = null; try { const M = await import('./mall.js' + new URL(import.meta.url).search); V.MALL = M.makeMall({ V, T, label, cityId: () => cityOf().id, makePerson, seatPose, randLook: () => randLook(Object.values(V.api.KIT_IMG)), animate, panel, closePanel, toastV, save, pay, advance, food: k => k === 'boulangerie' && V.VIE ? V.VIE.boulangerie() : food(k), shop, hud, relook: () => relooking(), rebuildMe: () => { rebuildMe(); net.sendLook && net.sendLook() } }) } catch (e) { console.error('centre commercial', e) }
   if (api.halftime) { V.realR = null; V.real = null; V.world = new T.Group(); V.S.add(V.world); V.homes = V.homes || {}; V.spots = []; V.solids = []; V.npcs = []; V.traffic = null; rebuildMe(); bindControls(); V.root.querySelector('.vload').remove(); V.on = true; V.last = 0; requestAnimationFrame(frame); halftimeVest(api.halftime); return }
   syncWeek(); V.realR = await loadRealSafe(cityOf().id); V.world = buildCity(V.S); setDay(); try { buildMarks() } catch (e) { console.warn('repères', e) }
   rebuildMe(); const h = V.homes[V.save.home] || [0, 0]; V.me.g.position.set(h[0], 0, h[1] + 2); V.yaw = Math.PI; V.cam.position.set(h[0], 6, h[1] + 12);

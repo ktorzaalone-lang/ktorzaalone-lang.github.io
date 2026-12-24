@@ -8,7 +8,7 @@ import { makeFit } from './amenagement.js';
 const eur = n => Math.round(n).toLocaleString('fr-FR') + ' €';
 export const MO = { x: 9000, z: 0 };                 // origine de l'intérieur (loin de la ville)
 const FLOOR_Y = [0, 6.5, 13];
-const SW = 11, SD = 8, CZ = 11;                      // largeur / profondeur d'un magasin, demi-largeur du couloir
+let SW = 11, SD = 8; const CZ = 11;                      // largeur / profondeur d'un magasin, demi-largeur du couloir
 const XS = [-30, -18, -6, 6, 18, 30];               // centres des magasins le long du couloir
 
 // catalogue par type de magasin (prix réalistes)
@@ -227,7 +227,7 @@ export function makeMall(X) {
     box(SW, .1, SD, M({ color: 0xffffff, emissive: 0xfffaf0, emissiveIntensity: .55 }), sx, y + 5.2, side * (CZ + SD / 2));
     // rayons avec produits (couleurs selon le type)
     const palette = { sport: [0xffffff, 0x111111, 0xd7263d, 0x1f4f9c], jordan: [0xb0001e, 0x111111, 0xffffff], luxe: [0x3b2a1a, 0xc9a25c, 0x111111, 0xe9dccb], montre: [0xc9a25c, 0xd9d9d9], bijou: [0xe9c46a, 0xdfe7ef], parfum: [0xf2c6d0, 0xc9a25c, 0xe8e2d6], tech: [0x1c1d22, 0xd0d4da, 0x3a7bd5], mode: [0x2a3550, 0xd9cfc0, 0x8b1a1a, 0x6f747c, 0xf2f2f2, 0x1c1c1c, 0x4d6b3c], chaussures: [0xffffff, 0x111111, 0xb0001e, 0x1f4f9c, 0xe9e2d6], baskets: [0xffffff, 0x111111, 0xb0001e, 0x1f4f9c, 0xe9e2d6, 0x2f7d32], maillots: [0x0b2a6e, 0xffffff, 0xd7263d, 0x111111], jouet: [0xe3000b, 0xffd500, 0x0057a8, 0x00a651], optique: [0x111111, 0xc9a25c, 0x6f747c], livre: [0x8b1a1a, 0x1f4f9c, 0xe9dccb, 0x2f7d32] }[type.replace(/^[@#]/, '')] || [0xdddddd, 0x999999];
-    let fitted = false; try { fitted = FIT.fit(G, type, name, y, sx, side, bg) } catch (e) { console.warn('aménagement', e) }
+    let fitted = false; try { fitted = FIT.fit(G, type, name, y, sx, side, bg, SW, SD) } catch (e) { console.warn('aménagement', e) }
     if (!fitted && !wares(type.replace(/^[@#]/, '') === 'maillots' ? 'sport' : type.replace(/^@chaussures$/, 'baskets'), f, sx, side, palette)) for (let r = 0; r < 3; r++) { box(SW - 2, .08, .5, M({ color: 0xffffff, roughness: .4 }), sx, y + 1 + r * 1.1, zb - side * .5);
       for (let k = 0; k < 7; k++) box(.6, .5, .35, M({ color: palette[(k + r) % palette.length], roughness: .5 }), sx - 4 + k * 1.33, y + 1.3 + r * 1.1, zb - side * .5) }
     bladeSign(f, sx, side, name, bg);
@@ -247,6 +247,7 @@ export function makeMall(X) {
     doors.push({ f, x: sx, z: zf, L: dL, R: dR, o: 0, open: false, away: 0 }); V.mallSpots.push({ x: sx, z: side * (CZ - 1.3), f, r: 2.2, kind: 'mall', a: 'door', door: doors.length - 1, ic: '🚪 Porte · ' + name });
     // vendeur
     const P = X.makePerson(Object.assign(X.randLook(), { col: bg })); P.g.position.set(O0.x + sx + 3, y, O0.z + zb - side * 3.4); P.g.rotation.y = side < 0 ? 0 : Math.PI; V.S.add(P.g); npcs.push({ P, f, still: true });
+    if (Math.random() < .6) { const C2 = X.makePerson(X.randLook()); C2.g.position.set(O0.x + sx + (Math.random() - .5) * (SW - 4), y, O0.z + side * (CZ + 2 + Math.random() * (SD - 4.5))); C2.g.rotation.y = Math.random() * 6.28; V.S.add(C2.g); npcs.push({ P: C2, f, still: true }) }
     V.mallSpots.push({ x: sx, z: zb - side * 3.2, f, r: 2.6, kind: 'mall', a: 'shop', S, name, ic: '🛍️ ' + name });
     V.mallSpots.push({ x: sx, z: side * (CZ + 1.4), f, r: 1.6, kind: 'mall', a: 'door', door: doors.length - 1, ic: '🚪 Sortir du magasin' });
     if (/sport|jordan|luxe|mode|maillots|chaussures|baskets/.test(type)) { const cx = sx - SW / 2 + 1.4, cz = zb - side * 1.3, cur = M({ color: bg, roughness: .9 }), wd = M({ color: 0xe8e2d6, roughness: .6 });
@@ -298,17 +299,25 @@ export function makeMall(X) {
   function store(S, out) {
     if (SG2) { V.S.remove(SG2); for (const n of sNpcs) V.S.remove(n.P.g) } sNpcs = [];
     const G0 = G, N0 = npcs.length, D0 = doors.length, S0 = V.mallSpots.length, I0 = Object.assign({}, INST); for (const k in INST) delete INST[k];
+    const ty = S[1], SZ = { '#supermarche': [24, 18], '@apple': [18, 13], '@maillots': [17, 13], '#fastfood': [15, 11], '#pizzeria': [13, 11], '#boulangerie': [9, 7.5], mode: [14, 11], sport: [15, 12], baskets: [12, 10], parfum: [10, 8], luxe: [13, 10], tech: [16, 12] }[ty] || [12, 9];
+    SW = SZ[0]; SD = SZ[1]; const sw = SW, sd = SD;
     G = new T.Group(); G.position.set(SO.x, 0, SO.z); V.S.add(G); O0 = SO;
     shopFront(0, 0, -1, S); box(SW + 2, .1, 6, M({ color: 0x9a958d }), 0, -.05, -CZ + 3); finishInst();
     const sp = V.mallSpots.splice(S0); const d = doors.splice(D0)[0]; if (d) { d.L.position.x = -.78 - 1.5; d.R.position.x = .78 + 1.5 }
-    sNpcs = npcs.splice(N0); SG2 = G; G = G0; O0 = MO; for (const k in INST) delete INST[k]; Object.assign(INST, I0);
+    sNpcs = npcs.splice(N0);
+    // des clients : assis aux tables dans les restos, qui flânent dans les rayons ailleurs
+    { const food = ty[0] === '#' && ty !== '#supermarche', kx = sw / 11, kd = sd / 8, n = Math.max(3, Math.min(10, Math.round(sw * sd / 28)));
+      if (food) { const T5 = [[-3.6, 2.2], [-.6, 2.2], [2.4, 2.2], [-2.1, 4.2], [1.0, 4.2]]; for (const [tx, td] of T5) for (const s2 of [-1, 1]) { if (Math.random() < .35) continue; const P = X.makePerson(X.randLook()); P.g.position.set(SO.x + (tx + s2 * .72) * kx, -.05, SO.z - (CZ + td * kd)); P.g.rotation.y = s2 < 0 ? Math.PI / 2 : -Math.PI / 2; V.S.add(P.g); try { X.animate(P, 0, .2); X.seatPose && X.seatPose(P) } catch (e) {} sNpcs.push({ P, still: true, frozen: true }) } }
+      for (let k = 0; k < (food ? 2 : n); k++) { const P = X.makePerson(X.randLook()), x = (Math.random() - .5) * (sw - 3), z = -(CZ + 1.5 + Math.random() * (sd - 4.5)); P.g.position.set(SO.x + x, 0, SO.z + z); P.g.rotation.y = Math.random() * 6.28; V.S.add(P.g); sNpcs.push({ P, wander: { sw, sd, t: Math.random() * 4 } }) } }
+    SW = 11; SD = 8;
+    SG2 = G; G = G0; O0 = MO; for (const k in INST) delete INST[k]; Object.assign(INST, I0);
     const vend = sp.find(q => q.a === 'shop');
-    V.storeOut = out; V.inside = true; V.room = { id: 'store', o: SO, b: [-SW / 2 + .6, SW / 2 - .6, -CZ - SD + .7, -CZ + 2.5], cam: [-SW / 2 + .3, SW / 2 - .3, -CZ - SD + .4, -CZ + 4], cy: 4.6, spots: sp.filter(q => q.a === 'shop').concat([{ x: 0, z: -CZ + 1.8, r: 1.8, kind: 'mall', a: 'storeOut', ic: '🚪 Sortir' }]), solids: [], name: '🛍️ ' + S[0],
-      custom: p => { const lx = p.x - SO.x, lz = p.z - SO.z, inside = Math.abs(lx) < SW / 2 - .6 && lz < -CZ - .2 && lz > -CZ - SD + .7, door = Math.abs(lx) < 1.3 && lz <= -CZ + 2.5 && lz >= -CZ - .5; if (!inside && !door) { p.x = V.storePrev ? V.storePrev.x : SO.x; p.z = V.storePrev ? V.storePrev.z : SO.z - CZ - 2 } V.storePrev = { x: p.x, z: p.z } } };
+    V.storeOut = out; V.inside = true; V.room = { id: 'store', o: SO, b: [-sw / 2 + .6, sw / 2 - .6, -CZ - sd + .7, -CZ + 2.5], cam: [-sw / 2 + .3, sw / 2 - .3, -CZ - sd + .4, -CZ + 4], cy: 4.6, spots: sp.filter(q => q.a === 'shop').concat([{ x: 0, z: -CZ + 1.8, r: 1.8, kind: 'mall', a: 'storeOut', ic: '🚪 Sortir' }]), solids: [], name: '🛍️ ' + S[0],
+      custom: p => { const lx = p.x - SO.x, lz = p.z - SO.z, inside = Math.abs(lx) < sw / 2 - .6 && lz < -CZ - .2 && lz > -CZ - sd + .7, door = Math.abs(lx) < 1.3 && lz <= -CZ + 2.5 && lz >= -CZ - .5; if (!inside && !door) { p.x = V.storePrev ? V.storePrev.x : SO.x; p.z = V.storePrev ? V.storePrev.z : SO.z - CZ - 2 } V.storePrev = { x: p.x, z: p.z } } };
     const p = V.me.g.position; p.set(SO.x, 0, SO.z - CZ + 1.5); V.storePrev = { x: p.x, z: p.z }; V.yaw = Math.PI; V.me.g.rotation.y = Math.PI; V.cam.position.set(p.x, 2.5, p.z + 4);
     X.toastV('🛍️ Bienvenue chez ' + S[0] + ' · regarde les rayons, le vendeur est au fond');
   }
-  function storeTick(dt) { if (!SG2) return; const on = V.inside && V.room && V.room.id === 'store'; SG2.visible = on; for (const n of sNpcs) { n.P.g.visible = on; if (on && !n.frozen) X.animate(n.P, 0, dt) } }
+  function storeTick(dt) { if (!SG2) return; const on = V.inside && V.room && V.room.id === 'store'; SG2.visible = on; for (const n of sNpcs) { n.P.g.visible = on; if (on && n.wander) { const W = n.wander, g = n.P.g.position; W.t -= dt; if (W.t <= 0 && !W.to) { W.to = { x: SO.x + (Math.random() - .5) * (W.sw - 3), z: SO.z - (CZ + 1.5 + Math.random() * (W.sd - 4.5)) } } if (W.to) { const dx = W.to.x - g.x, dz = W.to.z - g.z, d = Math.hypot(dx, dz); if (d < .2) { W.to = null; W.t = 2 + Math.random() * 5 } else { g.x += dx / d * 1.1 * dt; g.z += dz / d * 1.1 * dt; n.P.g.rotation.y = Math.atan2(dx, dz); X.animate(n.P, 1.1, dt); continue } } } if (on && !n.frozen) X.animate(n.P, 0, dt) } }
   function storeExit() { V.inside = false; V.room = null; const o = V.storeOut || { x: 0, z: 0 }; V.me.g.position.set(o.x, 0, o.z); V.yaw = Math.PI }
 
   // collisions : couloir + intérieurs de magasins, on ne passe que par les portes ; l'atrium est vide aux étages

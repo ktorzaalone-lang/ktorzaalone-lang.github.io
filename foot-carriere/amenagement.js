@@ -21,20 +21,20 @@ export function makeFit(T) {
   const tint = (hex, rough = .5) => mat('c' + hex + rough, { color: hex, roughness: rough });
 
   // ---- un « chantier » par magasin : on pose des pièces, puis on fusionne par matériau
-  function job(G, y, sx, side) {
+  function job(G, y, sx, side, kx = 1, kd = 1) {
     const parts = new Map(), Q = new T.Quaternion(), E = new T.Euler(), V3 = new T.Vector3(), S3 = new T.Vector3(1, 1, 1), M4 = new T.Matrix4();
     const zIn = d => side * (11 + d);   // CZ = 11 : profondeur depuis la vitrine
     // put(geo, mat, x local depuis le centre du magasin, y, d = profondeur depuis la vitrine, ry)  — ry=0 : face au couloir
     const put = (geo, m, x, yy, d, ry = 0, rx = 0, rz = 0) => { const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); if (!g.attributes.uv) g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); if (!g.attributes.normal) g.computeVertexNormals();
-      E.set(rx, ry + (side > 0 ? Math.PI : 0), rz); Q.setFromEuler(E); V3.set(sx + (side > 0 ? -x : x), y + yy, zIn(d)); M4.compose(V3, Q, S3); g.applyMatrix4(M4); if (!parts.has(m)) parts.set(m, []); parts.get(m).push(g) };
-    const B = (w, h, d, m, x, yy, dd, ry, rx, rz) => put(new T.BoxGeometry(w, h, d), m, x, yy, dd, ry, rx, rz);
+      E.set(rx, ry + (side > 0 ? Math.PI : 0), rz); Q.setFromEuler(E); V3.set(sx + (side > 0 ? -x : x) * kx, y + yy, zIn(d * kd)); M4.compose(V3, Q, S3); g.applyMatrix4(M4); if (!parts.has(m)) parts.set(m, []); parts.get(m).push(g) };
+    const B = (w, h, d, m, x, yy, dd, ry, rx, rz) => put(new T.BoxGeometry(w >= 8 ? w * kx : w, h, d >= 5 ? d * kd : d), m, x, yy, dd, ry, rx, rz);
     const R = (w, h, d, r, m, x, yy, dd, ry) => put(rbox(w, h, d, r), m, x, yy, dd, ry);
     const C = (rt, rb, h, m, x, yy, dd, seg = 16, rx = 0, rz = 0) => put(new T.CylinderGeometry(rt, rb, h, seg), m, x, yy, dd, 0, rx, rz);
     const S = (r, m, x, yy, dd, sx2 = 1, sy = 1, sz = 1) => { const g = new T.SphereGeometry(r, 14, 10); g.scale(sx2, sy, sz); put(g, m, x, yy, dd) };
     const done = () => { for (const [m, L] of parts) { try { const g = mergeGeometries(L, false); if (!g) continue; const o = new T.Mesh(g, m); o.receiveShadow = true; G.add(o) } catch (e) { console.warn('fit', e) } } };
     const plant = (x, d, h = 1.2) => { C(.22, .17, .45, M.white(), x, .23, d); for (let k = 0; k < 7; k++) put(new T.ConeGeometry(.1, h * .8, 4), M.plant(), x + Math.cos(k) * .06, .45 + h * .4, d + Math.sin(k) * .06, k, .35, 0) };
     // ---- la caisse de chaque magasin : comptoir arrondi, plateau, terminal, écran
-    const caisse = (col) => { const k = side > 0 ? -1 : 1; R(3.0, 1.0, .75, .08, tint(col, .4), 3 * k, .5, 5.6); R(3.15, .06, .85, .02, M.marble(), 3 * k, 1.03, 5.6); B(.32, .22, .03, M.screen(), 3.6 * k, 1.25, 5.45, 0, -.3); B(.04, .18, .04, M.black(), 3.6 * k, 1.1, 5.5); B(.09, .03, .15, M.black(), 2.6 * k, 1.08, 5.45); B(.36, .05, .26, M.black(), 2.3 * k, 1.08, 5.55) };
+    const caisse = (col) => { const k = (side > 0 ? -1 : 1) / kx, cd = (8 * kd - 2.4) / kd; R(3.0, 1.0, .75, .08, tint(col, .4), 3 * k, .5, cd); R(3.15, .06, .85, .02, M.marble(), 3 * k, 1.03, cd); B(.32, .22, .03, M.screen(), 3.6 * k, 1.25, cd - .15, 0, -.3); B(.04, .18, .04, M.black(), 3.6 * k, 1.1, cd - .1); B(.09, .03, .15, M.black(), 2.6 * k, 1.08, cd - .15); B(.36, .05, .26, M.black(), 2.3 * k, 1.08, cd - .05) };
     return { B, R, C, S, put, plant, caisse, done, M };
   }
 
@@ -44,10 +44,11 @@ export function makeFit(T) {
   const books = cv(512, 128, (q, w, h) => { let x = 0; while (x < w) { const bw = 6 + Math.random() * 10; q.fillStyle = `hsl(${Math.random() * 360 | 0},${40 + Math.random() * 30 | 0}%,${25 + Math.random() * 35 | 0}%)`; q.fillRect(x, 8 + Math.random() * 14, bw - 1, h); q.fillStyle = 'rgba(255,255,255,.5)'; q.fillRect(x + 1, 40, bw - 3, 3); x += bw } });
   const toys = cv(512, 128, (q, w, h) => { const C = ['#e3000b', '#ffd500', '#0057b8', '#00a651', '#ff7a00', '#e2007a']; let x = 0; while (x < w) { const bw = 30 + Math.random() * 40, bh = 50 + Math.random() * 70; q.fillStyle = C[Math.random() * C.length | 0]; q.fillRect(x, h - bh, bw - 3, bh); q.fillStyle = 'rgba(255,255,255,.85)'; q.fillRect(x + 5, h - bh + 8, bw - 13, 10); x += bw } });
   const posters = ['ÉTOILE FILANTE', 'LA DERNIÈRE PASSE', 'NUIT À LYON', 'L\'ÉQUIPE'].map((t, i) => cv(128, 192, (q, w, h) => { const g = q.createLinearGradient(0, 0, 0, h); g.addColorStop(0, ['#1b2a6b', '#7a1b1b', '#0d3b2e', '#3b1b6b'][i]); g.addColorStop(1, '#050608'); q.fillStyle = g; q.fillRect(0, 0, w, h); q.fillStyle = '#ffd34d'; q.font = '800 15px Arial'; q.textAlign = 'center'; q.fillText(t, w / 2, h - 24); q.fillStyle = 'rgba(255,255,255,.25)'; q.beginPath(); q.arc(w / 2, h * .42, 34, 0, 7); q.fill() }));
+  const prods = cv(512, 256, (q, w, h) => { const C = ['#e3001b', '#ffd500', '#0057b8', '#00a651', '#ff7a00', '#ffffff', '#6b3a1a', '#e2007a']; for (let r = 0; r < 4; r++) { q.fillStyle = '#ddd'; q.fillRect(0, r * 64 + 58, w, 6); let x = 0; while (x < w) { const bw = 10 + Math.random() * 18, bh = 24 + Math.random() * 30; q.fillStyle = C[Math.random() * C.length | 0]; q.fillRect(x, r * 64 + 58 - bh, bw - 2, bh); x += bw } } });
   const menu = cv(512, 192, (q, w, h) => { q.fillStyle = '#16181c'; q.fillRect(0, 0, w, h); q.fillStyle = '#ffd34d'; q.font = '800 26px Arial'; q.fillText('MENU', 20, 36); q.fillStyle = '#fff'; q.font = '500 18px Arial'; ['Formule midi ........ 12,90 €', 'Plat du jour ........ 10,50 €', 'Boisson ............. 2,90 €', 'Dessert ............. 4,20 €', 'Café ................ 1,90 €'].forEach((t, i) => q.fillText(t, 20, 70 + i * 24)) });
 
-  function fit(G, type, name, y, sx, side, bg) {
-    const J = job(G, y, sx, side), { B, R, C, S, put, plant, caisse, M: K } = J; const t = type.replace(/^[@#]/, ''), food = type[0] === '#';
+  function fit(G, type, name, y, sx, side, bg, sw = 11, sd = 8) {
+    const J = job(G, y, sx, side, sw / 11, sd / 8), { B, R, C, S, put, plant, caisse, M: K } = J; const t = type.replace(/^[@#]/, ''), food = type[0] === '#';
     let ok = true;
     if (t === 'coiffeur') {
       // sol en damier, 3 postes : miroir éclairé, tablette, fauteuil de barbier
@@ -98,6 +99,13 @@ export function makeFit(T) {
       B(10.4, 2.6, .4, K.woodD(), 0, 1.3, 7.7); for (let r = 0; r < 5; r++) put(new T.PlaneGeometry(10.2, .42), bm, 0, .4 + r * .5, 7.49, 0);
       for (const x of [-1.8, 1.2]) { R(2, .85, 1.1, .04, K.wood(), x, .43, 3.6); for (let k = 0; k < 8; k++) R(.26, .04 + (k % 3) * .02, .36, .01, tint([0xd7263d, 0x1f4f9c, 0xffffff, 0x2e7d5b][k % 4], .6), x - .7 + (k % 4) * .46, .88 + (k % 3) * .02, 3.35 + Math.floor(k / 4) * .5) }
       R(1.6, .45, .7, .1, K.fab(), -3.6, .3, 1.5); plant(3.6, 1.2);
+    } else if (t === 'supermarche') {
+      // rayons (gondoles) pleins de produits, frigos vitrés au fond, caisses avec tapis
+      const pm = mat('prod', { map: prods, roughness: .6 });
+      for (let k = 0; k < 4; k++) { const x = -3.9 + k * 2.2; B(.9, 1.7, 4.2, K.white(), x, .85, 3.9); for (const s2 of [-1, 1]) put(new T.PlaneGeometry(4.1, 1.55), pm, x + s2 * .46, .9, 3.9, s2 * Math.PI / 2); B(.95, .06, 4.3, tint(0xe3001b, .5), x, 1.73, 3.9) }
+      for (let k = 0; k < 5; k++) { const x = -4.2 + k * 2.1; B(2, 2.2, .7, K.white(), x, 1.1, 7.5); B(1.9, 1.9, .03, mat('frigo', { color: 0xcfe8f2, transparent: true, opacity: .45, emissive: 0x5a7a9a, emissiveIntensity: .35, roughness: .05 }), x, 1.15, 7.13); put(new T.PlaneGeometry(1.8, 1.7), pm, x, 1.15, 7.2, 0) }
+      for (let k = 0; k < 2; k++) { const x = -3.5 + k * 2.4; R(1.8, .85, .7, .04, K.white(), x, .43, 1.2); B(1.4, .02, .45, K.black(), x - .1, .87, 1.2); B(.3, .25, .03, K.screen(), x + .7, 1.05, 1.05, 0, -.3) }
+      for (let k = 0; k < 4; k++) { B(.55, .02, .8, K.chrome(), 4.4, .55 + k * .02, 1.6 + k * .22) }
     } else if (food) {
       // comptoir vitrine, tableau menu lumineux, tables et chaises, plantes
       R(5.2, 1.05, .8, .06, tint(bg, .4), -1.2, .52, 6.6); B(5.3, .05, .9, K.marble(), -1.2, 1.07, 6.6); B(3.2, .5, .7, K.glass(), -2, 1.35, 6.5); B(3.1, .04, .6, K.glow(), -2, 1.6, 6.5);
