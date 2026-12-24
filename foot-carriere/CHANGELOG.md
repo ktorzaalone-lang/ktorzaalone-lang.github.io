@@ -1,4 +1,9 @@
 # Changelog
+## v19.28 — Jour de match peaufiné
+- Entrée des joueurs : caméra au bord du tunnel, plus de boutons par-dessus l'image.
+- Mi-temps : tes coéquipiers sont assis devant leurs casiers et le coach est là ; caméra et boutons rangés (seulement le chrono et les actions du vestiaire).
+- Arrivé en retard : le score du match tient compte des buts déjà marqués avant ton arrivée.
+
 ## v19.27 — Jour de match en vrai
 - 🚸 Entrée des joueurs : les deux équipes sortent du tunnel en file, chaque joueur tient la main d'un enfant d'escorte, puis tout le monde s'aligne au milieu du terrain.
 - ⏸️ Mi-temps : coup de sifflet, tout le monde rentre au vestiaire. Tu y es en vrai : maillot propre, douche, eau ou boisson, discours du coach… et un chrono de reprise. Si tu reviens en retard, la 2e mi-temps a déjà commencé sans toi.
