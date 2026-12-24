@@ -1,4 +1,8 @@
 # Changelog
+## v19.23 — Plus de poteaux au milieu de la rue
+- Paris, Lyon, Marseille : les lampadaires ne sont plus plantés sur la chaussée d'une rue qui croise (150 à 250 par ville étaient sur la route).
+- Les feux tricolores sont toujours posés sur le trottoir : s'il y a une autre rue à l'endroit prévu, le poteau se décale un peu plus loin ou de l'autre côté.
+
 ## v19.22 — Carrefours propres
 - Paris, Lyon, Marseille : aux carrefours, les bouts de bordure et de trottoir ne dépassent plus dans la rue qui croise (ils s'arrêtent au bord de la chaussée).
 

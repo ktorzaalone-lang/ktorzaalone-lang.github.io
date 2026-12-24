@@ -242,6 +242,10 @@ export async function loadReal(id) {
 
 export function inside(pts, x, z) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c } return c }
 export function onBridge(R, x, z, not) { const L = R.bgrid && R.bgrid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const [ax, az, bx, bz, w, r] of L) { if (r === not) continue; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if ((ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2 < w * w) return r } return null }
+// vrai si (x,z) est sur la chaussée d'une rue carrossable (autre que `not`), marge m en plus de la demi-largeur
+export function onCarRoad(R, x, z, m = 0, not) { if (!R.cgrid) { R.cgrid = new Map(); for (const r of R.roads) { if (!r.car || r.bridge) continue; for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], w = r.half + 2, sg = [ax, az, bx, bz, r.half, r];
+      for (let cx = Math.floor((Math.min(ax, bx) - w) / CELL); cx <= Math.floor((Math.max(ax, bx) + w) / CELL); cx++) for (let cz = Math.floor((Math.min(az, bz) - w) / CELL); cz <= Math.floor((Math.max(az, bz) + w) / CELL); cz++) { const k = cx + ',' + cz; (R.cgrid.get(k) || R.cgrid.set(k, []).get(k)).push(sg) } } } }
+  const L = R.cgrid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const [ax, az, bx, bz, w, r] of L) { if (r === not) continue; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), W = w + m; if ((ax + dx * t - x) ** 2 + (az + dz * t - z) ** 2 < W * W) return r } return null }
 export function inWater(R, x, z) { const L = R.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const P of L) if (P.water && x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && inside(P.pts, x, z)) return true; return false }
 export function inBuilding(R, x, z) { const L = R.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (L) for (const P of L) if (x >= P.x0 && x <= P.x1 && z >= P.z0 && z <= P.z1 && inside(P.pts, x, z)) { if (P.water && onBridge(R, x, z)) continue; return P } return null }
 
@@ -738,7 +742,7 @@ export function buildReal(R, W, T, X, V, H) {
     for (const r of R.roads) { if (!r.car || r.half < 4 || n > 900) continue; let acc = 14;
       for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .5) continue; const ux = (bx - ax) / L, uz = (bz - az) / L;
         for (; acc < L; acc += 28) { for (const sd of [1, -1]) { const off = r.half + 1.3, x = ax + ux * acc - uz * off * sd, z = az + uz * acc + ux * off * sd;
-            if (!inGround(C, x, z) || inBuilding(R, x, z)) continue; H.place('lampadaire', x, z, Math.atan2(uz * sd, -ux * sd) + Math.PI / 2, 1); n++ } }
+            if (!inGround(C, x, z) || inBuilding(R, x, z) || onCarRoad(R, x, z, .6)) continue; H.place('lampadaire', x, z, Math.atan2(uz * sd, -ux * sd) + Math.PI / 2, 1); n++ } }
         acc -= L } } }
   if (H.finalize) H.finalize(W);
   // vrai centre commercial de la ville (Westfield La Part-Dieu, Centre Bourse…)
@@ -898,8 +902,10 @@ export function makeStreetLife(R, T, W, models, C) {
       const others = Math.max(...L.filter(e => e[0] !== v).map(e => e[2])), st = others + 2.2, cx = J[0] + dx * st, cz = J[1] + dz * st, ry = -Math.atan2(dz, dx);
       // passage piéton : bandes blanches parallèles à la rue, sur toute la largeur
       if (!ZC.some(([zx, zz, zh]) => Math.hypot(zx - cx, zz - cz) < Math.max(6, zh + half))) { ZC.push([cx, cz, half]); for (let w = -half + .4; w <= half - .4; w += 1.1) zebra.push([cx - dz * w, .05, cz + dx * w, ry, 2.6, .55]) }   // jamais deux passages piétons l'un sur l'autre
-      if (hasL) { const sx = cx - dz * (-(half + .6)) + dx * 1.4, sz = cz + dx * (-(half + .6)) + dz * 1.4, g = lightGroup(-dx, -dz), fr = Math.atan2(dx, dz);   // feu face aux voitures qui arrivent
-        poles.push([sx, 1.6, sz, 0]); heads.push([sx, 3.3, sz, fr]); for (let k = 0; k < 3; k++) lamp[g * 3 + k].push([sx + dx * .13, 3.62 - k * .3, sz + dz * .13, fr]) } } });
+      if (hasL) { let sx = 0, sz = 0, ok = false;   // poteau du feu sur le trottoir, jamais sur la chaussée d'une autre rue
+          for (const [lo, al] of [[-1, 1.4], [-1, 4], [1, 1.4], [-1, 7], [1, 4], [1, 7]]) { sx = cx + dz * (half + .6) * -lo + dx * al; sz = cz - dx * (half + .6) * -lo + dz * al; if (!onCarRoad(R, sx, sz, .25)) { ok = true; break } }
+          if (ok) { const g = lightGroup(-dx, -dz), fr = Math.atan2(dx, dz);   // feu face aux voitures qui arrivent
+            poles.push([sx, 1.6, sz, 0]); heads.push([sx, 3.3, sz, fr]); for (let k = 0; k < 3; k++) lamp[g * 3 + k].push([sx + dx * .13, 3.62 - k * .3, sz + dz * .13, fr]) } } } });
   const mk = c => new T.MeshStandardMaterial({ color: 0x222222, emissive: c, emissiveIntensity: 0 });
   out.mats = [mk(0xff2a2a), mk(0xffb020), mk(0x22ff66), mk(0xff2a2a), mk(0xffb020), mk(0x22ff66)];
   Mi(new T.CylinderGeometry(.07, .08, 3.2, 8), new T.MeshStandardMaterial({ color: 0x2a2c30, metalness: .5, roughness: .5 }), poles);
