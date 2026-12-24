@@ -49,7 +49,7 @@ export function makeDoors(t, ctx) {
   T = t; X = ctx; const V = X.V, R = X.R || V.real; if (!R) return null;
   const spots = V.spots || [], list = [];
   for (const P of R.polys) {
-    if (P.water) continue; const A = (P.x1 - P.x0) * (P.z1 - P.z0); if (A < 45 || A > 9000) continue;
+    if (P.water || P.fill) continue; const A = (P.x1 - P.x0) * (P.z1 - P.z0); if (A < 45 || A > 9000) continue;
     let best = null, bs = 0;
     for (let i = 0; i < P.pts.length - 1; i++) {
       const [ax, az] = P.pts[i], [bx, bz] = P.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < 3.4) continue;

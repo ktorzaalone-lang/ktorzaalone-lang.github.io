@@ -1,4 +1,7 @@
 # Changelog
+## v19.17 — Plus de grand vide autour de la ville
+- Paris, Lyon, Marseille : entre le quartier et le bord de la carte, là où il n'y avait que de l'herbe, des pâtés d'immeubles avec leur trottoir bordent maintenant les routes qui sortent de la ville, jusqu'à la silhouette au loin.
+- Ces immeubles sont pleins (on ne passe pas à travers) et ne sont jamais posés sur une rue, un arbre, l'eau, le stade, l'aéroport, les maisons avec jardin ni un lieu du jeu.
 ## v19.16 — Ponts de Paris : parapets et lampadaires
 - Parapets en pierre plus visibles (socle, mur, chaperon clair), y compris sur les ponts où le trottoir est dessiné à part (Iéna).
 - Lampadaires sur les ponts (Iéna, Bir-Hakeim…).
