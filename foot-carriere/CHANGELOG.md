@@ -1,4 +1,7 @@
 # Changelog
+## v19.20 — Trottoirs propres dans les virages
+- Paris, Lyon, Marseille : dans les rues qui tournent, la bordure et le trottoir sont maintenant raccordés en coin (plus de trou triangulaire côté extérieur, plus de bordure qui dépasse dans le trottoir côté intérieur).
+
 ## v19.19 — Bitume propre
 - Paris, Lyon, Marseille : le bitume des rues n'est plus étiré en traînées ni rapiécé en carrés aux jonctions, la texture est maintenant continue partout.
 

@@ -428,26 +428,42 @@ export function buildReal(R, W, T, X, V, H) {
   const paveM = mat(0x9a958d); paveM.polygonOffset = true; paveM.polygonOffsetFactor = 2; paveM.polygonOffsetUnits = 4;   // le trottoir passe toujours sous la route (plus de sol qui scintille)
   for (const [gx0, gx1, gz0, gz1] of GR(C)) { const pave = new T.Mesh(new T.PlaneGeometry(gx1 - gx0, gz1 - gz0).rotateX(-Math.PI / 2), paveM); pave.position.set((gx0 + gx1) / 2, .01, (gz0 + gz1) / 2); pave.receiveShadow = true; W.add(pave) }
   // vraies bordures de trottoir le long des rues + lignes blanches au milieu des grandes avenues
-  { const kerb = [], dash = [], walk = [], SGd = new Map(), GC = 20, key = (x, z) => Math.floor(x / GC) + ',' + Math.floor(z / GC);
+  { const kerb = [], dash = [], walk = [], walkJ = [], SGd = new Map(), GC = 20, key = (x, z) => Math.floor(x / GC) + ',' + Math.floor(z / GC);
     for (const r of R.roads) { if (!r.car) continue; for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1]; for (let cx = Math.floor(Math.min(ax, bx) / GC) - 1; cx <= Math.floor(Math.max(ax, bx) / GC) + 1; cx++) for (let cz = Math.floor(Math.min(az, bz) / GC) - 1; cz <= Math.floor(Math.max(az, bz) / GC) + 1; cz++) { const k = cx + ',' + cz; (SGd.get(k) || SGd.set(k, []).get(k)).push([r, ax, az, bx, bz]) } } }
     const onOther = (x, z, r0) => { for (const [r, ax, az, bx, bz] of SGd.get(key(x, z)) || []) { if (r === r0) continue; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r.half + .4) return true } return false };
     for (const r of R.roads) { if (!r.car || r.half < 3) continue;
       for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .8) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, mx = (ax + bx) / 2, mz = (az + bz) / 2, ry = -Math.atan2(uz, ux);
         if (!inGround(C, mx, mz)) continue;
         // bordure coupée en morceaux de ~3 m : on n'en pose pas là où une autre rue croise (carrefours ouverts)
-        const n = Math.max(1, Math.round(L / 3)), cl = L / n;
-        for (const sd of [1, -1]) for (let k = 0; k < n; k++) { const t = (k + .5) * cl, x = ax + ux * t - uz * r.half * sd, z = az + uz * t + ux * r.half * sd; if (onOther(x, z, r)) continue; kerb.push([x, z, ry, cl + .05]);
-          const wx = x - uz * 1.75 * sd, wz = z + ux * 1.75 * sd; if (onOther(wx, wz, r) || inBuilding(R, wx, wz)) continue;
+        const n = Math.max(1, Math.round(L / 3));
+        // côté intérieur d'un virage : la bordure s'arrête là où elle rencontre celle du tronçon voisin (plus de bordure qui dépasse dans le trottoir)
+        const tanAt = (v, o) => { if (v <= 0 || v >= r.pts.length - 1) return 0; const [px, pz] = r.pts[v - 1], [qx, qz] = r.pts[v], [sx, sz] = r.pts[v + 1], l1 = Math.hypot(qx - px, qz - pz), l2 = Math.hypot(sx - qx, sz - qz); if (l1 < 1.5 || l2 < 1.5) return 0;
+          const c1x = (qx - px) / l1, c1z = (qz - pz) / l1, c2x = (sx - qx) / l2, c2z = (sz - qz) / l2, cth = c1x * c2x + c1z * c2z; if (cth > .99 || cth < .2) return 0; return (o.x * (o.end ? c2x : -c1x) + o.z * (o.end ? c2z : -c1z)) > 0 ? Math.sqrt((1 - cth) / (1 + cth)) : 0 };
+        for (const sd of [1, -1]) { const nx = -uz * sd, nz = ux * sd, tS = tanAt(i, { x: nx, z: nz }), tE = tanAt(i + 1, { x: nx, z: nz, end: 1 });
+          const rng = c => { let a = tS * c, b = tE * c; if (a + b > L - .6) { const f = Math.max(0, L - .6) / (a + b); a *= f; b *= f } return [a, (L - a - b) / n] };
+          const [ka, cl] = rng(r.half), [wa, wcl] = rng(r.half + 1.75);
+        for (let k = 0; k < n; k++) { const t = ka + (k + .5) * cl, x = ax + ux * t - uz * r.half * sd, z = az + uz * t + ux * r.half * sd; if (onOther(x, z, r)) continue; kerb.push([x, z, ry, cl + .05]);
+          const t2 = wa + (k + .5) * wcl, x2 = ax + ux * t2 - uz * r.half * sd, z2 = az + uz * t2 + ux * r.half * sd;
+          const wx = x2 - uz * 1.75 * sd, wz = z2 + ux * 1.75 * sd; if (onOther(wx, wz, r) || inBuilding(R, wx, wz)) continue;
           // le trottoir va jusqu'à la façade (plus de bande d'herbe entre trottoir et immeuble)
-          let wd = 3.2; for (let d = 3.6; d <= 9; d += .6) { const px = x - uz * d * sd, pz = z + ux * d * sd; if (onOther(px, pz, r)) break; if (inBuilding(R, px, pz)) { wd = d - .15 + .3; break } }
-          const ns = Math.max(1, Math.round(wd / 3.2)), sw = wd / ns; for (let j = 0; j < ns; j++) { const o = .15 + sw * (j + .5); walk.push([x - uz * o * sd, z + ux * o * sd, ry, cl + .05, sw / 3.2]) } }
-        if (r.half >= 5.5) for (let t = 2; t < L - 1; t += 9) dash.push([ax + ux * t + ux * 1.5, az + uz * t + uz * 1.5, ry, 3]) } }
+          let wd = 3.2; for (let d = 3.6; d <= 9; d += .6) { const px = x2 - uz * d * sd, pz = z2 + ux * d * sd; if (onOther(px, pz, r)) break; if (inBuilding(R, px, pz)) { wd = d - .15 + .3; break } }
+          const ns = Math.max(1, Math.round(wd / 3.2)), sw = wd / ns; for (let j = 0; j < ns; j++) { const o = .15 + sw * (j + .5); walk.push([x2 - uz * o * sd, z2 + ux * o * sd, ry, wcl + .05, sw / 3.2]) } } }
+        if (r.half >= 5.5) for (let t = 2; t < L - 1; t += 9) dash.push([ax + ux * t + ux * 1.5, az + uz * t + uz * 1.5, ry, 3]) }
+      // virages : bordure et trottoir raccordés en onglet côté extérieur (plus de trou en coin dans le trottoir)
+      for (let i = 1; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i - 1], [vx, vz] = r.pts[i], [bx, bz] = r.pts[i + 1], L1 = Math.hypot(vx - ax, vz - az), L2 = Math.hypot(bx - vx, bz - vz); if (L1 < 1.5 || L2 < 1.5 || !inGround(C, vx, vz)) continue;
+        const u1x = (vx - ax) / L1, u1z = (vz - az) / L1, u2x = (bx - vx) / L2, u2z = (bz - vz) / L2, cth = u1x * u2x + u1z * u2z; if (cth > .99 || cth < .2) continue;
+        for (const sd of [1, -1]) { const n1x = -u1z * sd, n1z = u1x * sd, n2x = -u2z * sd, n2z = u2x * sd; if (n1x * u2x + n1z * u2z >= 0) continue;   // côté intérieur : déjà recouvert
+          let nbx = n1x + n2x, nbz = n1z + n2z; const nl = Math.hypot(nbx, nbz) || 1; nbx /= nl; nbz /= nl; const cs = nbx * n1x + nbz * n1z; if (cs < .5) continue;
+          const seg = (c, out, y0, wd) => { const p1x = vx + n1x * c, p1z = vz + n1z * c, p2x = vx + n2x * c, p2z = vz + n2z * c, mx = vx + nbx * c / cs, mz = vz + nbz * c / cs;
+            for (const [qx, qz] of [[p1x, p1z], [p2x, p2z]]) { const l = Math.hypot(mx - qx, mz - qz); if (l < .05) continue; out.push([(mx + qx) / 2, (mz + qz) / 2, -Math.atan2(mz - qz, mx - qx), l + (wd ? .02 : .3), wd]) } };
+          const kx = vx + nbx * r.half / cs, kz = vz + nbz * r.half / cs; if (onOther(kx, kz, r)) continue; seg(r.half, kerb, 0, 0);
+          const c = r.half + .15 + 1.6, ox = vx + nbx * (c + 1.7) / cs, oz = vz + nbz * (c + 1.7) / cs; if (onOther(ox, oz, r) || inBuilding(R, ox, oz) || inBuilding(R, vx + nbx * c / cs, vz + nbz * c / cs)) continue; seg(c, walkJ, 0, 1) } } }
     const put = (list, geo, m, y) => { if (!list.length) return; const im = new T.InstancedMesh(geo, m, list.length), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
       list.forEach(([x, z, ry, L, Wd], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd || 1); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; W.add(im) };
     put(kerb, new T.BoxGeometry(1, .14, .3), mat(0xc9c5bc, .8), .07);
     // trottoir surélevé (dalles) le long des rues
     const dal = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#a8a49c'; q.fillRect(0, 0, 128, 128); for (let i = 0; i < 600; i++) { const v = 140 + Math.random() * 40 | 0; q.fillStyle = `rgba(${v},${v - 4},${v - 10},.4)`; q.fillRect(Math.random() * 128, Math.random() * 128, 2, 2) } q.strokeStyle = 'rgba(70,66,60,.45)'; q.lineWidth = 2; q.strokeRect(1, 1, 126, 62); q.strokeRect(1, 65, 126, 62); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t })();
-    put(walk, new T.BoxGeometry(1, .1, 3.2), new T.MeshStandardMaterial({ map: dal, roughness: .9 }), .05);
+    const dalM = new T.MeshStandardMaterial({ map: dal, roughness: .9 }); put(walk, new T.BoxGeometry(1, .1, 3.2), dalM, .05); put(walkJ, new T.BoxGeometry(1, .1, 3.2), dalM, .053);
     const dm = new T.MeshBasicMaterial({ color: 0xe8e8e8 }); dm.polygonOffset = true; dm.polygonOffsetFactor = -2; dm.polygonOffsetUnits = -4; put(dash, new T.PlaneGeometry(1, .18).rotateX(-Math.PI / 2), dm, .045) }
   // plans d'eau (Vieux-Port…) : surface d'eau + quai
   const eauM = new T.MeshStandardMaterial({ color: 0x14506a, roughness: .08, metalness: .25, transparent: true, opacity: .93 });
