@@ -1,4 +1,7 @@
 # Changelog
+## v19.19 — Bitume propre
+- Paris, Lyon, Marseille : le bitume des rues n'est plus étiré en traînées ni rapiécé en carrés aux jonctions, la texture est maintenant continue partout.
+
 ## v19.18 — Passages piétons propres
 - Aux grands carrefours (Trocadéro, places en étoile…), deux passages piétons ne se superposent plus en gribouillis blanc.
 

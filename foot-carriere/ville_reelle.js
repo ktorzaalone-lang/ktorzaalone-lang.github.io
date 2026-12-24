@@ -516,7 +516,17 @@ export function buildReal(R, W, T, X, V, H) {
     kinds.forEach((K, k) => { if (!per[k].length) return; K.traverse(me => { if (!me.isMesh) return; const im = new T.InstancedMesh(me.geometry, me.material, per[k].length); per[k].forEach((m, i) => im.setMatrixAt(i, me.matrixWorld.clone().premultiply(m))); im.castShadow = true; W.add(im) }) });
   }).catch(e => console.warn('bateaux', e));
   const cur = V.world;
-  for (const u of C.glb) load(u).then(gl => { gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = !/Routes/i.test(o.name); const m = o.material; if (m && o.geometry.attributes.color && !/Routes|Eau|Gazon|asphalt/i.test(m.name + o.name)) m.vertexColors = true;   // chaque immeuble a sa teinte (pierre, ocre, rose, gris…)
+  // asphalte des rues : texture projetée à plat dans le monde (plus de bitume étiré en traînées ni de rapiéçage aux jonctions)
+  const roadUV = o => { try { const g = o.geometry, P = g.attributes.position, U = g.attributes.uv, I = g.index; if (!P || !U) return; const n = P.count, v = new T.Vector3(), W3 = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); W3[i * 3] = v.x; W3[i * 3 + 1] = v.y; W3[i * 3 + 2] = v.z }
+      const nt = I ? I.count / 3 : n / 3, rs = [], step = Math.max(1, Math.floor(nt / 4000));
+      for (let t = 0; t < nt; t += step) { const a = I ? I.getX(t * 3) : t * 3, b = I ? I.getX(t * 3 + 1) : t * 3 + 1, c = I ? I.getX(t * 3 + 2) : t * 3 + 2;
+        const wa = Math.abs((W3[b * 3] - W3[a * 3]) * (W3[c * 3 + 2] - W3[a * 3 + 2]) - (W3[c * 3] - W3[a * 3]) * (W3[b * 3 + 2] - W3[a * 3 + 2])); if (wa < 1) continue;
+        const ua = Math.abs((U.getX(b) - U.getX(a)) * (U.getY(c) - U.getY(a)) - (U.getX(c) - U.getX(a)) * (U.getY(b) - U.getY(a))); if (ua > 0) rs.push(Math.sqrt(ua / wa)) }
+      rs.sort((a, b) => a - b); let k = rs.length ? rs[rs.length >> 1] : .25; if (!(k > .02 && k < 2)) k = .25;
+      const uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { uv[i * 2] = W3[i * 3] * k; uv[i * 2 + 1] = -W3[i * 3 + 2] * k }
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2)); V.roadK = k } catch (e) { console.warn('uv routes', e) } };
+  for (const u of C.glb) load(u).then(gl => { gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; if (o.material && /asphalt/i.test(o.material.name)) roadUV(o); o.castShadow = !/Routes/i.test(o.name); const m = o.material; if (m && o.geometry.attributes.color && !/Routes|Eau|Gazon|asphalt/i.test(m.name + o.name)) m.vertexColors = true;   // chaque immeuble a sa teinte (pierre, ocre, rose, gris…)
       if (m) { if (m.map) m.map.anisotropy = V.aniso || 4; if (m.metalness > .3 && !/Eau/i.test(m.name)) { m.metalness = .1; m.roughness = .3; m.emissive = new T.Color(0x0b1a26) } if (/Eau|Gazon/i.test(m.name)) { m.side = T.DoubleSide; o.castShadow = false } if (/Eau/i.test(m.name)) { m.color.setRGB(.08, .32, .40); m.metalness = .2; m.roughness = .12 } } } }); W.add(gl.scene) }).catch(e => console.warn('ville réelle', u, e));
   load(C.tree).then(arb => {
     arb.scene.updateMatrixWorld(true); const meshes = []; arb.scene.traverse(o => { if (o.isMesh) { meshes.push(o); const m = o.material; if (m && m.map && /feuille/i.test(m.name)) { m.alphaTest = .5; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true } } });
