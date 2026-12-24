@@ -859,13 +859,13 @@ export function makeTraffic(R, T, W, models, n = 22) {
 // mobilier des carrefours : feux tricolores (qui changent vraiment), passages piétons ; voitures garées le long des avenues
 export function makeStreetLife(R, T, W, models, C) {
   const N = carNet(R), D = N.D, out = { parked: [], lamps: [] };
-  const poles = [], heads = [], lamp = [[], [], [], [], [], []], zebra = [];
+  const poles = [], heads = [], lamp = [[], [], [], [], [], []], zebra = [], ZC = [];
   const Mi = (geo, mat, L) => { if (!L.length) return null; const im = new T.InstancedMesh(geo, mat, L.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(); L.forEach(([x, y, z, ry, sx, sz], i) => { e.set(0, ry || 0, 0); q.setFromEuler(e); v.set(x, y, z); s.set(sx || 1, 1, sz || 1); m4.compose(v, q, s); im.setMatrixAt(i, m4) }); W.add(im); return im };
   D.forEach((L, j) => { if (L.length < 3) return; const J = R.nodes[j]; if (!inGround(C, J[0], J[1])) return; const hasL = N.lights.has(j);
     for (const [v, d, half] of L) { const B = R.nodes[v], ux = B[0] - J[0], uz = B[1] - J[1], ul = Math.hypot(ux, uz) || 1, dx = ux / ul, dz = uz / ul; if (ul < 14) continue;
       const others = Math.max(...L.filter(e => e[0] !== v).map(e => e[2])), st = others + 2.2, cx = J[0] + dx * st, cz = J[1] + dz * st, ry = -Math.atan2(dz, dx);
       // passage piéton : bandes blanches parallèles à la rue, sur toute la largeur
-      for (let w = -half + .4; w <= half - .4; w += 1.1) zebra.push([cx - dz * w, .05, cz + dx * w, ry, 2.6, .55]);
+      if (!ZC.some(([zx, zz, zh]) => Math.hypot(zx - cx, zz - cz) < Math.max(6, zh + half))) { ZC.push([cx, cz, half]); for (let w = -half + .4; w <= half - .4; w += 1.1) zebra.push([cx - dz * w, .05, cz + dx * w, ry, 2.6, .55]) }   // jamais deux passages piétons l'un sur l'autre
       if (hasL) { const sx = cx - dz * (-(half + .6)) + dx * 1.4, sz = cz + dx * (-(half + .6)) + dz * 1.4, g = lightGroup(-dx, -dz), fr = Math.atan2(dx, dz);   // feu face aux voitures qui arrivent
         poles.push([sx, 1.6, sz, 0]); heads.push([sx, 3.3, sz, fr]); for (let k = 0; k < 3; k++) lamp[g * 3 + k].push([sx + dx * .13, 3.62 - k * .3, sz + dz * .13, fr]) } } });
   const mk = c => new T.MeshStandardMaterial({ color: 0x222222, emissive: c, emissiveIntensity: 0 });

@@ -1,24 +1,32 @@
 # Changelog
+## v19.18 — Passages piétons propres
+- Aux grands carrefours (Trocadéro, places en étoile…), deux passages piétons ne se superposent plus en gribouillis blanc.
+
 ## v19.17 — Plus de grand vide autour de la ville
 - Paris, Lyon, Marseille : entre le quartier et le bord de la carte, là où il n'y avait que de l'herbe, des pâtés d'immeubles avec leur trottoir bordent maintenant les routes qui sortent de la ville, jusqu'à la silhouette au loin.
 - Ces immeubles sont pleins (on ne passe pas à travers) et ne sont jamais posés sur une rue, un arbre, l'eau, le stade, l'aéroport, les maisons avec jardin ni un lieu du jeu.
+
 ## v19.16 — Ponts de Paris : parapets et lampadaires
 - Parapets en pierre plus visibles (socle, mur, chaperon clair), y compris sur les ponts où le trottoir est dessiné à part (Iéna).
 - Lampadaires sur les ponts (Iéna, Bir-Hakeim…).
+
 ## v19.15 — Routes du stade et de l'aéroport finies
 - Les routes vers le stade et l'aéroport ont maintenant marquage au sol, bordures, trottoirs et lampadaires (avant : simple bande noire).
 - Ville plus fluide : la silhouette d'immeubles au loin et les trottoirs coûtent moins cher à afficher.
+
 ## v19.14 — Trottoirs plus propres
 - Le trottoir va maintenant jusqu'à la façade quand l'immeuble est proche (plus de bande vide entre trottoir et immeuble).
-- Bordures et dalles coupées plus finement : les coins de rue et les carrefours ne sont plus « en escalier ».
+
 ## v19.13 — La ville continue au loin
-- Paris, Lyon, Marseille : au bord de la carte, plus de grand plat d'herbe vide. Des pâtés d'immeubles (couleurs de chaque ville, toits zinc à Paris, tuiles à Lyon et Marseille) continuent jusqu'à l'horizon et se fondent dans la brume.
+- Paris, Lyon, Marseille : au bord de la carte, plus de grand plat d'herbe vide. Des pâtés d'immeubles (couleurs de chaque ville) continuent jusqu'à l'horizon et se fondent dans la brume.
 - Rien n'est posé sur une vraie rue ni à un endroit où l'on peut marcher.
+
 ## v19.12 — Vrais ponts sur la Seine
 - Paris : les ponts (Iéna, Bir-Hakeim, passerelles…) ont maintenant un vrai tablier en pierre avec chaussée, trottoirs et parapets ; plus de routes dessinées sur l'eau.
 - On peut traverser la Seine à pied ou en voiture par les ponts (avant, l'eau bloquait).
 - Quais bas et allée des Cygnes : vrai quai en pierre là où la rue longe l'eau.
 - Correction : en longeant un mur de très près, on ne pouvait plus entrer dedans par un angle.
+
 ## v19.11 — Plus jamais coincé dans les murs
 - Cause trouvée des « je traverse les murs » : certains points du jeu (magasins, gare, garage, maisons des coéquipiers, arrivées) tombaient à l'intérieur d'immeubles ; une fois dedans, on se promenait entre immeubles mitoyens. Tous ces points sont maintenant replacés dans la vraie rue.
 - Si jamais tu te retrouves dans un immeuble, le jeu te ressort aussitôt sur le trottoir le plus proche (plus de ping-pong entre deux immeubles collés).
