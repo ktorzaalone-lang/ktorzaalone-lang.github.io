@@ -431,6 +431,10 @@ export function buildReal(R, W, T, X, V, H) {
   { const kerb = [], dash = [], walk = [], walkJ = [], SGd = new Map(), GC = 20, key = (x, z) => Math.floor(x / GC) + ',' + Math.floor(z / GC);
     for (const r of R.roads) { if (!r.car) continue; for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1]; for (let cx = Math.floor(Math.min(ax, bx) / GC) - 1; cx <= Math.floor(Math.max(ax, bx) / GC) + 1; cx++) for (let cz = Math.floor(Math.min(az, bz) / GC) - 1; cz <= Math.floor(Math.max(az, bz) / GC) + 1; cz++) { const k = cx + ',' + cz; (SGd.get(k) || SGd.set(k, []).get(k)).push([r, ax, az, bx, bz]) } } }
     const onOther = (x, z, r0) => { for (const [r, ax, az, bx, bz] of SGd.get(key(x, z)) || []) { if (r === r0) continue; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r.half + .4) return true } return false };
+    // bouts de bordure / dalle qui dépasseraient dans la rue qui croise : on les raccourcit (on ignore les rues qui continuent tout droit)
+    const onCross = (x, z, r0, ux, uz) => { for (const [r, ax, az, bx, bz] of SGd.get(key(x, z)) || []) { if (r === r0) continue; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; if (Math.abs(dx * ux + dz * uz) > .87 * Math.sqrt(L2)) continue; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r.half + .2) return true } return false };
+    const trim = (cx, cz, ux, uz, Ls, hw, r0) => { const bad = s => onCross(cx + ux * s - uz * hw, cz + uz * s + ux * hw, r0, ux, uz) || onCross(cx + ux * s + uz * hw, cz + uz * s - ux * hw, r0, ux, uz);
+      let a = -Ls / 2, b = Ls / 2; while (b - a > .4 && bad(a)) a += .25; while (b - a > .4 && bad(b)) b -= .25; if (b - a <= .4) return null; const m = (a + b) / 2; return [cx + ux * m, cz + uz * m, b - a] };
     // toute la carte (aussi entre le quartier et le bord, plus de rue posée dans l'herbe), sauf les routes du stade/aéroport déjà finies plus bas
     const BBk = Array.isArray(C.bounds[0]) ? C.bounds : [C.bounds], inMap = (x, z) => BBk.some(([a, b, c, d]) => Math.hypot(Math.max(a - x, 0, x - b), Math.max(c - z, 0, z - d)) < 600);
     for (const r of R.roads) { if (!r.car || r.half < 3 || r.added) continue;
@@ -444,12 +448,12 @@ export function buildReal(R, W, T, X, V, H) {
         for (const sd of [1, -1]) { const nx = -uz * sd, nz = ux * sd, tS = tanAt(i, { x: nx, z: nz }), tE = tanAt(i + 1, { x: nx, z: nz, end: 1 });
           const rng = c => { let a = tS * c, b = tE * c; if (a + b > L - .6) { const f = Math.max(0, L - .6) / (a + b); a *= f; b *= f } return [a, (L - a - b) / n] };
           const [ka, cl] = rng(r.half), [wa, wcl] = rng(r.half + 1.75);
-        for (let k = 0; k < n; k++) { const t = ka + (k + .5) * cl, x = ax + ux * t - uz * r.half * sd, z = az + uz * t + ux * r.half * sd; if (onOther(x, z, r)) continue; kerb.push([x, z, ry, cl + .05]);
+        for (let k = 0; k < n; k++) { const t = ka + (k + .5) * cl, x = ax + ux * t - uz * r.half * sd, z = az + uz * t + ux * r.half * sd; if (onOther(x, z, r)) continue; { const K = trim(x, z, ux, uz, cl + .05, .15, r); if (K) kerb.push([K[0], K[1], ry, K[2]]) }
           const t2 = wa + (k + .5) * wcl, x2 = ax + ux * t2 - uz * r.half * sd, z2 = az + uz * t2 + ux * r.half * sd;
           const wx = x2 - uz * 1.75 * sd, wz = z2 + ux * 1.75 * sd; if (onOther(wx, wz, r) || inBuilding(R, wx, wz)) continue;
           // le trottoir va jusqu'à la façade (plus de bande d'herbe entre trottoir et immeuble)
           let wd = 3.2; for (let d = 3.6; d <= 9; d += .6) { const px = x2 - uz * d * sd, pz = z2 + ux * d * sd; if (onOther(px, pz, r)) break; if (inBuilding(R, px, pz)) { wd = d - .15 + .3; break } }
-          const ns = Math.max(1, Math.round(wd / 3.2)), sw = wd / ns; for (let j = 0; j < ns; j++) { const o = .15 + sw * (j + .5); walk.push([x2 - uz * o * sd, z2 + ux * o * sd, ry, wcl + .05, sw / 3.2]) } } }
+          const ns = Math.max(1, Math.round(wd / 3.2)), sw = wd / ns; for (let j = 0; j < ns; j++) { const o = .15 + sw * (j + .5); const K = trim(x2 - uz * o * sd, z2 + ux * o * sd, ux, uz, wcl + .05, sw / 2, r); if (K) walk.push([K[0], K[1], ry, K[2], sw / 3.2]) } } }
         if (r.half >= 5.5) for (let t = 2; t < L - 1; t += 9) dash.push([ax + ux * t + ux * 1.5, az + uz * t + uz * 1.5, ry, 3]) }
       // virages : bordure et trottoir raccordés en onglet côté extérieur (plus de trou en coin dans le trottoir)
       for (let i = 1; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i - 1], [vx, vz] = r.pts[i], [bx, bz] = r.pts[i + 1], L1 = Math.hypot(vx - ax, vz - az), L2 = Math.hypot(bx - vx, bz - vz); if (L1 < 1.5 || L2 < 1.5 || !inMap(vx, vz)) continue;

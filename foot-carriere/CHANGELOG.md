@@ -1,4 +1,7 @@
 # Changelog
+## v19.22 — Carrefours propres
+- Paris, Lyon, Marseille : aux carrefours, les bouts de bordure et de trottoir ne dépassent plus dans la rue qui croise (ils s'arrêtent au bord de la chaussée).
+
 ## v19.21 — Rues finies jusqu'au bord de la ville
 - Paris, Lyon, Marseille : entre le quartier et le bord de la carte, les rues ont maintenant bordures, trottoirs et marquage au sol (avant : bitume posé dans l'herbe).
 - Plus de scintillement là où le trottoir d'une rue touche celui des immeubles du bord.
