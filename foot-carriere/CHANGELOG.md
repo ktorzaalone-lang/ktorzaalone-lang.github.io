@@ -1,4 +1,7 @@
 # Changelog
+## v19.14 — Trottoirs plus propres
+- Le trottoir va maintenant jusqu'à la façade quand l'immeuble est proche (plus de bande vide entre trottoir et immeuble).
+- Bordures et dalles coupées plus finement : les coins de rue et les carrefours ne sont plus « en escalier ».
 ## v19.13 — La ville continue au loin
 - Paris, Lyon, Marseille : au bord de la carte, plus de grand plat d'herbe vide. Des pâtés d'immeubles (couleurs de chaque ville, toits zinc à Paris, tuiles à Lyon et Marseille) continuent jusqu'à l'horizon et se fondent dans la brume.
 - Rien n'est posé sur une vraie rue ni à un endroit où l'on peut marcher.

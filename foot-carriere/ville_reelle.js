@@ -389,12 +389,15 @@ export function buildReal(R, W, T, X, V, H) {
       for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .8) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, mx = (ax + bx) / 2, mz = (az + bz) / 2, ry = -Math.atan2(uz, ux);
         if (!inGround(C, mx, mz)) continue;
         // bordure coupée en morceaux de ~3 m : on n'en pose pas là où une autre rue croise (carrefours ouverts)
-        const n = Math.max(1, Math.round(L / 3)), cl = L / n;
+        const n = Math.max(1, Math.round(L / 1.5)), cl = L / n;
         for (const sd of [1, -1]) for (let k = 0; k < n; k++) { const t = (k + .5) * cl, x = ax + ux * t - uz * r.half * sd, z = az + uz * t + ux * r.half * sd; if (onOther(x, z, r)) continue; kerb.push([x, z, ry, cl + .05]);
-          const wx = x - uz * 1.75 * sd, wz = z + ux * 1.75 * sd; if (!onOther(wx, wz, r) && !inBuilding(R, wx, wz)) walk.push([wx, wz, ry, cl + .05]) }
+          const wx = x - uz * 1.75 * sd, wz = z + ux * 1.75 * sd; if (onOther(wx, wz, r) || inBuilding(R, wx, wz)) continue;
+          // le trottoir va jusqu'à la façade (plus de bande d'herbe entre trottoir et immeuble)
+          let wd = 3.2; for (let d = 3.6; d <= 9; d += .6) { const px = x - uz * d * sd, pz = z + ux * d * sd; if (onOther(px, pz, r)) break; if (inBuilding(R, px, pz)) { wd = d - .15 + .3; break } }
+          const ns = Math.max(1, Math.round(wd / 3.2)), sw = wd / ns; for (let j = 0; j < ns; j++) { const o = .15 + sw * (j + .5); walk.push([x - uz * o * sd, z + ux * o * sd, ry, cl + .05, sw / 3.2]) } }
         if (r.half >= 5.5) for (let t = 2; t < L - 1; t += 9) dash.push([ax + ux * t + ux * 1.5, az + uz * t + uz * 1.5, ry, 3]) } }
     const put = (list, geo, m, y) => { if (!list.length) return; const im = new T.InstancedMesh(geo, m, list.length), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
-      list.forEach(([x, z, ry, L], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, 1); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; W.add(im) };
+      list.forEach(([x, z, ry, L, Wd], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd || 1); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; W.add(im) };
     put(kerb, new T.BoxGeometry(1, .14, .3), mat(0xc9c5bc, .8), .07);
     // trottoir surélevé (dalles) le long des rues
     const dal = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#a8a49c'; q.fillRect(0, 0, 128, 128); for (let i = 0; i < 600; i++) { const v = 140 + Math.random() * 40 | 0; q.fillStyle = `rgba(${v},${v - 4},${v - 10},.4)`; q.fillRect(Math.random() * 128, Math.random() * 128, 2, 2) } q.strokeStyle = 'rgba(70,66,60,.45)'; q.lineWidth = 2; q.strokeRect(1, 1, 126, 62); q.strokeRect(1, 65, 126, 62); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t })();
