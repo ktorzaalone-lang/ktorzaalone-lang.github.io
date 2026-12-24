@@ -1,4 +1,11 @@
 # Changelog
+## v19.27 — Jour de match en vrai
+- 🚸 Entrée des joueurs : les deux équipes sortent du tunnel en file, chaque joueur tient la main d'un enfant d'escorte, puis tout le monde s'aligne au milieu du terrain.
+- ⏸️ Mi-temps : coup de sifflet, tout le monde rentre au vestiaire. Tu y es en vrai : maillot propre, douche, eau ou boisson, discours du coach… et un chrono de reprise. Si tu reviens en retard, la 2e mi-temps a déjà commencé sans toi.
+- 🪑 Le coach peut te faire sortir en fin de match (surtout si tu es cramé) : un remplaçant prend ta place et tu regardes la fin depuis le banc.
+- ⏰ En retard au stade : tu n'es plus forcément « absent ». Si tu arrives pendant le match, tu files te changer et tu entres en cours de match.
+- 🏟️ Stades des villes générées : on y entre aussi en marchant, n'importe quand.
+
 ## v19.26 — Un vrai aéroport, ton jet sur la piste
 - L'aéroport n'est plus envahi d'immeubles : la piste, le terminal et la tour sont dégagés.
 - Avions de ligne garés près du terminal (Air France, Iberia, British Airways) et un avion qui décolle régulièrement de la piste.

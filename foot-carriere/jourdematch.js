@@ -116,6 +116,7 @@ export function makeMatchDay(X) {
       return;
     }
     if (jd.stage === 'tunnel') {
+      if (X.walkout && !jd.walked) { jd.walked = 1; X.save(); X.walkout(() => step('match', m.t)); return }
       X.panel(`<h2>🚇 Le tunnel</h2><p>Les deux équipes sont alignées, ${m.m && m.m.opp ? 'les joueurs de <b>' + m.m.opp + '</b> à côté de vous' : ''}. Les enfants d'escorte vous prennent la main. ${m.cl ? 'L\'hymne de la Ligue des champions résonne dans le stade 🎶' : 'Le bruit du stade résonne dans le couloir.'}</p><button class="big" data-v="ok">⚽ Entrer sur la pelouse</button>`, () => step('match', m.t));
       return;
     }
@@ -161,6 +162,13 @@ export function makeMatchDay(X) {
       X.showSim([r], `${away ? (m.cl ? '✈️ Retour en avion puis en car au centre' : '🚌 Retour en bus au centre') : '🏟️ Fin du match'}${r.mg > r.og ? ' · le vestiaire chante 🎶' : ''}`);
       if (r.over || r.fired) setTimeout(() => X.endSeasonPrompt(r), 60);
     }
+  }
+
+  // arrivé au stade pendant le match : tu files te changer et tu entres en cours de match
+  function lateMatch(m, key, D, min) {
+    const c = career(), mi = Math.min(85, Math.max(11, min + 4));
+    X.panel(`<h2>😬 Le match a déjà commencé</h2><p>${m.ic} <b>${m.n}</b> · on joue la <b>${Math.min(90, min)}e minute</b>.<br>Tu files au vestiaire te changer. Le coach ${coachName(c)} : « Tu entres à la ${mi}e. On en reparlera après. »</p><button class="big" data-v="play">⚽ Entrer en jeu à la ${mi}e (vrai match)</button><button class="big sec" data-v="x">Rester en tribune</button>`,
+      v => { X.closePanel(); if (v !== 'play') { V.save.lateNo = key; X.save(); return } D[key] = 'ok'; V.save.jd = null; mood(-6); X.save(); X.leave(); V.api.playCareer({ late: mi }) });
   }
   // arrivée en retard au stade (bus raté, match à domicile)
   function latePanel(m) {
@@ -225,7 +233,8 @@ export function makeMatchDay(X) {
       if (jd && jd.mkey === key) { if (!V.panelEl) seq(); return true }
       if (V.panelEl) return true;
       if (V.save.jdLate === key && k.t < e.t + 10 && near('club')) { V.save.jdLate = null; latePanel(e); return true }
-      if (k.t >= e.t + 10) { D[key] = 'ok'; V.save.jdLate = null; X.save(); missedMatch(e, null) }
+      if (k.t >= e.t + 95) { D[key] = 'ok'; V.save.jdLate = null; X.save(); missedMatch(e, null) }
+      else if (k.t >= e.t + 10 && V.save.lateNo !== key && (near('club') || (V.inside && V.room && V.room.id === 'stade'))) { lateMatch(e, key, D, Math.round(k.t - e.t)) }
       return true;
     }
     return false;
