@@ -1,4 +1,10 @@
 # Changelog
+## v20.1 — Tout casser, intérieurs variés
+- 💥 Défonce un mur à coups de poing (3 coups : fissures, gravats, trou) et entre dans n'importe quel immeuble. Attention, c'est une effraction : la police te recherche.
+- 👊 Dans les appartements, casse ce que tu veux : la télé se fissure puis tombe, la table, les plantes, les tabourets, le PC… volent en morceaux. Les voisins crient.
+- 🏠 Appartements plus variés : la pièce du fond change d'un immeuble à l'autre (chambre, bureau gaming avec 3 écrans et néons, salle de sport, chambre d'enfant avec lits superposés).
+- 🪜 Escalier du hall refait : vraies marches avec nez de marche, contremarches, limons, palier et rampe.
+
 ## v20.0 — Version 20
 - 🪑 Remplacé par le coach : la caméra passe au bord du terrain, à hauteur du banc, et tu regardes la fin du match depuis là.
 - ⏸️ Mi-temps : le coach se tient face à toi dans le vestiaire.

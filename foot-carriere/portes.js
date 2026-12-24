@@ -86,7 +86,7 @@ export function makeDoors(t, ctx) {
   const dark = new T.Mesh(new T.PlaneGeometry(DW, DH - .75), new T.MeshBasicMaterial({ color: 0x1a140e })); dark.position.set(0, (DH - .75) / 2, .02); live.add(dark);   // l'intérieur sombre du hall derrière
   let cur = -1, open = 0;
   const D = {
-    list, tick(dt) {
+    list, enter: d => enterBuilding(d), tick(dt) {
       const V = X.V; if (V.inside || V.driving) { if (cur >= 0) { I.leaves.setMatrixAt(cur, list[cur].M); I.leaves.instanceMatrix.needsUpdate = true; cur = -1; live.visible = false } return }
       const p = V.me.g.position; let bi = -1, bd = 6;
       for (let i = 0; i < list.length; i++) { const d = list[i], dx = p.x - d.x, dz = p.z - d.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const dd = Math.hypot(dx, dz); if (dd < bd) { bd = dd; bi = i } }
@@ -111,7 +111,7 @@ const WALK = [   // zones où l'on marche (repère local de l'appartement)
   [-6.6, .55, -4.55, 4.55], [1.45, 6.6, -4.55, .55], [1.45, 6.6, 1.45, 4.55], [.5, 1.5, -3.05, -1.75], [.5, 1.5, 2.45, 3.55], [-2.5, 2.6, 5.45, 7.6], [-1.55, -.45, 4.4, 5.6],
   [26.4, 33.6, -3.6, 5.6], [29.1, 30.9, 5.4, 6.4]];
 const NAMES_AP = ['Appartement 1er droite', 'Appartement 2e gauche', 'Appartement 3e droite', 'Appartement 4e gauche', 'Appartement 5e', 'Appartement 2e droite'];
-let G = null, solids = [], seats = [], prev = { x: 0, z: 0 }, resid = [];
+let G = null, solids = [], seats = [], prev = { x: 0, z: 0 }, resid = [], brk = [], debris = [];
 function enterBuilding(d) {
   const V = X.V; buildApart(d); V.inside = true; V.apDoor = d;
   V.room = { id: 'appart', o: AP, b: [-7, 34, -5, 8], cam: [26.3, 33.7, -3.7, 5.7], cy: 3.35, spots: [], solids: [], name: '🏢 Hall de l\'immeuble', custom: walkClamp };
@@ -124,8 +124,24 @@ function walkClamp(p) {
   const lx = p.x - AP.x, lz = p.z - AP.z; let ok = WALK.some(r => inRect(lx, lz, r)); if (ok) for (const b of solids) if (lx > b[0] - .3 && lx < b[1] + .3 && lz > b[2] - .3 && lz < b[3] + .3) { ok = false; break }
   if (ok) { prev = { x: lx, z: lz }; return } p.x = AP.x + prev.x; p.z = AP.z + prev.z;
 }
+
+// 👊 tout casser dans l'appartement : la télé se fissure, les meubles tombent, ça vole en morceaux
+export function apSmash(V2) {
+  const V = X.V, p = V.me.g.position, lx = p.x - AP.x, lz = p.z - AP.z, f = V.me.g.rotation.y, fx = lx + Math.sin(f) * .9, fz = lz + Math.cos(f) * .9;
+  let best = null, bd = 1.5; for (const b of brk) { if (b.dead) continue; const d = Math.hypot(b.x - fx, b.z - fz); if (d < bd) { bd = d; best = b } } if (!best) return false;
+  best.hp--; const mat = new T.MeshStandardMaterial({ color: best.kind === 'plante' ? 0x3f7a33 : best.kind === 'tv' ? 0x111111 : 0x8a6a4a, roughness: .7 });
+  for (let i = 0; i < (best.hp > 0 ? 6 : 16); i++) { const m = new T.Mesh(new T.BoxGeometry(.05 + Math.random() * .08, .05 + Math.random() * .08, .05 + Math.random() * .08), i % 3 ? mat : new T.MeshStandardMaterial({ color: 0xdfe8ee, transparent: true, opacity: .7 })); m.position.set(best.x, .6 + Math.random() * .7, best.z); G.add(m); debris.push({ m, v: new T.Vector3((Math.random() - .5) * 4 + Math.sin(f) * 2, 2 + Math.random() * 3, (Math.random() - .5) * 4 + Math.cos(f) * 2), t: 0 }) }
+  if (best.kind === 'tv') { best.g.traverse(o => { if (o.name === 'screen') o.material = new T.MeshBasicMaterial({ map: crackTex() }) }) }
+  if (best.hp <= 0) { best.dead = true; best.fall = { t: 0, ax: Math.random() < .5 ? 'x' : 'z', s: Math.random() < .5 ? -1 : 1, dx: Math.sin(f) * .6, dz: Math.cos(f) * .6 } }
+  return { kind: best.kind, broke: best.hp <= 0 };
+}
+function crackTex() { return ctex('crack', 256, 144, (q, w, h) => { q.fillStyle = '#05070a'; q.fillRect(0, 0, w, h); q.strokeStyle = 'rgba(220,230,240,.85)'; q.lineWidth = 1.5; for (let k = 0; k < 14; k++) { q.beginPath(); let x = w * .45, y = h * .5; q.moveTo(x, y); for (let j = 0; j < 6; j++) { x += (Math.random() - .5) * 60; y += (Math.random() - .5) * 40; q.lineTo(x, y) } q.stroke() } }) }
+function physTick(dt) {
+  for (const d of debris) { if (d.t > 4) continue; d.t += dt; d.v.y -= 9.8 * dt; d.m.position.addScaledVector(d.v, dt); if (d.m.position.y < .03) { d.m.position.y = .03; d.v.y *= -.3; d.v.x *= .6; d.v.z *= .6 } d.m.rotation.x += d.v.z * dt * 3; d.m.rotation.z -= d.v.x * dt * 3 }
+  for (const b of brk) if (b.fall && b.fall.t < 1) { const F = b.fall; F.t = Math.min(1, F.t + dt * 2.2); const e = F.t * F.t; b.g.rotation[F.ax] = F.s * e * 1.5; b.g.position.x = AP.x * 0 + b.x + F.dx * e; b.g.position.z = b.z + F.dz * e; b.g.position.y = -e * .1 }
+}
 export function apTick(dt) {
-  const V = X.V; if (!V.inside || !V.room || V.room.id !== 'appart') return; const p = V.me.g.position, lx = p.x - AP.x, lz = p.z - AP.z;
+  const V = X.V; if (!V.inside || !V.room || V.room.id !== 'appart') return; try { physTick(dt) } catch (e) {} const p = V.me.g.position, lx = p.x - AP.x, lz = p.z - AP.z;
   // caméra : elle reste dans la pièce où tu es (jamais derrière un mur)
   const zone = lx > 20 ? [26.3, 33.7, -3.7, 6.3] : lz > 5 ? [-2.7, 2.7, 4.2, 7.8] : lx < 1 ? [-6.8, .8, -4.8, 4.8] : lz < 1 ? [1.2, 6.8, -4.8, .8] : [1.2, 6.8, 1.2, 4.8]; V.room.cam = zone;
   V.room.name = lx > 20 ? '🏢 Hall de l\'immeuble' : lz > 5 ? '🚪 Palier' : '🏠 ' + (V.apName || 'Appartement');
@@ -143,9 +159,10 @@ function go(fn) { const V = X.V; V.apBusy = true; X.fadeV(() => { fn(); V.apBusy
 function exitBuilding() { const V = X.V, d = V.apDoor; V.inside = false; V.room = null; V.me.g.position.set(d.x + d.nx * 2.2, 0, d.z + d.nz * 2.2); const a = Math.atan2(d.nx, d.nz); V.me.g.rotation.y = a; V.yaw = a; X.roomVis() }
 
 function buildApart(d) {
-  const V = X.V; if (G) { V.S.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose() }) } for (const r of resid) V.S.remove(r.P.g); resid = []; solids = []; seats = [];
+  const V = X.V; if (G) { V.S.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose() }) } for (const r of resid) V.S.remove(r.P.g); resid = []; solids = []; seats = []; brk = []; debris = [];
   G = new T.Group(); G.position.set(AP.x, 0, AP.z); V.S.add(G); V.apG = G; const h = (d.id >>> 0) || 1, pal = PAL[h % PAL.length]; V.apName = NAMES_AP[h % NAMES_AP.length];
   const M = o => new T.MeshStandardMaterial(o), add = (g, m, x, y, z, ry = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; G.add(o); return o };
+  const cap = (x, z, kind, fn, hp = 1) => { const n0 = G.children.length; fn(); const g = new T.Group(); g.position.set(x, 0, z); for (const k of G.children.slice(n0)) { G.remove(k); k.position.x -= x; k.position.z -= z; g.add(k) } G.add(g); brk.push({ g, x, z, kind, hp }) };
   const box = (w, h2, dd, m, x, y, z, ry) => add(new T.BoxGeometry(w, h2, dd), m, x, y, z, ry), rb = (w, h2, dd, r, m, x, y, z, ry) => add(rbox(w, h2, dd, r), m, x, y, z, ry), sol = (x0, x1, z0, z1) => solids.push([x0, x1, z0, z1]);
   const wallM = M({ color: pal.wall, roughness: .92, side: T.DoubleSide }), base = M({ color: 0xffffff, roughness: .5 }), ceil = M({ color: 0xfbfaf7, roughness: 1, side: T.DoubleSide });
   const floorM = M({ map: parquetTex(h % 3, pal.floor), roughness: .55 }), H = 3.2;
@@ -178,12 +195,11 @@ function buildApart(d) {
     for (const k of [-1, 0, 1]) seats.push({ x: cx + Math.cos(ry) * k * .78 + Math.sin(ry) * .1, z: cz - Math.sin(ry) * k * .78 + Math.cos(ry) * .1, ry }) };
   sofa(-3.7, .35, Math.PI / 2); sol(-4.2, -3.55, -.95, 1.65);
   const rug = new T.Mesh(new T.PlaneGeometry(3.2, 2.2).rotateX(-Math.PI / 2), M({ map: ctex('rug' + h % 6, 256, 192, (q, w, hh) => { q.fillStyle = pal.rug; q.fillRect(0, 0, w, hh); q.strokeStyle = 'rgba(255,255,255,.55)'; q.lineWidth = 6; q.strokeRect(14, 14, w - 28, hh - 28); q.lineWidth = 2; q.strokeRect(26, 26, w - 52, hh - 52); grain(q, w, hh, 3000, .12) }), roughness: 1 })); rug.position.set(-2.1, .01, .35); rug.rotation.y = Math.PI / 2; G.add(rug);
-  const oak = M({ map: woodTex('oak', '#a8784e'), roughness: .45 }); rb(.7, .06, 1.3, .03, oak, -2.1, .42, .35); for (const [x, z] of [[-.27, -.55], [.27, -.55], [-.27, .55], [.27, .55]]) add(new T.CylinderGeometry(.025, .025, .4, 10), leg, -2.1 + x, .2, .35 + z); sol(-2.5, -1.7, -.35, 1.05);
-  add(new T.CylinderGeometry(.09, .07, .14, 16), M({ color: 0xe8e2d8, roughness: .3 }), -2.1, .52, .05); add(new T.BoxGeometry(.22, .03, .3), M({ color: 0x1b2a4a }), -2.05, .465, .65);
-  rb(2.4, .5, .45, .03, oak, .7, .25, .35, Math.PI / 2); sol(.45, 1, -.9, 1.6); box(1.9, 1.1, .05, M({ color: 0x0b0b0c, roughness: .2, metalness: .5 }), .86, 1.3, .35, Math.PI / 2); const sc = new T.Mesh(new T.PlaneGeometry(1.84, 1.04), new T.MeshBasicMaterial({ map: tvTex() })); sc.position.set(.83, 1.3, .35); sc.rotation.y = -Math.PI / 2; G.add(sc);
+  const oak = M({ map: woodTex('oak', '#a8784e'), roughness: .45 }); cap(-2.1, .35, 'table', () => { rb(.7, .06, 1.3, .03, oak, -2.1, .42, .35); for (const [x, z] of [[-.27, -.55], [.27, -.55], [-.27, .55], [.27, .55]]) add(new T.CylinderGeometry(.025, .025, .4, 10), leg, -2.1 + x, .2, .35 + z); add(new T.CylinderGeometry(.09, .07, .14, 16), M({ color: 0xe8e2d8, roughness: .3 }), -2.1, .52, .05); add(new T.BoxGeometry(.22, .03, .3), M({ color: 0x1b2a4a }), -2.05, .465, .65) }); sol(-2.5, -1.7, -.35, 1.05);
+  rb(2.4, .5, .45, .03, oak, .7, .25, .35, Math.PI / 2); sol(.45, 1, -.9, 1.6); cap(.85, .35, 'tv', () => { box(1.9, 1.1, .05, M({ color: 0x0b0b0c, roughness: .2, metalness: .5 }), .86, 1.3, .35, Math.PI / 2); const sc = new T.Mesh(new T.PlaneGeometry(1.84, 1.04), new T.MeshBasicMaterial({ map: tvTex() })); sc.position.set(.83, 1.3, .35); sc.rotation.y = -Math.PI / 2; sc.name = 'screen'; G.add(sc) }, 2);
   // bibliothèque + livres
   rb(.4, 2.2, 1.8, .02, oak, -6.75, 1.1, 3.3, 0); sol(-7, -6.4, 2.3, 4.3); for (let r = 0; r < 5; r++) { box(.36, .03, 1.76, oak, -6.68, .25 + r * .45, 3.3); for (let k = 0; k < 11; k++) { const bh = .26 + ((h + r * 7 + k * 3) % 5) * .025; box(.24, bh, .1 + ((k + r) % 3) * .02, M({ color: [0x8c2f39, 0x2f4f6f, 0xd9c7a3, 0x3a5a40, 0x1f1f1f, 0xb87333][(k + r + h) % 6], roughness: .8 }), -6.66, .28 + r * .45 + bh / 2, 2.55 + k * .14) } }
-  const plant = (x, z, s = 1) => { add(new T.CylinderGeometry(.22 * s, .16 * s, .45 * s, 18), M({ color: 0xe9e4da, roughness: .6 }), x, .22 * s, z); for (let k = 0; k < 7; k++) { const l = add(new T.SphereGeometry(.22 * s, 12, 8), M({ color: 0x3f7a33, roughness: .8 }), x + Math.cos(k) * .18 * s, (.7 + (k % 3) * .22) * s, z + Math.sin(k) * .18 * s); l.scale.set(.6, 1.3, .35); l.rotation.set(k * .4, k, .3) } sol(x - .3, x + .3, z - .3, z + .3) };
+  const plant = (x, z, s = 1) => cap(x, z, 'plante', () => plant0(x, z, s)), plant0 = (x, z, s = 1) => { add(new T.CylinderGeometry(.22 * s, .16 * s, .45 * s, 18), M({ color: 0xe9e4da, roughness: .6 }), x, .22 * s, z); for (let k = 0; k < 7; k++) { const l = add(new T.SphereGeometry(.22 * s, 12, 8), M({ color: 0x3f7a33, roughness: .8 }), x + Math.cos(k) * .18 * s, (.7 + (k % 3) * .22) * s, z + Math.sin(k) * .18 * s); l.scale.set(.6, 1.3, .35); l.rotation.set(k * .4, k, .3) } sol(x - .3, x + .3, z - .3, z + .3) };
   plant(-6.3, -4.4); plant(.3, -4.4, .8); plant(-1.1, -4.4, .7);
   const art = new T.Mesh(new T.PlaneGeometry(1.4, 1.0), M({ map: artTex(h % 3) })); art.position.set(-6.9, 1.9, 1.2); art.rotation.y = Math.PI / 2; G.add(art); box(1.5, 1.1, .03, M({ color: 0x1b1b1b }), -6.92, 1.9, 1.2, Math.PI / 2);
   const lamp = (x, z, y = H) => { add(new T.CylinderGeometry(.006, .006, .7, 4), M({ color: 0x222222 }), x, y - .35, z); const s = add(new T.SphereGeometry(.22, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M({ color: pal.acc, metalness: .4, roughness: .35, side: T.DoubleSide }), x, y - .7, z); s.rotation.x = Math.PI; add(new T.SphereGeometry(.06), M({ color: 0xfff3d6, emissive: 0xffe2a8, emissiveIntensity: 2 }), x, y - .74, z); const L = new T.PointLight(0xffe7c2, 14, 9, 1.6); L.position.set(x, y - .9, z); G.add(L) };
@@ -192,12 +208,36 @@ function buildApart(d) {
   const white = M({ color: 0xf4f3ef, roughness: .35 }), work = M({ color: 0x2b2d30, roughness: .25, metalness: .2 }), steel = M({ color: 0xc8ccd0, metalness: .9, roughness: .25 });
   for (let k = 0; k < 4; k++) { rb(.6, .86, .6, .015, white, -.1 - k * .62, .43, 4.6) } box(2.6, .04, .66, work, -1.05, .88, 4.6); sol(-2.4, .3, 4.25, 5); add(new T.BoxGeometry(.5, .02, .38), steel, -.4, .905, 4.6); box(.56, .012, .5, M({ color: 0x0a0a0a, roughness: .1 }), -1.8, .905, 4.6);
   for (let k = 0; k < 4; k++) rb(.6, .7, .35, .015, white, -.1 - k * .62, 2.15, 4.78); rb(.7, 2.0, .65, .03, steel, .2, 1, 4.6); sol(-.2, .6, 4.2, 5);
-  rb(1.8, .9, .8, .03, oak, -1.4, .45, 3.1); box(1.9, .04, .9, work, -1.4, .92, 3.1); sol(-2.35, -.45, 2.65, 3.55); for (const x of [-2, -1.4, -.8]) { add(new T.CylinderGeometry(.17, .17, .05, 20), M({ color: 0x1b1b1b, roughness: .5 }), x, .68, 2.45); add(new T.CylinderGeometry(.02, .02, .66, 8), steel, x, .33, 2.45) }
-  // --- CHAMBRE : lit avec couette et oreillers, tête de lit capitonnée, tables de nuit, lampes, armoire
+  rb(1.8, .9, .8, .03, oak, -1.4, .45, 3.1); box(1.9, .04, .9, work, -1.4, .92, 3.1); sol(-2.35, -.45, 2.65, 3.55); for (const x of [-2, -1.4, -.8]) cap(x, 2.45, 'tabouret', () => { add(new T.CylinderGeometry(.17, .17, .05, 20), M({ color: 0x1b1b1b, roughness: .5 }), x, .68, 2.45); add(new T.CylinderGeometry(.02, .02, .66, 8), steel, x, .33, 2.45) })
+  // --- PIÈCE DU FOND : selon l'appartement, une chambre, un bureau gaming, une salle de sport ou une chambre d'enfant
+  const ROOM = d.house ? 0 : (h >>> 3) % 4;
+  if (ROOM === 0) {
   const duvet = M({ map: fabricTex('d' + h % 6, '#f4f1ea'), roughness: 1 }), head = M({ map: fabricTex('h' + h % 6, pal.sofa), roughness: .95 });
   rb(1.7, .3, 2.1, .04, oak, 4.2, .2, -3.4); rb(1.6, .22, 2.0, .08, M({ color: 0xffffff, roughness: 1 }), 4.2, .45, -3.4); rb(1.72, .14, 1.45, .07, duvet, 4.2, .6, -3.1); rb(1.8, 1.1, .12, .06, head, 4.2, .85, -4.5);
   for (const s of [-1, 1]) { rb(.62, .16, .38, .08, M({ color: 0xffffff, roughness: 1 }), 4.2 + s * .4, .64, -4.1); rb(.45, .5, .4, .03, oak, 4.2 + s * 1.25, .25, -4.3); add(new T.CylinderGeometry(.13, .17, .22, 20, 1, true), M({ color: 0xf1e8d6, emissive: 0x6b5530, emissiveIntensity: .5, side: T.DoubleSide }), 4.2 + s * 1.25, .72, -4.3) }
   sol(3.15, 5.25, -4.6, -2.3); rb(2.2, 2.3, .6, .02, M({ map: woodTex('arm', '#d9ccb6'), roughness: .5 }), 4.3, 1.15, .45); sol(3.2, 5.4, .1, .8); rb(2, .02, 1.4, .01, M({ color: 0xbfae94, roughness: 1 }), 4.2, .012, -1.7);
+  } else if (ROOM === 1) {   // bureau gaming : grand bureau, 3 écrans, PC lumineux, fauteuil gamer, étagère, néons
+    const blk = M({ color: 0x15161a, roughness: .4 }), neon = M({ color: 0xff2bd6, emissive: 0xff2bd6, emissiveIntensity: 2 }), neon2 = M({ color: 0x2be0ff, emissive: 0x2be0ff, emissiveIntensity: 2 });
+    rb(2.6, .06, .85, .02, blk, 4.2, .78, -4.35); for (const x of [3.05, 5.35]) box(.06, .76, .7, blk, x, .38, -4.35); sol(2.9, 5.5, -4.8, -3.9);
+    for (const [x, ry] of [[3.35, .35], [4.2, 0], [5.05, -.35]]) cap(x, -4.55, 'tv', () => { const m = box(.78, .46, .04, blk, x, 1.18, -4.55, ry); const sc = new T.Mesh(new T.PlaneGeometry(.74, .42), new T.MeshBasicMaterial({ map: tvTex() })); sc.position.set(x + Math.sin(ry) * .025, 1.18, -4.52 + Math.cos(ry) * .0); sc.rotation.y = ry; sc.name = 'screen'; G.add(sc); box(.06, .3, .06, blk, x, .93, -4.6) }, 1);
+    cap(5.9, -4.3, 'pc', () => { box(.25, .5, .5, blk, 5.9, .25, -4.3); box(.01, .4, .4, M({ color: 0x8833ff, emissive: 0x8833ff, emissiveIntensity: 1.5, transparent: true, opacity: .7 }), 5.77, .27, -4.3) });
+    cap(4.2, -3.4, 'chaise', () => { rb(.6, .12, .6, .05, M({ color: 0x1b1b1b, roughness: .6 }), 4.2, .5, -3.4); rb(.6, .8, .12, .06, M({ color: 0xc8102e, roughness: .6 }), 4.2, .95, -3.05); add(new T.CylinderGeometry(.04, .04, .4, 8), steel, 4.2, .25, -3.4) });
+    box(2.6, .03, .03, neon, 4.2, 2.6, -4.9); box(.03, .03, 5.6, neon2, 6.85, 2.6, -2.2); for (let k = 0; k < 3; k++) box(1.2, .03, .3, blk, 6.6, 1 + k * .45, -1.6); box(.02, .9, 1.3, M({ map: artTex(h % 3 + 1) }), 6.88, 1.8, -3.3);
+  } else if (ROOM === 2) {   // salle de sport : banc, barre + disques, haltères, tapis de course, miroir, tapis de sol
+    const blk = M({ color: 0x1b1d22, roughness: .5 }), chrome = M({ color: 0xc9cdd2, metalness: .9, roughness: .2 });
+    const mat = new T.Mesh(new T.PlaneGeometry(5.4, 5).rotateX(-Math.PI / 2), M({ color: 0x2a2c30, roughness: 1 })); mat.position.set(4, .012, -2); G.add(mat);
+    cap(3.4, -3.6, 'banc', () => { rb(.35, .1, 1.3, .04, blk, 3.4, .45, -3.6); box(.08, .4, .08, chrome, 3.4, .2, -3.1); box(.08, .4, .08, chrome, 3.4, .2, -4.1); box(1.8, .04, .04, chrome, 3.4, 1.05, -4.1); for (const s2 of [-1, 1]) add(new T.CylinderGeometry(.22, .22, .06, 20), blk, 3.4 + s2 * .8, 1.05, -4.1).rotation.z = Math.PI / 2 }); sol(3.1, 3.7, -4.3, -2.9);
+    for (let k = 0; k < 5; k++) cap(5.6, -4.5 + k * .35, 'haltere', () => { box(.3, .05, .05, chrome, 5.6, .55, -4.5 + k * .35); for (const s2 of [-1, 1]) add(new T.BoxGeometry(.07, .12 + k * .02, .12 + k * .02), blk, 5.6 + s2 * .14, .55, -4.5 + k * .35) }); box(.5, .5, 1.8, blk, 5.6, .25, -3.8); sol(5.3, 5.9, -4.8, -2.8);
+    cap(5.2, -.8, 'tapis', () => { rb(.8, .2, 1.9, .05, blk, 5.2, .1, -.8); box(.06, 1.2, .06, chrome, 4.85, .7, -1.65); box(.06, 1.2, .06, chrome, 5.55, .7, -1.65); box(.8, .35, .1, blk, 5.2, 1.3, -1.65) }); sol(4.75, 5.65, -1.8, .2);
+    box(.02, 2, 4, M({ color: 0xc4d2d9, metalness: .25, roughness: .04, emissive: 0x1a2328 }), 6.88, 1.3, -2.4);
+  } else {   // chambre d'enfant : lits superposés, coffre à jouets, ballon, posters, tapis rigolo
+    const bl = M({ color: 0x3a7bd5, roughness: .6 }), yl = M({ color: 0xf6c90e, roughness: .6 });
+    for (const y of [.35, 1.55]) { rb(1, .2, 2, .04, M({ map: woodTex('kid', '#e9d9b8') }), 5.9, y, -3.6); rb(.95, .18, 1.9, .06, M({ map: fabricTex('k2' + y, y < 1 ? '#3a7bd5' : '#e94f37') }), 5.9, y + .17, -3.6) } for (const [x, z] of [[5.4, -4.6], [6.4, -4.6], [5.4, -2.6], [6.4, -2.6]]) box(.07, 2, .07, M({ map: woodTex('kid', '#e9d9b8') }), x, 1, z); sol(5.3, 6.6, -4.7, -2.5);
+    cap(3.4, -4.4, 'coffre', () => { rb(1, .5, .5, .05, yl, 3.4, .25, -4.4); for (let k = 0; k < 4; k++) add(new T.IcosahedronGeometry(.08, 0), [bl, yl, M({ color: 0xe94f37 })][k % 3], 3.1 + k * .2, .55, -4.4) }); sol(2.85, 3.95, -4.7, -4.1);
+    cap(3.6, -2.2, 'ballon', () => add(new T.SphereGeometry(.11, 20, 14), M({ color: 0xffffff, roughness: .5 }), 3.6, .11, -2.2));
+    const rugK = new T.Mesh(new T.CircleGeometry(1.1, 32).rotateX(-Math.PI / 2), M({ map: ctex('rugk', 128, 128, (q, w, hh) => { for (let r = 6; r > 0; r--) { q.fillStyle = ['#f6c90e', '#3a7bd5', '#e94f37', '#5cb85c', '#ffffff', '#8e44ad'][r % 6]; q.beginPath(); q.arc(64, 64, r * 10, 0, 7); q.fill() } }) })); rugK.position.set(3.8, .013, -2.6); G.add(rugK);
+    for (const [z, k] of [[-3.8, 0], [-2.2, 1]]) box(.02, .8, .6, M({ map: artTex(k + 2) }), 6.88, 1.7, z);
+  }
   // --- SALLE DE BAIN : douche à l'italienne vitrée, vasque sur meuble, miroir, WC, serviettes
   const faience = M({ map: tileTex('f', '#f2f4f5', '#e4e9ec', 12), roughness: .25 });
   box(5.9, 2.2, .02, faience, 4, 1.1, 4.9); box(.02, 2.2, 3.8, faience, 6.9, 1.1, 3); box(.04, 2.0, 1.4, M({ color: 0xd8eef5, transparent: true, opacity: .25, roughness: .02 }), 5.4, 1.0, 4.25); add(new T.CylinderGeometry(.12, .12, .02, 20), steel, 6.3, 2.1, 4.3); sol(5.4, 6.9, 3.5, 5);
@@ -213,7 +253,7 @@ function buildApart(d) {
   const hallM = M({ color: 0xe9dfcb, roughness: .9, side: T.DoubleSide }); const H0 = H; wall(26, -4, 34, -4, [], hallM); wall(26, 6, 26, -4, [], hallM); wall(34, -4, 34, 6, [], hallM); wall(26, 6, 34, 6, [[3.05, 4.95, 2.95]], hallM);
   box(1.9, 2.2, .06, M({ map: doorTex(), roughness: .5 }), 30, 1.1, 6.2); box(1.9, .6, .04, M({ color: 0xcfe2ea, transparent: true, opacity: .5, emissive: 0x6a6040 }), 30, 2.65, 6.2);
   const mb = M({ color: 0x6b4a30, roughness: .5 }), mbl = M({ color: 0xd9c7a3, roughness: .4 }); for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) { rb(.06, .32, .44, .01, mb, 26.1, 1.1 + r * .36, -1.4 + k * .48); box(.01, .05, .18, mbl, 26.14, 1.18 + r * .36, -1.4 + k * .48) } sol(26, 26.4, -1.7, 1.3);
-  for (let k = 0; k < 12; k++) box(2.4, .18 * (k + 1), .32, M({ map: stoneTex(), roughness: .8 }), 32.6, .09 * (k + 1), -.6 - k * .3); sol(31.3, 34, -4, -.4); { const ir = M({ color: 0x1d1f22, metalness: .6, roughness: .4 }); for (let k = 0; k < 12; k++) box(.025, .95, .025, ir, 31.35, .18 * (k + 1) + .47, -.6 - k * .3); const rl = box(.06, .05, 3.9, ir, 31.35, 2.1, -2.25); rl.rotation.x = Math.atan2(2.16, 3.3) }
+  { const tread = M({ map: stoneTex(), roughness: .7 }), riser = M({ color: 0xcfc4ae, roughness: .9 }), str = M({ color: 0xbfb39b, roughness: .9 }); for (let k = 0; k < 12; k++) { box(2.46, .05, .34, tread, 32.6, .18 * (k + 1) - .025, -.6 - k * .3); box(2.4, .18, .03, riser, 32.6, .18 * (k + 1) - .09, -.45 - k * .3) } const sg = box(.12, .5, 3.9, str, 33.9, 1.1, -2.25); sg.rotation.x = Math.atan2(2.16, 3.6); const sg2 = box(.12, .5, 3.9, str, 31.3, 1.1, -2.25); sg2.rotation.x = Math.atan2(2.16, 3.6); box(2.6, .18, 1.4, tread, 32.6, 2.2, -4.3) } sol(31.3, 34, -4, -.4); { const ir = M({ color: 0x1d1f22, metalness: .6, roughness: .4 }); for (let k = 0; k < 12; k++) box(.025, .95, .025, ir, 31.35, .18 * (k + 1) + .47, -.6 - k * .3); const rl = box(.06, .05, 3.9, ir, 31.35, 2.1, -2.25); rl.rotation.x = Math.atan2(2.16, 3.3) }
   box(.02, 1.6, 1.2, M({ color: 0xc4d2d9, metalness: .25, roughness: .04, emissive: 0x1a2328 }), 33.95, 1.6, 2.5); plant(33.4, 4.9, 1.2);
   { const L = new T.PointLight(0xffe2b0, 18, 12, 1.6); L.position.set(30, 3, 1); G.add(L); add(new T.SphereGeometry(.3, 20, 12), M({ color: 0xfff1d6, emissive: 0xffe2a8, emissiveIntensity: 1.6 }), 30, 2.85, 1) }
   const amb = new T.HemisphereLight(0xfffaf0, 0x8a7a66, .55); G.add(amb);
