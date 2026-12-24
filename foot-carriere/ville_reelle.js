@@ -751,6 +751,11 @@ export function buildReal(R, W, T, X, V, H) {
       V.spots.push({ x: door.x, z: door.z, r: 4, kind: 'house', house: k, name: Hs.n }); V.garageAt = V.garageAt || {}; V.garageAt[k] = L.garage; V.homes[k] = [door.x, door.z + (L.sd < 0 ? 2.5 : -2.5)] });
   }
   // grandes enseignes le long d'une avenue (Champs-Élysées…) : vitrines éclairées, auvent, on entre et on achète
+  // 🏨 hôtels de luxe et 🍽️ restaurants, sur les vraies rues de la ville (façade, vraie porte vitrée, enseigne)
+  if (H.HOTELS) { const st = [...new Set((C.spots || []).filter(q => q[1] && q[1][0] !== '@').map(q => q[1]).concat((C.boutiques || []).map(q => q[3])))], cid = H.cityOf().id, used = [];
+    const place = (i, fn) => { for (let t = 0; t < st.length * 2; t++) { const p = streetPoint(R, st[(i * 3 + 1 + t) % st.length], [.12, .88, .32, .68, .5, .2, .8][(i + t) % 7], (i + t) % 2 ? 1 : -1); if (!p || used.some(u => Math.hypot(u.x - p.x, u.z - p.z) < 16)) continue; used.push({ x: p.x, z: p.z }); fn(p); return } };
+    (H.HOTELS[cid] || H.HOTELS.def).forEach((h, i) => place(i, p => { front(p, '★ ' + h[0].toUpperCase() + ' ★', h[2], h[3], 13, true); V.spots.push({ door: p.door, x: p.x, z: p.z, r: 5, kind: 'hotel', hotel: { n: h[0], st: h[1], p: h[4] }, name: h[0] }) }));
+    (H.RESTOS[cid] || H.RESTOS.def).forEach((r, i) => place(i + 9, p => { front(p, r[0].toUpperCase(), '#2a1d12', '#e8cf8a', 10, true); V.spots.push({ door: p.door, x: p.x, z: p.z, r: 5, kind: 'resto', resto: { n: r[0] }, name: r[0] }) })) }
   for (const [name, type, bg, where, f, side] of C.boutiques || []) { const p = streetPoint(R, where, f, side); if (!p) continue; front(p, name, bg, '#ffffff', 10);
     const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const ox = Math.cos(p.face), oz = -Math.sin(p.face);
     for (const sd of [-1, 1]) { const vit = new T.Mesh(new T.PlaneGeometry(3.6, 2.6), new T.MeshStandardMaterial({ color: 0xfff3df, emissive: 0xffe6b8, emissiveIntensity: .55, roughness: .2 })); vit.position.set(p.x + fx * (d - .32) + ox * sd * 3, 1.6, p.z + fz * (d - .32) + oz * sd * 3); vit.rotation.y = p.face + Math.PI; W.add(vit) }

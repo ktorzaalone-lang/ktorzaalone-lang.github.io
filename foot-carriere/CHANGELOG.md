@@ -1,4 +1,12 @@
 # Changelog
+## v20.9 — Hôtels de luxe, vrais restaurants, GPS libre
+- 🏨 Des hôtels 5 étoiles dans chaque grande ville : InterContinental (Lyon Hôtel-Dieu, Marseille Hôtel-Dieu, Paris Le Grand, Madrid, Barcelone, Londres Park Lane), Villa Florentine, Cour des Loges, Sofitel, Ritz, Le Bristol, George V, Shangri-La, Le Petit Nice, The Savoy… et un manoir.
+- 🛎️ Hall en marbre avec lustre en cristal, colonnes, grand tapis, réception avec réceptionnistes, salon en velours, bar avec barman, ascenseurs dorés. Tu choisis ta chambre (Deluxe, Suite Junior, Suite Prestige, Suite Présidentielle) et le nombre de nuits.
+- 🛏️ Ta suite : lit king size avec tête de lit capitonnée, baie vitrée sur la ville (de nuit, les fenêtres s'allument), salon et télé, minibar, baignoire îlot, double vasque. Tu dors dans le lit, room service, bain, check-out. Plus besoin d'acheter une maison dans chaque ville.
+- 🍽️ Vrais restaurants (Brasserie Georges, Le Bouchon des Filles, Chez Fonfon, Le Train Bleu, Le Fouquet's, Botín…) : le maître d'hôtel t'installe (seul ou avec un pote), le serveur vient avec la carte (entrées, plats, desserts, boissons), il part en cuisine, revient avec tes assiettes posées sur la table, tu manges, puis l'addition (avec ou sans pourboire).
+- 📍 GPS libre : sur le grand plan, touche n'importe où → GPS ou taxi jusque-là.
+- 📞 Quand un pote t'invite au resto, le GPS t'emmène dans un vrai restaurant.
+
 ## v20.8 — Centre commercial : des vrais magasins, plus des cubes
 - 💈 Coiffeur : sol en damier, 3 postes avec miroirs éclairés et vrais fauteuils de barbier (pied chromé, accoudoirs, repose-tête, repose-pieds), bacs à shampoing, canapé d'attente avec magazines, poteau de barbier, étagères de produits.
 - 🏋️ Salle de sport : sol caoutchouc, mur de miroirs, tapis de course avec écrans, bancs de développé couché avec barres et disques, rack d'haltères, kettlebells, sac de frappe.

@@ -154,7 +154,7 @@ export function makeVie(X) {
       if (v === 'ok') { o.querySelector('.msg').style.display = 'block'; o.querySelector('.msg').innerHTML = `« ${txt} »`; o.querySelector('.bt').innerHTML = `<button data-v="oui" style="flex:1;background:#1fb954;color:#fff;border:0;border-radius:14px;padding:10px;font-weight:800">${opts.yes || 'Grave, j\'arrive'}</button><button data-v="non" style="flex:1;background:#3a3d46;color:#fff;border:0;border-radius:14px;padding:10px;font-weight:800">Pas ce soir</button>`; return }
       if (v === 'oui') { end(); opts.go && opts.go() } });
   }
-  function goTo(kind, filt) { const s = (V.spots || []).find(q => q.kind === kind && (!filt || filt(q))); if (s && X.gpsStart) X.gpsStart(s, s.name) }
+  function goTo(kind, filt) { const s = (kind === 'food' && (V.spots || []).find(q => q.kind === 'resto')) || (V.spots || []).find(q => q.kind === kind && (!filt || filt(q))); if (s && X.gpsStart) X.gpsStart(s, s.name) }
   const INV = [
     (w) => call(w, 'Wesh, y a le gros match ce soir à la télé, viens chez moi on le regarde ensemble ! Ramène les chips 😂', { go: () => { const f = (V.save.friends || []).find(f => f.n === w); if (f) { f.inv = true; X.save() } X.toastV(`🍿 ${w} débarque chez toi pour le match · allume la télé 📺`); goTo('house', s => s.house === V.save.home); try { X.spawnGuests() } catch (e) {} } }),
     (w) => call(w, 'On va au stade voir un match ce soir, y a des places, tu viens ?', { go: () => { X.toastV('🏟️ Rendez-vous au stade · suis le GPS'); goTo('club') } }),
@@ -225,5 +225,5 @@ export function makeVie(X) {
         X.closePanel(); V.simLog = []; X.advance(m, true); V.paused = false; X.toastV(`⏩ ${X.DOW ? X.DOW[k.d % 7] : ''} ${X.hm(k.t)}`); if (V.simLog.length && X.showSim) X.showSim(V.simLog, 'Pendant ce temps :') });
   }
 
-  return { homeExtras, act, uber, boulangerie, afterMatch, party, tick, timeMenu, call };
+  return { blackout, homeExtras, act, uber, boulangerie, afterMatch, party, tick, timeMenu, call };
 }

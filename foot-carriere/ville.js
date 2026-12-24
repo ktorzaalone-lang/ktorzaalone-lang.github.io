@@ -5,6 +5,7 @@
 import { makeRetargeter } from './3d/retarget.js';
 import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
+import { makeHotels, HOTELS, RESTOS } from './hotels.js';
 import { makeDoors, apTick, apVisible, apSmash, exitBuilding } from './portes.js';
 import { trip, initVoyage, makePlane, LIV } from './voyage.js';
 import { escapeOut, inside as realInside, makeStreetLife, inBuilding, makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
@@ -455,7 +456,7 @@ function buildCity(S) {
   if (isReal(cityOf().id) && !(V.realR && V.realR.id === cityOf().id)) setTimeout(() => panel(`<h2>⚠️ ${cityOf().n} n'a pas pu se charger</h2><p>Le vrai quartier n'a pas pu être téléchargé${V.realErr ? ' : <small>' + V.realErr + '</small>' : ''}. Vérifie ta connexion puis réessaie.</p><button class="big" data-v="r">🔄 Réessayer</button>`, () => { closePanel(); leave(); V.api.back && V.api.back(); setTimeout(() => location.reload(), 200) }), 600);
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1]; V.cam.far = Math.max(900, f[1] + 150); V.cam.updateProjectionMatrix() }
-    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) } try { airportLife(W) } catch (e) { console.warn('aéroport', e) } try { for (const sp of V.spots) if (inBuilding(V.realR, sp.x, sp.z)) { const q = escapeOut(V.realR, sp.x, sp.z); sp.x = q.x; sp.z = q.z } for (const k in V.homes || {}) { const h = V.homes[k]; if (h && inBuilding(V.realR, h[0], h[1])) { const q = escapeOut(V.realR, h[0], h[1]); h[0] = q.x; h[1] = q.z } } } catch (e) { console.warn('sorties', e) } try { V.DOORS = makeDoors(T, { V, R: V.realR, W, toastV, fadeV, makePerson, randLook, roomVis, inBuilding, inside: realInside, animate }) } catch (e) { console.warn('portes', e); V.DOORS = null } try { const ga = V.garageAt && V.garageAt[V.save.home], h = V.homes && V.homes[V.save.home]; const q = ga || (h && { x: h[0] + 5, z: h[1] }); if (q) { const q2 = inBuilding(V.realR, q.x, q.z) ? escapeOut(V.realR, q.x, q.z) : q; V.spots.push({ x: q2.x, z: q2.z, r: 3, kind: 'garage', name: 'Ton garage' }) } } catch (e) {}
+    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES, HOTELS, RESTOS }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) } try { airportLife(W) } catch (e) { console.warn('aéroport', e) } try { for (const sp of V.spots) if (inBuilding(V.realR, sp.x, sp.z)) { const q = escapeOut(V.realR, sp.x, sp.z); sp.x = q.x; sp.z = q.z } for (const k in V.homes || {}) { const h = V.homes[k]; if (h && inBuilding(V.realR, h[0], h[1])) { const q = escapeOut(V.realR, h[0], h[1]); h[0] = q.x; h[1] = q.z } } } catch (e) { console.warn('sorties', e) } try { V.DOORS = makeDoors(T, { V, R: V.realR, W, toastV, fadeV, makePerson, randLook, roomVis, inBuilding, inside: realInside, animate }) } catch (e) { console.warn('portes', e); V.DOORS = null } try { const ga = V.garageAt && V.garageAt[V.save.home], h = V.homes && V.homes[V.save.home]; const q = ga || (h && { x: h[0] + 5, z: h[1] }); if (q) { const q2 = inBuilding(V.realR, q.x, q.z) ? escapeOut(V.realR, q.x, q.z) : q; V.spots.push({ x: q2.x, z: q2.z, r: 3, kind: 'garage', name: 'Ton garage' }) } } catch (e) {}
     V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_citadine', 'voiture_break', 'voiture_berline', 'voiture_gclass', 'voiture_911'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 18 : 32); if (V.traffic) V.traffic.solids = V.solids; try { V.street = makeStreetLife(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_break', 'voiture_gclass'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.realR.C) } catch (e) { console.warn('rue', e); V.street = null }
     return W;
   }
@@ -2404,6 +2405,8 @@ function allDest() {
   for (const s of V.spots) if (s.kind === 'shop' && s.name) add(SI[s.shop] || '🛒', s.name, s, 'Magasins');
   for (const s of V.spots) if (s.kind === 'boutique') add('🛍️', s.name, s, 'Magasins');
   for (const s of V.spots) if (s.kind === 'food' && s.name) add('🍽️', s.name, s, 'Manger');
+  for (const s of V.spots) if (s.kind === 'resto' && s.name) add('🍷', s.name, s, 'Manger');
+  for (const s of V.spots) if (s.kind === 'hotel' && s.name) add('🏨', s.name, s, 'Hôtels');
   for (const s of V.spots) if (s.fmt) add('⚽', { city: 'City stade', five: 'Five (foot à 5)', plage: 'Foot sur la plage' }[s.fmt] || 'Terrain', s, 'Sport');
   if (V.real) { const C = V.real.C; for (const E of (C.extras || []).concat(C.sights || [])) { const at = E.at || [E[1], E[2]], [x, z] = V.real.P(at[0], at[1]); add('📸', E.name || E[0], { x: x + (E.dx || 0), z: z + (E.dz || 30) }, 'Monuments') } }
   for (const d of L) d.d = Math.hypot(d.sp.x - p.x, d.sp.z - p.z); return L;
@@ -2476,7 +2479,11 @@ function bigMap() {
   for (const d of L) { if (d.grp === 'Manger' || d.grp === 'Magasins') { g.fillStyle = 'rgba(255,77,109,.9)'; g.beginPath(); g.arc(d.sp.x * sc, d.sp.z * sc, 5, 0, 7); g.fill(); continue }
     g.font = '26px Arial'; g.fillText(d.ic, d.sp.x * sc, d.sp.z * sc); g.font = '700 15px Barlow, Arial'; g.fillStyle = '#fff'; g.fillText(d.name.length > 22 ? d.name.slice(0, 21) + '…' : d.name, d.sp.x * sc, d.sp.z * sc + 22) }
   g.restore(); const px = W / 2 + (p.x - cx) * sc, pz = W / 2 + (p.z - cz) * sc; g.save(); g.translate(px, pz); g.rotate(-V.yaw + Math.PI); g.fillStyle = '#ffd34d'; g.strokeStyle = '#111'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -14); g.lineTo(-10, 10); g.lineTo(10, 10); g.closePath(); g.fill(); g.stroke(); g.restore();
-  g.fillStyle = '#fff'; g.font = '900 26px Barlow, Arial'; g.fillText('N ↑', 36, 34);
+  g.fillStyle = '#fff'; g.font = '900 26px Barlow, Arial'; g.fillText('N ↑', 36, 34); g.font = '700 18px Arial'; g.fillText('👆 Touche le plan pour aller où tu veux', W / 2, W - 22);
+  // 📍 GPS libre : touche n'importe où sur le plan
+  c.style.cursor = 'crosshair'; c.onclick = e => { const r = c.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * W, mz = (e.clientY - r.top) / r.height * W, wx = cx + (mx - W / 2) / sc, wz = cz + (mz - W / 2) / sc;
+    let q = { x: wx, z: wz }; try { if (V.real) { const a = realRoadNear(V.real, wx, wz); if (a) q = { x: a.x, z: a.z } } } catch (er) {} const sp = { x: q.x, z: q.z, name: '📍 Point choisi' }, dd = Math.hypot(q.x - p.x, q.z - p.z);
+    panel(`<h2>📍 Point choisi</h2><p>À ${fmtD(dd)} de toi.</p><button class="big" data-v="g">🧭 GPS jusque-là</button><button class="big sec" data-v="t">🚕 Taxi jusque-là</button><button class="big sec" data-v="x">Annuler</button>`, v => { closePanel(); if (v === 'g') gpsStart(sp, '📍 Point choisi'); if (v === 't') taxiGo({ ic: '📍', name: 'Point choisi', sp, d: dd }) }) };
 }
 // repères flottants au-dessus des lieux importants (on les voit de loin, à travers les immeubles)
 function buildMarks() {
@@ -2519,6 +2526,7 @@ function onAction() {
   if (n.t === 'peer') return panel(`<h2>🌐 ${n.name}</h2><p>Un autre joueur en ligne. Que veux-tu faire ?</p><button class="big" data-v="duel">⚔️ Le défier en match</button><button class="big sec" data-v="inv">🏠 L'inviter chez moi</button><button class="big sec" data-v="x">Rien</button>`,
     v => { closePanel(); if (v === 'duel') net.duel(n.id); if (v === 'inv') { net.invite(n.id); toastV('Invitation envoyée 📨') } });
   const s = n.s;
+  if ((s.kind === 'hotel' || s.kind === 'resto') && V.HOT) return s.a ? V.HOT.act(s) : fadeV(() => s.kind === 'hotel' ? V.HOT.enter(s) : V.HOT.enterResto(s));
   if (s.kind === 'in') return inAction(s.a);
   if (s.kind === 'st') return stAction(s.a);
   if (s.kind === 'mall' && V.MALL) return V.MALL.act(s);
@@ -2560,12 +2568,12 @@ function jumpTick(dt) { const J = V.jmp; if (!J || !V.me) return; J.v -= 19 * dt
 function forceOut() {
   closePanel(); const id = V.room && V.room.id; if (!V.inside) return;
   try { if (id === 'home' || id === 'visit') return exitHome(); if (id === 'stade') return V.spec ? endSpectate() : exitStade(); if (id === 'shoes') return exitShoeShop(); if (id === 'lux') return exitLux(); if (id === 'garage') return exitGarage();
-    if (id === 'mall' && V.MALL) return V.MALL.exit(); if (id === 'appart' && V.apDoor) return exitBuilding(); if (id === 'vest' && !V.ht) return vestAct('vout') } catch (e) { console.warn('sortie', e) }
+    if (id === 'mall' && V.MALL) return V.MALL.exit(); if ((id === 'hotel' || id === 'suite' || id === 'resto') && V.HOT) return V.HOT.forceExit(); if (id === 'appart' && V.apDoor) return exitBuilding(); if (id === 'vest' && !V.ht) return vestAct('vout') } catch (e) { console.warn('sortie', e) }
   const o = V.outPos || (V.homes && V.homes[V.save.home] && { x: V.homes[V.save.home][0], z: V.homes[V.save.home][1] }) || { x: 0, z: 0 }; V.inside = false; V.room = null; V.seated = null; V.me.g.position.set(o.x, 0, o.z); try { roomVis() } catch (e) {} toastV('🚪 Tu es dehors');
 }
 function frame(now) {
   if (!V.on) return; requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now; if (V.VIE) try { V.VIE.tick(dt, now) } catch (e) { console.error(e) }
+  const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now; if (V.VIE) try { V.VIE.tick(dt, now) } catch (e) { console.error(e) } if (V.HOT) try { V.HOT.tick(dt) } catch (e) { console.warn('hôtel', e) }
   if (V.enterBusy) { V.ebT = V.ebT || now; if (now - V.ebT > 3500) { V.enterBusy = false; V.ebT = 0 } } else V.ebT = 0;   // une entrée ratée ne bloque plus les portes
   { const xb = V.root.querySelector('.vexit'); if (xb) xb.style.display = V.inside && !V.ct && !V.walk && !V.ht ? '' : 'none' }
   if (V.paused && V.me) animate(V.me, 0, dt);
@@ -2731,6 +2739,7 @@ export async function open(api) {
   try { const M = await import('./telephone.js' + new URL(import.meta.url).search); V.TEL = M.makePhone({ V, panel, closePanel, toastV, hm, DOW, save, hud, dayEvents, gpsStart, leave, phone, coachName: () => V.JD ? V.JD.coachName() : 'du club' }) } catch (e) { console.error('téléphone indisponible', e); V.TEL = null }
   V.SO = null; if (V.TEL) try { const M = await import('./sorties.js' + new URL(import.meta.url).search); V.SO = M.makeOutings({ V, TEL: () => V.TEL, makePerson, label, animate, panel, closePanel, toastV, hm, save, advance, pay, food, friendly: (f, n) => startFriendly(f, n), spotAct, IN, stade: { o: ST, loge: ST_LOGE }, enterStade: () => enterStade(V.spots.find(s => s.kind === 'club')) }) } catch (e) { console.error('sorties indisponibles', e); V.SO = null }
   V.VIE = null; try { const M = await import('./vie.js' + new URL(import.meta.url).search); V.VIE = M.makeVie({ V, T, IN, panel, closePanel, toastV, pay, save, hud, advance, sleep, exitHome, enterHome, makePerson, randLook: k => randLook(k || Object.values(V.api.KIT_IMG || {})), animate, gpsStart, spawnGuests, phonePose, hm, DOW, dayEvents, speedBtn, showSim, friendly: (f, n) => startFriendly(f, n) }) } catch (e) { console.error('vie indisponible', e) }
+  V.HOT = null; try { V.HOT = makeHotels({ V, T, makePerson, randLook: k => randLook(k || Object.values(V.api.KIT_IMG || {})), animate, seatPose, panel, closePanel, exitCar, roomVis, toastV, fadeV, pay, save, hud, advance, sleep, hm, cityId: () => cityOf().id, blackout: (t, ms, cb) => V.VIE ? V.VIE.blackout(t, ms, cb) : cb && cb() }) } catch (e) { console.error('hôtels indisponibles', e) }
   V.IMMO = null; try { const M = await import('./immo.js' + new URL(import.meta.url).search); V.IMMO = M.makeImmo({ V, HOUSES, IN, buildInterior, makePerson, label, animate, panel, closePanel, toastV, pay, save, hud, advance, gpsStart, cityOf, exitCar }) } catch (e) { console.error('immobilier indisponible', e); V.IMMO = null }
   V.HWY = null; try { const M = await import('./autoroute.js' + new URL(import.meta.url).search); V.HWY = M.makeHighway({ V, T, panel, closePanel, toastV, pay, save, hud, advance, eur, carMesh, sign, canvasTex, arrive: (C, m) => arriveIn(C, m), CITIES, cityOf, callCar, syncCar, buzz }) } catch (e) { console.error('autoroute', e) }
   V.MALL = null; try { const M = await import('./mall.js' + new URL(import.meta.url).search); V.MALL = M.makeMall({ V, T, label, cityId: () => cityOf().id, makePerson, randLook: () => randLook(Object.values(V.api.KIT_IMG)), animate, panel, closePanel, toastV, save, pay, advance, food, shop, hud, relook: () => relooking(), rebuildMe: () => { rebuildMe(); net.sendLook && net.sendLook() } }) } catch (e) { console.error('centre commercial', e) }
