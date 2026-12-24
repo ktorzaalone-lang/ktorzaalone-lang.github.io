@@ -167,7 +167,7 @@ function simNow(auto, why, opts) {
   V.save.forme = Math.max(20, V.save.forme - (r.played ? 12 : 0)); if (r.played) V.save.pop = Math.max(0, Math.min(100, V.save.pop + (r.mg > r.og ? 2 : r.mg < r.og ? -1 : 0) + r.goals));
   (V.simLog = V.simLog || []).push(r); save();
   if (opts && opts.onResult) return opts.onResult(r);
-  if (!auto) showSim([r], why);
+  if (!auto) showSim([r], why); if (!auto && V.VIE && r.played) V.VIE.afterMatch([r.mg, r.og]);
   if (r.over || r.fired) setTimeout(() => endSeasonPrompt(r), auto ? 0 : 50);
 }
 function simLine(r) { const s = r.home ? `${r.club} ${r.mg} – ${r.og} ${r.opp}` : `${r.opp} ${r.og} – ${r.mg} ${r.club}`; return `${r.mg > r.og ? '✅' : r.mg < r.og ? '❌' : '➖'} ${r.cl ? '⭐ ' : ''}${s}${r.pen ? ` (t.a.b. ${r.pen[0]}-${r.pen[1]})` : ''}${r.played ? ` · toi : ${r.goals} but${r.goals > 1 ? 's' : ''}, ${r.assists} passe${r.assists > 1 ? 's' : ''}, note ${r.note}` : r.mode === 'J' ? ' · tu n\'as pas joué' : ''}` }
@@ -847,9 +847,12 @@ function spawnNPCs() {
 }
 // des femmes dans la ville : vrais personnages (visages, cheveux longs) — passantes et rencontres
 async function spawnWomen() {
-  const ids = ['client_mei', 'lina'], N = V.lo ? 4 : 8, home = V.homes && V.homes[V.save.home] || [0, 0];
-  for (let k = 0; k < N; k++) { try { const P = await makePerso(ids[k % ids.length]); if (!V.on) return; const sp = (V.real && sidewalkNear(home[0], home[1], 0, 160)) || sidewalkPoint(); P.g.position.set(sp.x, .2, sp.z); V.S.add(P.g);
-    V.npcs.push({ P, name: ['Inès', 'Sarah', 'Maya', 'Jade', 'Nour', 'Léa', 'Yasmine', 'Clara'][k], role: k % 4 === 0 ? 'rencontre' : 'passant', woman: true, mode: k % 3 === 2 ? 'phone' : 'walk', path: sp.path, horiz: sp.horiz, dir: 1, sp: .9 + Math.random() * .6, cool: 0, pause: 0 }) } catch (e) { console.warn('passante', e); return } }
+  const ids = ['client_mei', 'lina'], N = V.lo ? 9 : 18, home = V.homes && V.homes[V.save.home] || [0, 0];
+  const TOPS = [0xc8102e, 0x1f3f8f, 0xf2f2f2, 0x111111, 0xe8a0b4, 0x2e7d5b, 0xf6c90e, 0x8e44ad, 0xd96c3c, 0x6fa8dc], HAIR = [0x1b1210, 0x3b2416, 0x6b4a2b, 0xb58a52, 0x0d0d0d, 0x7a2f1e];
+  for (let k = 0; k < N; k++) { try { const P = await makePerso(ids[k % ids.length]); if (!V.on) return;
+    P.g.traverse(o => { if (!o.isMesh || !o.material) return; const n = (o.material.name || '') + ' ' + o.name; const M2 = o.material.clone(); if (/top|sweater/i.test(n)) M2.color = new T.Color(TOPS[(k * 3 + 1) % TOPS.length]); else if (/jean/i.test(n)) M2.color = new T.Color([0x2b3f66, 0x111111, 0xd9d2c4, 0x5a6b8c][k % 4]); else if (/ponytail|bob/i.test(n)) M2.color = new T.Color(HAIR[k % HAIR.length]); else return; o.material = M2 });
+    P.g.scale.multiplyScalar(.94 + (k % 5) * .02); const me0 = V.me ? V.me.g.position : { x: home[0], z: home[1] }, sp = (V.real && sidewalkNear(me0.x, me0.z, 8, 140)) || sidewalkPoint(); P.g.position.set(sp.x, .2, sp.z); V.S.add(P.g);
+    V.npcs.push({ P, name: ['Inès', 'Sarah', 'Maya', 'Jade', 'Nour', 'Léa', 'Yasmine', 'Clara', 'Lina', 'Camille', 'Emma', 'Sofia', 'Chloé', 'Rania', 'Zoé', 'Manon', 'Aya', 'Lou'][k % 18], role: k % 6 === 0 ? 'rencontre' : 'passant', woman: true, mode: k % 3 === 2 ? 'phone' : 'walk', path: sp.path, horiz: sp.horiz, dir: 1, sp: .9 + Math.random() * .6, cool: 0, pause: 0 }) } catch (e) { console.warn('passante', e); return } }
 }
 const APPROACH = [['📸', 'Excuse-moi… t\'es pas le joueur ? Je peux avoir une photo avec toi ?', 'photo'], ['✍️', 'Wesh ! Tu peux me signer un autographe sur mon téléphone ?', 'photo'], ['🔥', 'Frérot, ton dernier match c\'était trop fort, continue comme ça !', 'merci'], ['👋', 'Bonjour ! Vous savez où est la gare ? Ah mais… c\'est vous ?!', 'photo'], ['😍', 'Salut… je t\'ai reconnu de loin. On prend un selfie ?', 'girl']];
 function fanTag(n, on) { if (on && !n.tag) { n.tag = label('👋', '#ffffff'); n.tag.visible = false; n.tag.scale.set(.6, .6, 1); n.tag.position.y = 2.2; n.P.g.add(n.tag) } if (!on && n.tag) { n.P.g.remove(n.tag); n.tag = null } }
@@ -1000,7 +1003,7 @@ function phone() {
   V.phoneOpen = true; const s = V.save, ph = s.items.filter(x => x.startsWith('phone:')).map(x => PHONES[+x.slice(6)][0]).pop() || 'Téléphone', c = V.api.career && V.api.career();
   const days = Array.from({ length: 10 }, (_, k) => s.cal.d + k);
   panel(`<h2>📱 ${ph}</h2>
-    <div class="grid"><button class="it" data-v="tab:banque">🏦 Banque</button><button class="it" data-v="tab:agenda">📅 Agenda</button><button class="it" data-v="tab:messages">💬 Messages</button><button class="it" data-v="tab:contacts">📇 Contacts</button><button class="it" data-v="tab:carriere">⚽ Carrière</button><button class="it" data-v="tab:club">📣 Club</button><button class="it" data-v="tab:famille">💗 Famille</button><button class="it" data-v="tab:insta">📸 Instapic</button><button class="it" data-v="tab:nation">🇫🇷 Sélection</button><button class="it" data-v="tab:reglages">⚙️ Réglages</button></div>
+    <div class="grid"><button class="it" data-v="uber">🛵 Uber Eats</button><button class="it" data-v="tab:banque">🏦 Banque</button><button class="it" data-v="tab:agenda">📅 Agenda</button><button class="it" data-v="tab:messages">💬 Messages</button><button class="it" data-v="tab:contacts">📇 Contacts</button><button class="it" data-v="tab:carriere">⚽ Carrière</button><button class="it" data-v="tab:club">📣 Club</button><button class="it" data-v="tab:famille">💗 Famille</button><button class="it" data-v="tab:insta">📸 Instapic</button><button class="it" data-v="tab:nation">🇫🇷 Sélection</button><button class="it" data-v="tab:reglages">⚙️ Réglages</button></div>
     <div style="margin-top:12px">${{
       insta: instaTab(), nation: nationTab(),
       banque: `<p>💶 Solde : <b>${eur(s.money)}</b><br>💼 Salaire : <b>${salaryDay().toLocaleString('fr-FR')} € / jour</b>${c ? ' (' + c.club + ')' : ''}<br>🏠 Patrimoine : <b>${patrimoine().toLocaleString('fr-FR')} €</b> (${s.houses.length} maison${s.houses.length > 1 ? 's' : ''}, ${s.items.length} objets)<br>🧾 Dépenses : ${(s.spent || 0).toLocaleString('fr-FR')} €</p><h3 style="margin:10px 0 4px">🐷 Livret d'épargne · 3 % par an</h3><p>Sur le livret : <b>${eur(s.ep || 0)}</b> · intérêts gagnés : ${eur(s.epG || 0)}<br><small>Les intérêts tombent chaque jour.</small></p><div class="grid"><button class="it" data-v="ep:1e7">⬆️ Placer 10 M €</button><button class="it" data-v="ep:1e8">⬆️ Placer 100 M €</button><button class="it" data-v="ep:-1">⬇️ Tout retirer</button></div>`,
@@ -1013,7 +1016,7 @@ function phone() {
       club: V.JD ? V.JD.tab() : '<p>Indisponible.</p>',
       reglages: `<p>🔊 Son : <b>${s.mute ? 'coupé' : 'activé'}</b></p><button class="big" data-v="mute">${s.mute ? '🔊 Remettre le son' : '🔇 Couper le son'}</button><p style="margin-top:10px">🌦️ Météo : <b>${s.wxForce || 'automatique'}</b></p><div class="grid">${['auto', 'soleil', 'pluie', 'orage', 'neige'].map(w => `<button class="it" data-v="wx:${w}">${{ auto: '🔁 Auto', soleil: '☀️ Soleil', pluie: '🌧️ Pluie', orage: '⛈️ Orage', neige: '❄️ Neige' }[w]}</button>`).join('')}</div><p style="margin-top:10px">Mode test budget illimité : <b>${s.unlimited ? 'activé' : 'désactivé'}</b> · Ton compte : ${(s.money).toLocaleString('fr-FR')} €</p><button class="big" data-v="unl">${s.unlimited ? 'Revenir à mon vrai compte (milliard + salaire)' : 'Activer le mode test (budget illimité)'}</button>`
     }[V.tab || 'banque']}</div><button class="big sec" data-v="x">Fermer</button>`,
-    v => { if (v === 'x') return closePanel(); if (v.startsWith('tab:')) { V.tab = v.slice(4); return phone() } if (v.startsWith('tel:') && V.TEL) return V.TEL.act(v.slice(4)); if (v === 'hub') { leave(); V.api.goCareer('hub') } if (v === 'go:next') return goNextEvent(); if (v.startsWith('sk:')) return skipDays(+v.slice(3)); if (v === 'spd') { speedBtn(); return phone() }
+    v => { if (v === 'x') return closePanel(); if (v === 'uber' && V.VIE) return V.VIE.uber(); if (v.startsWith('tab:')) { V.tab = v.slice(4); return phone() } if (v.startsWith('tel:') && V.TEL) return V.TEL.act(v.slice(4)); if (v === 'hub') { leave(); V.api.goCareer('hub') } if (v === 'go:next') return goNextEvent(); if (v.startsWith('sk:')) return skipDays(+v.slice(3)); if (v === 'spd') { speedBtn(); return phone() }
     if (v === 'unl') { s.unlimited = !s.unlimited; save(); hud(); return phone() }
     if (v === 'mute') { s.mute = !s.mute; save(); if (V.au && V.au.A) { s.mute ? V.au.A.suspend() : V.au.A.resume() } else if (!s.mute) audioInit(); return phone() }
     if (v.startsWith('wx:')) { const w = v.slice(3); s.wxForce = w === 'auto' ? null : w; save(); return phone() }
@@ -1103,9 +1106,10 @@ function buildInterior(hid, variant = 0, vac) {
     { x: 4.6, z: -2.4, r: 1.7, kind: 'in', a: 'lit', name: 'Chambre', ic: '🛏️ Dormir' },
     { x: 8.2, z: 3.2, r: 1.8, kind: 'in', a: 'miroir', name: 'Dressing', ic: '🪞 Dressing' }];
   V.inSolids = [{ x0: 1.9, x1: 2.1, z0: -4.1, z1: 4.1 }, { x0: -4.3, x1: -1.7, z0: 2.55, z1: 3.15 }, { x0: -7.7, x1: -2.3, z0: -3.1, z1: -1.9 }, { x0: -7.7, x1: -6.6, z0: -1.9, z1: .7 }, { x0: -9.6, x1: -4, z0: -6.7, z1: -5.9 }, { x0: -8.6, x1: -5.4, z0: -4.75, z1: -3.65 }, { x0: -1.8, x1: .8, z0: -3.4, z1: -1.6 }, { x0: 5.2, x1: 7.8, z0: -5.6, z1: -1.9 }, { x0: 9, x1: 9.6, z0: -.6, z1: 5.5 }, { x0: -9.5, x1: -7.8, z0: 5.6, z1: 6.7 }];
+  if (V.VIE) try { V.VIE.homeExtras(g, V.inSpots, V.inSolids) } catch (e) { console.error(e) }
 }
 function enterHome() {
-  buildInterior(); closePanel(); V.inside = true; V.room = { id: 'home', o: IN, b: [-9.5, 9.5, -6.5, 6.6], cam: [-9.4, 9.4, -6.5, 6.5], cy: 3.15, spots: V.inSpots, solids: V.inSolids, name: '🏠 Chez toi' }; V.outPos = V.me.g.position.clone(); V.me.g.position.set(IN.x - 2, 0, IN.z + 5); V.yaw = Math.PI; V.cam.position.set(IN.x - 2, 2, IN.z + 6.5);
+  V.homeEnterT = performance.now(); buildInterior(); closePanel(); V.inside = true; V.room = { id: 'home', o: IN, b: [-9.5, 9.5, -6.5, 6.6], cam: [-9.4, 9.4, -6.5, 6.5], cy: 3.15, spots: V.inSpots, solids: V.inSolids, name: '🏠 Chez toi' }; V.outPos = V.me.g.position.clone(); V.me.g.position.set(IN.x - 2, 0, IN.z + 5); V.yaw = Math.PI; V.cam.position.set(IN.x - 2, 2, IN.z + 6.5);
   const fam = V.guests || []; fam.forEach((g, i) => g.P.g.position.set(IN.x - 6.5 + i * 1.2, 0, IN.z - 1.2));
   toastV('🏠 Tu es chez toi : canapé, télé, cuisine, chambre, dressing');
 }
@@ -1237,6 +1241,7 @@ function stAction(a) {
 function inAction(a) {
   if (a && a[0] === 'v' && ['vout', 'vcasier', 'vtab', 'vdouche', 'veau'].includes(a)) return vestAct(a);
   if (a === 'mate') return mateTalk(); if (a === 'vacday' || a === 'vacend') return vacAct(a);
+  if (V.VIE && V.VIE.act(a) !== false) return;
   const id = V.save.home;
   if (a === 'sortir') return exitHome();
   if (a === 'canape') return house(id);
@@ -2441,7 +2446,7 @@ function onAction() {
   if (s.kind === 'mallEnter' && V.MALL) { const D = V.mallDoor; if (D && !D.open) { D.open = true; toastV('🚪 Les portes s\'ouvrent…'); setTimeout(() => { if (!V.inside && V.MALL) { if (V.gps) gpsStop(); fadeV(() => V.MALL.enter(s)) } }, 900); return } if (V.gps) gpsStop(); return fadeV(() => V.MALL.enter(s)) }
   if (s.kind === 'vis' && V.IMMO) return V.IMMO.act(s.a);
   if (s.kind === 'sh') return s.a === 'sortir' ? exitShoeShop() : checkout();
-  if (s.kind === 'food') return food(s.food);
+  if (s.kind === 'food') return s.food === 'boulangerie' && V.VIE ? V.VIE.boulangerie() : food(s.food);
   if (s.kind === 'pilot') return startFlight();
   if (s.kind === 'shop') return s.shop === 'chaussures' ? enterShoeShop(s) : s.shop === 'luxe' ? enterLux(s) : shop(s.shop);
   if (s.kind === 'lx') return s.a === 'sortir' ? exitLux() : luxCheckout();
@@ -2470,7 +2475,7 @@ function collide(p, o, r) {
 }
 function frame(now) {
   if (!V.on) return; requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now;
+  const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now; if (V.VIE) try { V.VIE.tick(dt, now) } catch (e) { console.error(e) }
   if (V.paused && V.me) animate(V.me, 0, dt);
   if (!V.paused && V.fly) flight(dt);
   if (!V.paused && V.driving) { if (V.parking) parkTick(dt); else drive(dt); animate(V.me, 0, dt) }
@@ -2479,7 +2484,7 @@ function frame(now) {
     const J = V.joy, kx = (V.keys.ArrowLeft || V.keys.KeyA || V.keys.KeyQ ? 1 : 0) - (V.keys.ArrowRight || V.keys.KeyD ? 1 : 0), kz = (V.keys.ArrowUp || V.keys.KeyW || V.keys.KeyZ ? 1 : 0) - (V.keys.ArrowDown || V.keys.KeyS ? 1 : 0);
     let jx = J.x + kx, jz = J.z + kz; const m = Math.min(1, Math.hypot(jx, jz));
     const run = V.running || V.keys.ShiftLeft, sp = m * (run ? 10.5 : 5.6); V.speed = sp;
-    if (V.seated) { if (m > .1) { V.seated = null; V.me.g.position.y = V.room && V.room.stand ? standY(V.me.g.position.x - ST.x, V.me.g.position.z - ST.z) : 0 } else { animate(V.me, 0, dt); seatPose(V.me); V.me.g.position.y = V.seated.y } }
+    if (V.seated) { if (m > .1) { if (V.seated.lie) V.me.root.rotation.x = 0; V.seated = null; V.me.g.position.y = V.room && V.room.stand ? standY(V.me.g.position.x - ST.x, V.me.g.position.z - ST.z) : 0 } else { animate(V.me, 0, dt); if (V.seated.lie) V.me.root.rotation.x = -Math.PI / 2; else seatPose(V.me); V.me.g.position.y = V.seated.y } }
     else if (m > .05 && !V.camDrag && now - (V.camT || 0) > 900 && jz > -.35) { let d = V.me.g.rotation.y - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 1.7 * m) }   // la caméra se replace doucement derrière toi quand tu avances
     if (m > .05) { const a = Math.atan2(jx, jz) + V.yaw; const vx = Math.sin(a) * sp, vz = Math.cos(a) * sp; const p = V.me.g.position, o0 = { x: p.x, z: p.z }; p.x += vx * dt; p.z += vz * dt; collide(p, o0, .45); const tr = Math.atan2(vx, vz); let d = tr - V.me.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); V.me.g.rotation.y += d * Math.min(1, dt * 10) }
     if (!V.seated) animate(V.me, sp, dt); if (V.punchK) punchPose(V.me, dt);
@@ -2544,6 +2549,8 @@ function frame(now) {
   if (V.me.tag) V.me.tag.visible = false;   // pas d'étiquette flottante au-dessus de toi
   V.sun.position.set(p.x + 30, 60, p.z + 20); V.sun.target.position.set(p.x, 0, p.z);
   try { stBallTick(dt) } catch (e) {}
+  // les vraies portes des lieux (maison, magasins, resto, police, gare…) : tu marches dedans, ça entre — pas de bouton
+  if (!V.inside && !V.driving && !V.paused && !V.panelEl && !V.enterBusy && V.spots && (V.doorCool || 0) < now) { const p = V.me.g.position, f = V.me.g.rotation.y; for (const q of V.spots) { const d = q.door; if (!d) continue; const dx = p.x - d.x, dz = p.z - d.z; if (Math.abs(dx) > 2 || Math.abs(dz) > 2) continue; const fr = dx * d.nx + dz * d.nz, sd = Math.abs(dx * d.nz - dz * d.nx), face = -(Math.sin(f) * d.nx + Math.cos(f) * d.nz); if (fr < 1.1 && sd < 1.1 && face > .5) { V.doorCool = now + 2500; if (q.kind === 'house' && V.save.houses.includes(q.house)) { if (V.save.home !== q.house) { V.save.home = q.house; save() } enterHome() } else spotAct(q); break } } }
   if (!V.stGate && !V.realR && V.spots && !V.inside) { const sp = V.spots.find(q => q.kind === 'club'); if (sp) V.stGate = { x: sp.x, z: sp.z } }
   if (V.stGate && !V.inside && !V.driving && !V.enterBusy && !V.paused) { const p = V.me.g.position; if (Math.hypot(p.x - V.stGate.x, p.z - V.stGate.z) < 4) { V.enterBusy = true; const sp = V.spots.find(q => q.kind === 'club') || V.stGate; fadeV(() => { enterStade(sp); V.enterBusy = false }) } }
   if (V.DOORS) try { V.DOORS.tick(dt) } catch (e) { console.warn('portes', e); V.DOORS = null } apTick(dt);
@@ -2610,7 +2617,7 @@ export async function open(api) {
   V.root.querySelector('.vlook').onclick = () => relooking();
   V.root.querySelector('.vphone').onclick = () => phone();
   V.root.querySelector('.vcal').onclick = () => { V.tab = 'agenda'; phone() };
-  V.root.querySelector('.vspd').onclick = () => speedBtn();
+  V.root.querySelector('.vspd').onclick = () => speedBtn(); V.root.querySelector('.vcal').onclick = () => V.VIE ? V.VIE.timeMenu() : speedBtn(); V.root.querySelector('.vcal').style.cursor = 'pointer';
   V.root.querySelector('.vday').onclick = () => { V.dayOpen = !V.dayOpen; V.dayK = null; dayCard() }; V.root.querySelector('.vgpsb').onclick = () => gpsMenu(); V.root.querySelector('.vgps').onclick = () => { gpsStop(); toastV('🧭 Guidage arrêté') }; V.root.querySelector('.mini').onclick = () => (V.inside && V.room && V.room.id === 'mall' && V.MALL) ? V.MALL.plan() : bigMap(); V.root.querySelector('.vtaxib').onclick = () => taxiMenu(); V.root.querySelector('.vticket').onclick = () => matchList(); V.root.querySelector('.vnetb').onclick = () => netMenu(); V.root.querySelector('.vparty').onclick = () => partyMenu(); V.root.querySelector('.vspec').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || !V.spec) return; if (b.dataset.s === 'fast') { V.spec.fast = !V.spec.fast; b.textContent = V.spec.fast ? '▶️ Normal' : '⏩ Accélérer' } else endSpectate() }; V.root.querySelector('.vhw').onclick = e => { const b = e.target.closest('[data-h]'); if (!b || !V.HWY) return; const h = b.dataset.h; if (h === 'q') V.HWY.quit(); else V.HWY.skip(h === 'all' ? 1e5 : 50) }; V.root.querySelector('.vpunch').onclick = () => punch(); V.root.querySelector('.vkick').onclick = () => kick(); V.root.querySelector('.vgun').onclick = () => shoot(); combatHud(); V.root.querySelector('.vzoom').onclick = e => { const b = e.target.closest('[data-z]'); if (!b) return; V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * (b.dataset.z === 'in' ? 1 / 1.4 : 1.4))); toastV(V.zoom > 2.5 ? '🔭 Vue de loin' : V.zoom < .9 ? '🔍 Vue rapprochée' : '🎥 Vue normale') }; { let pd = 0; const two = e => { const t = e.touches; if (t.length !== 2 || [...t].some(q => q.clientX < innerWidth * .45 && q.clientY > innerHeight * .35)) return 0; return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) };   // pincer pour zoomer / dézoomer
     V.root.addEventListener('touchstart', e => { pd = two(e) }, { passive: true }); V.root.addEventListener('touchmove', e => { const d = two(e); if (d && pd) { V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * pd / d)); pd = d } }, { passive: true }) }
   V.root.addEventListener('wheel', e => { V.zoom = Math.max(.7, Math.min(6, (V.zoom || 1) * (e.deltaY > 0 ? 1.12 : 1 / 1.12))) }, { passive: true });
@@ -2630,6 +2637,7 @@ export async function open(api) {
   try { const M = await import('./jourdematch.js' + new URL(import.meta.url).search); V.JD = M.makeMatchDay({ V, walkout, panel, closePanel, toastV, hm, DOW, evKey, save, hud, salaryDay, eur, gpsStart, leave, cityOf, simNow, showSim, simLine, endSeasonPrompt, dayEvents }) } catch (e) { console.error('jour de match indisponible', e); V.JD = null }
   try { const M = await import('./telephone.js' + new URL(import.meta.url).search); V.TEL = M.makePhone({ V, panel, closePanel, toastV, hm, DOW, save, hud, dayEvents, gpsStart, leave, phone, coachName: () => V.JD ? V.JD.coachName() : 'du club' }) } catch (e) { console.error('téléphone indisponible', e); V.TEL = null }
   V.SO = null; if (V.TEL) try { const M = await import('./sorties.js' + new URL(import.meta.url).search); V.SO = M.makeOutings({ V, TEL: () => V.TEL, makePerson, label, animate, panel, closePanel, toastV, hm, save, advance, pay, food, friendly: (f, n) => startFriendly(f, n), spotAct, IN, stade: { o: ST, loge: ST_LOGE }, enterStade: () => enterStade(V.spots.find(s => s.kind === 'club')) }) } catch (e) { console.error('sorties indisponibles', e); V.SO = null }
+  V.VIE = null; try { const M = await import('./vie.js' + new URL(import.meta.url).search); V.VIE = M.makeVie({ V, T, IN, panel, closePanel, toastV, pay, save, hud, advance, sleep, exitHome, enterHome, makePerson, randLook: k => randLook(k || Object.values(V.api.KIT_IMG || {})), animate, gpsStart, spawnGuests, phonePose, hm, DOW, dayEvents, speedBtn, showSim, friendly: (f, n) => startFriendly(f, n) }) } catch (e) { console.error('vie indisponible', e) }
   V.IMMO = null; try { const M = await import('./immo.js' + new URL(import.meta.url).search); V.IMMO = M.makeImmo({ V, HOUSES, IN, buildInterior, makePerson, label, animate, panel, closePanel, toastV, pay, save, hud, advance, gpsStart, cityOf, exitCar }) } catch (e) { console.error('immobilier indisponible', e); V.IMMO = null }
   V.HWY = null; try { const M = await import('./autoroute.js' + new URL(import.meta.url).search); V.HWY = M.makeHighway({ V, T, panel, closePanel, toastV, pay, save, hud, advance, eur, carMesh, sign, canvasTex, arrive: (C, m) => arriveIn(C, m), CITIES, cityOf, callCar, syncCar, buzz }) } catch (e) { console.error('autoroute', e) }
   V.MALL = null; try { const M = await import('./mall.js' + new URL(import.meta.url).search); V.MALL = M.makeMall({ V, T, label, cityId: () => cityOf().id, makePerson, randLook: () => randLook(Object.values(V.api.KIT_IMG)), animate, panel, closePanel, toastV, save, pay, advance, food, shop, hud, relook: () => relooking(), rebuildMe: () => { rebuildMe(); net.sendLook && net.sendLook() } }) } catch (e) { console.error('centre commercial', e) }
@@ -2640,7 +2648,7 @@ export async function open(api) {
   V.root.querySelector('.vload').remove(); V.on = true; V.last = 0; requestAnimationFrame(frame);
   if (api.create || !V.save.created) setTimeout(() => creator(true), 400);
   else if (V.save.back && V.save.back.k === 'train') { const b = V.save.back; V.save.back = null; V.me.g.position.set(b.x, 0, b.z); V.cam.position.set(b.x, 6, b.z + 10); save(); setTimeout(() => { if (b.m) advance(b.m, true); hud(); toastV('💪 Séance terminée : te revoilà en ville') }, 600) }
-  else if (api.result) setTimeout(() => { if (/carrière/.test(api.result)) { const h = V.homes[V.save.home]; if (h) V.me.g.position.set(h[0], 0, h[1]); syncWeek(); if (V.save.cal.t < 1320) V.save.cal.t = 1350; setDay(); save(); hud(); toastV('De retour à la maison après le match 🏠') } else press(api.result) }, 600);
+  else if (api.result) setTimeout(() => { if (/carrière/.test(api.result)) { const h = V.homes[V.save.home]; if (h) V.me.g.position.set(h[0], 0, h[1]); syncWeek(); if (V.save.cal.t < 1320) V.save.cal.t = 1350; setDay(); save(); hud(); toastV('De retour à la maison après le match 🏠'); const cc = V.api.career && V.api.career(); if (V.VIE && cc && cc.last) V.VIE.afterMatch(cc.last) } else press(api.result) }, 600);
   hud(); if (V.TEL) V.TEL.badge(); if (V.moved) toastV('📦 Nouveau club : tu as emménagé à ' + V.moved + ' !'); else toastV('Bienvenue à ' + cityOf().n + ' 🏙️ Bouge avec le joystick, parle aux gens, entre partout !');
   net.start();
 }

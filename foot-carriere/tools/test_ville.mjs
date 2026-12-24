@@ -7,10 +7,10 @@ const p = await b.newPage({viewport:{width:932,height:430}, userAgent:'Mozilla/5
 const errs=[]; p.on('pageerror',e=>errs.push('PAGEERR '+e.message)); p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')errs.push(m.text())});
 await p.goto('http://localhost:8765/index.html'); await p.waitForTimeout(1500);
 await p.evaluate(()=>localStorage.clear()); await p.reload(); await p.waitForTimeout(1500);
-const ci=await p.evaluate(c=>__FC.LEAGUES[0].clubs.findIndex(x=>x.short===c),CLUB); console.log('club',CLUB,ci);
+const [li,ci]=await p.evaluate(c=>{for(let l=0;l<__FC.LEAGUES.length;l++){const i=__FC.LEAGUES[l].clubs.findIndex(x=>x.short===c); if(i>=0) return [l,i]} return [0,0]},CLUB); console.log('club',CLUB,li,ci);
 await p.evaluate(()=>{__FC.go('create')}); await p.waitForTimeout(300); const inp=await p.$('#app input'); if(inp) await inp.fill('Test');
 await p.click('[data-a=createGo]').catch(()=>{}); await p.waitForTimeout(300);
-await p.evaluate(ci=>{__FC.act('league','0');__FC.act('club',String(ci))},ci); await p.waitForTimeout(26000);
+await p.evaluate(([li,ci])=>{__FC.act('league',String(li));__FC.act('club',String(ci))},[li,ci]); await p.waitForTimeout(26000);
 const V = 'const m=await import("./ville.js?v='+VER0+'");const V=m._dbg.v();const RR=await import("./ville_reelle.js?v='+VER0+'");';
 const E=(code)=>p.evaluate(new Function('return (async()=>{'+V+code+'})()'));
 await E('m._dbg.close&&m._dbg.close(); V.creating=false; return 0'); await p.waitForTimeout(1500);

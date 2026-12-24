@@ -109,7 +109,7 @@ export const REAL = {
     ],
     landmarks: {}, mallStreet: ['Belvedere Road', .25, 1], mallName: 'SOUTHBANK CENTRE', gareName: '🚆 WATERLOO STATION'
   },
-  _barcelone: {   // en attente des fichiers 3D (barcelone.glb…)
+  barcelone: {
     lat0: 41.3920, lon0: 2.1690,
     osm: ['3d/barcelone/barcelone_osm.json', '3d/barcelone/barcelone2_osm.json'],
     glb: ['3d/barcelone/barcelone.glb', '3d/barcelone/barcelone2.glb'],
@@ -625,10 +625,20 @@ export function buildReal(R, W, T, X, V, H) {
   // les lieux du jeu posés sur les vraies rues
   const NAMES = { boulangerie: ['PAUL', '#1c1a17', '#f3e3c3'], fastfood: ['McDONALD\'S', '#c4161c', '#ffd21f'], pizzeria: ['DOMINO\'S PIZZA', '#0a5aa6', '#fff'], supermarche: ['CARREFOUR CITY', '#0f4c9c', '#fff'],
     apple: ['APPLE STORE', '#f5f5f7', '#111'], maillots: ['INTERSPORT', '#0b2a6e', '#ffffff'], chaussures: ['FOOT LOCKER', '#111', '#ffffff'], immo: ['AGENCE IMMO', '#1d8a52', '#fff'], luxe: ['LOUIS VUITTON', '#3b2a1a', '#e9dccb'] };
-  const front = (p, txt, bg, fg, w = 9) => { // enseigne + porte sur la façade réelle
-    const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5;
-    if (txt) { const s = H.sign(txt, bg, fg, w); s.position.set(p.x + fx * (d - .35), 4.6, p.z + fz * (d - .35)); s.rotation.y = p.face + Math.PI; W.add(s) }
-    const door = new T.Mesh(new T.PlaneGeometry(1.8, 2.8), new T.MeshStandardMaterial({ color: 0x2b1d14, roughness: .6 })); door.position.set(p.x + fx * (d - .3), 1.4, p.z + fz * (d - .3)); door.rotation.y = p.face + Math.PI; W.add(door);
+  // le mur de l'immeuble le plus proche, exactement (point sur la façade + vers la rue + le long du mur)
+  const snapWall = (x, z, max = 16) => { let best = null, bd = max * max; for (let cx = Math.floor((x - max) / CELL); cx <= Math.floor((x + max) / CELL); cx++) for (let cz = Math.floor((z - max) / CELL); cz <= Math.floor((z + max) / CELL); cz++) for (const Q of R.grid.get(cx + ',' + cz) || []) { if (Q.water || Q.fill) continue; const n = Q.pts.length;
+      for (let i = 0; i < n - 1; i++) { const [ax, az] = Q.pts[i], [bx, bz] = Q.pts[i + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz; if (L2 < 4) continue; const t = Math.max(.15, Math.min(.85, ((x - ax) * dx + (z - az) * dz) / L2)), qx = ax + dx * t, qz = az + dz * t, d = (qx - x) ** 2 + (qz - z) ** 2; if (d < bd) { const L = Math.sqrt(L2); let nx = dz / L, nz = -dx / L; if (inside(Q.pts, qx + nx * .5, qz + nz * .5)) { nx = -nx; nz = -nz } if (inBuilding(R, qx + nx * 1.5, qz + nz * 1.5)) continue; bd = d; best = { x: qx, z: qz, nx, nz, ux: dx / L, uz: dz / L, len: L } } } } return best };
+  const doorMat = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const q = c.getContext('2d'); q.fillStyle = '#4a2f1d'; q.fillRect(0, 0, 128, 256); for (let i = 0; i < 40; i++) { q.strokeStyle = `rgba(0,0,0,${Math.random() * .15})`; q.beginPath(); const x = Math.random() * 128; q.moveTo(x, 0); q.lineTo(x, 256); q.stroke() } q.strokeStyle = 'rgba(0,0,0,.45)'; q.lineWidth = 4; q.strokeRect(14, 16, 100, 100); q.strokeRect(14, 134, 100, 106); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.MeshStandardMaterial({ map: t, roughness: .55 }) })();
+  const stoneM = new T.MeshStandardMaterial({ color: 0xd8ccb6, roughness: .85 }), brassM = new T.MeshStandardMaterial({ color: 0xc9a54a, metalness: .9, roughness: .25 });
+  const realDoor = (wq, glass) => { const g = new T.Group(); g.position.set(wq.x + wq.nx * .04, 0, wq.z + wq.nz * .04); g.rotation.y = Math.atan2(wq.nx, wq.nz); W.add(g);   // encadrement + battants + poignées + marche, collés au mur
+    const bx = (w2, h2, d2, m, x, y, z) => { const o = new T.Mesh(new T.BoxGeometry(w2, h2, d2), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
+    bx(.28, 3.1, .22, stoneM, -1.06, 1.55, .08); bx(.28, 3.1, .22, stoneM, 1.06, 1.55, .08); bx(2.4, .32, .26, stoneM, 0, 3.0, .09); bx(2.6, .14, .7, stoneM, 0, .07, .35);
+    if (glass) { bx(1.84, 2.7, .04, new T.MeshStandardMaterial({ color: 0xbfe3ee, transparent: true, opacity: .45, roughness: .03, metalness: .3, emissive: 0x3a3426 }), 0, 1.4, .06); bx(.06, 2.7, .08, brassM, 0, 1.4, .08) }
+    else { bx(.9, 2.7, .07, doorMat, -.46, 1.4, .06); bx(.9, 2.7, .07, doorMat, .46, 1.4, .06) } bx(.05, .32, .06, brassM, -.1, 1.15, .13); bx(.05, .32, .06, brassM, .1, 1.15, .13); return g };
+  const front = (p, txt, bg, fg, w = 9, glass) => { // enseigne + vraie porte collée sur la façade réelle
+    const wq = snapWall(p.x, p.z) || { x: p.x + Math.sin(p.face) * 2, z: p.z + Math.cos(p.face) * 2, nx: -Math.sin(p.face), nz: -Math.cos(p.face), ux: Math.cos(p.face), uz: -Math.sin(p.face) };
+    if (txt) { const s = H.sign(txt, bg, fg, w); s.position.set(wq.x + wq.nx * .08, 4.6, wq.z + wq.nz * .08); s.rotation.y = Math.atan2(wq.nx, wq.nz) + Math.PI; W.add(s) }
+    realDoor(wq, glass); p.door = { x: wq.x, z: wq.z, nx: wq.nx, nz: wq.nz }; p.x = wq.x + wq.nx * 2.2; p.z = wq.z + wq.nz * 2.2; p.face = Math.atan2(-wq.nx, -wq.nz); p.wq = wq;
   };
   for (const [kind, where, f, side] of C.spots) {
     let p = null;
@@ -636,24 +646,24 @@ export function buildReal(R, W, T, X, V, H) {
     else p = streetPoint(R, where, f, side);
     if (!p) { console.warn('lieu introuvable', kind, where); continue }
     const fx = Math.sin(p.face), fz = Math.cos(p.face);
-    if (kind === 'police') { front(p, '🚓 POLICE NATIONALE · COMMISSARIAT', '#1a3ca8', '#fff', 14); V.spots.push({ x: p.x, z: p.z, r: 6, kind: 'police', name: 'Commissariat de police' }); continue }
-    if (kind === 'gare') { front(p, C.gareName || '🚆 GARE', '#7a1b1b', '#fff', 14); V.spots.push({ x: p.x, z: p.z, r: 7, kind: 'travel', mode: 'train', name: 'Gare' }); continue }
+    if (kind === 'police') { front(p, '🚓 POLICE NATIONALE · COMMISSARIAT', '#1a3ca8', '#fff', 14); V.spots.push({ door: p.door, x: p.x, z: p.z, r: 6, kind: 'police', name: 'Commissariat de police' }); continue }
+    if (kind === 'gare') { front(p, C.gareName || '🚆 GARE', '#7a1b1b', '#fff', 14); V.spots.push({ door: p.door, x: p.x, z: p.z, r: 7, kind: 'travel', mode: 'train', name: 'Gare' }); continue }
     if (kind.startsWith('h_')) {
       const Hs = H.HOUSES.find(h => 'h_' + h.id === kind); if (!Hs) continue;
       front(p, '', '#00000000', '#000', .01);
-      { const fx2 = Math.sin(p.face), fz2 = Math.cos(p.face), ox = Math.cos(p.face), oz = -Math.sin(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx2 * d, p.z + fz2 * d)) d += .5;
-        const shut = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#7d8086'; q.fillRect(0, 0, 64, 128); for (let y = 0; y < 128; y += 6) { q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(0, y, 64, 2) } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t })();
-        const gd = new T.Mesh(new T.PlaneGeometry(2.8, 2.5), new T.MeshStandardMaterial({ map: shut, roughness: .6, metalness: .4 })); const gx = p.x + fx2 * (d - .31) + ox * 3.2, gz = p.z + fz2 * (d - .31) + oz * 3.2; gd.position.set(gx, 1.25, gz); gd.rotation.y = p.face + Math.PI; W.add(gd);
-        V.garageAt = V.garageAt || {}; V.garageAt[kind.slice(2)] = { x: gx - fx2 * 1.6, z: gz - fz2 * 1.6 } }
+      { const wq = p.wq, shut = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#7d8086'; q.fillRect(0, 0, 64, 128); for (let y = 0; y < 128; y += 6) { q.fillStyle = 'rgba(0,0,0,.25)'; q.fillRect(0, y, 64, 2) } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t })();
+        const off = Math.min(3.4, (wq.len || 8) * .3), gx = wq.x + wq.ux * off, gz = wq.z + wq.uz * off, gd = new T.Mesh(new T.PlaneGeometry(2.8, 2.5), new T.MeshStandardMaterial({ map: shut, roughness: .6, metalness: .4 })); gd.position.set(gx + wq.nx * .03, 1.25, gz + wq.nz * .03); gd.rotation.y = Math.atan2(wq.nx, wq.nz); W.add(gd);
+        const lin = new T.Mesh(new T.BoxGeometry(3.1, .22, .2), stoneM); lin.position.set(gx + wq.nx * .08, 2.6, gz + wq.nz * .08); lin.rotation.y = gd.rotation.y; W.add(lin);
+        V.garageAt = V.garageAt || {}; V.garageAt[kind.slice(2)] = { x: gx + wq.nx * 2, z: gz + wq.nz * 2 } }
       const tag = H.label(Hs.n, '#ffd34d'); tag.position.set(p.x + fx * 2, 6, p.z + fz * 2); tag.scale.set(6, 1.5, 1); tag.visible = false; W.add(tag); Hs.tag = tag;
-      V.spots.push({ x: p.x, z: p.z, r: 4, kind: 'house', house: Hs.id, name: Hs.n });
-      V.homes[Hs.id] = [p.x - fx * 2, p.z - fz * 2 - 2];   // on apparaît sur le trottoir devant chez soi
+      V.spots.push({ door: p.door, x: p.x, z: p.z, r: 4, kind: 'house', house: Hs.id, name: Hs.n, door: p.door });
+      V.homes[Hs.id] = [p.x + p.door.nx * 1.5, p.z + p.door.nz * 1.5];   // on apparaît sur le trottoir devant chez soi
       continue;
     }
     const L = NAMES[kind]; if (!L) continue;
     front(p, L[0], L[1], L[2]);
-    if (['boulangerie', 'fastfood', 'pizzeria', 'supermarche'].includes(kind)) V.spots.push({ x: p.x, z: p.z, r: 5, kind: 'food', food: kind, name: L[0] });
-    else V.spots.push({ x: p.x, z: p.z, r: 4.5, kind: 'shop', shop: kind, name: L[0] });
+    if (['boulangerie', 'fastfood', 'pizzeria', 'supermarche'].includes(kind)) V.spots.push({ door: p.door, x: p.x, z: p.z, r: 5, kind: 'food', food: kind, name: L[0] });
+    else V.spots.push({ door: p.door, x: p.x, z: p.z, r: 4.5, kind: 'shop', shop: kind, name: L[0] });
   }
   // quartier pavillonnaire à la sortie de la ville (route de l'aéroport) : ta MAISON et ta VILLA sont de vraies maisons avec jardin
   { const A = C.airport, x0 = C.ground[0] - 40, z0 = A.z, roofC = { marseille: 0xb5553a, madrid: 0xb5553a, lyon: 0xa4553c, londres: 0x4a4f57, paris: 0x4c5560 }[R.id] || 0x9a4d38;
@@ -744,7 +754,7 @@ export function buildReal(R, W, T, X, V, H) {
     const fx = Math.sin(p.face), fz = Math.cos(p.face); let d = 1; while (d < 14 && !inBuilding(R, p.x + fx * d, p.z + fz * d)) d += .5; const ox = Math.cos(p.face), oz = -Math.sin(p.face);
     for (const sd of [-1, 1]) { const vit = new T.Mesh(new T.PlaneGeometry(3.6, 2.6), new T.MeshStandardMaterial({ color: 0xfff3df, emissive: 0xffe6b8, emissiveIntensity: .55, roughness: .2 })); vit.position.set(p.x + fx * (d - .32) + ox * sd * 3, 1.6, p.z + fz * (d - .32) + oz * sd * 3); vit.rotation.y = p.face + Math.PI; W.add(vit) }
     const aw = new T.Mesh(new T.BoxGeometry(10, .12, 1.4), new T.MeshStandardMaterial({ color: new T.Color(bg), roughness: .6 })); aw.position.set(p.x + fx * (d - 1), 3.4, p.z + fz * (d - 1)); aw.rotation.y = p.face + Math.PI; W.add(aw);
-    V.spots.push({ x: p.x, z: p.z, r: 4.5, kind: 'boutique', S: [name, type, bg, '#f4f1ec'], name }) }
+    V.spots.push({ door: p.door, x: p.x, z: p.z, r: 4.5, kind: 'boutique', S: [name, type, bg, '#f4f1ec'], name }) }
   // lampadaires le long des vraies rues (allumés la nuit), tous les ~28 m, des deux côtés
   if (H.place) { let n = 0;
     for (const r of R.roads) { if (!r.car || r.half < 4 || n > 900) continue; let acc = 14;

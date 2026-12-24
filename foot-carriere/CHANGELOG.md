@@ -1,4 +1,17 @@
 # Changelog
+## v20.2 — Chez toi pour de vrai, la vie de tous les jours
+- 🚪 Devant chez toi : plus de « trucs » qui flottent. Une vraie porte en bois avec encadrement en pierre, collée au mur de l'immeuble, et le garage dans le même mur. Tu marches dans la porte et tu rentres, sans bouton. Pareil pour les magasins, les restos, la gare et le commissariat.
+- 🏠 Ton appart : une vraie porte d'entrée (elle s'ouvre quand tu t'approches, tu sors en marchant dedans), une salle de bain fermée avec WC, lavabo, miroir éclairé et douche à l'italienne, et une vraie cuisine : frigo américain, four, plaques, évier, machine à café, micro-ondes, fruits, baguette.
+- 🍳 Frigo (tu choisis quoi manger), cuisine (tu choisis ta recette, puis tu manges à table), douche, toilettes, brossage de dents.
+- 🛏️ Pour dormir, tu te couches dans ton lit : nuit complète, sieste ou juste t'allonger.
+- 🛵 Uber Eats dans ton téléphone : tu choisis le resto et le plat, un livreur arrive et sonne à ta porte (ou te rejoint en ville).
+- 🥐 Boulangerie PAUL : petit-déj (café-croissant, formule, tartines, jus pressé) en terrasse.
+- 📞 Les potes t'appellent : match à la télé chez toi, aller au stade, resto le soir, five. Tu décroches ou tu refuses.
+- 🎉 Après le match : si vous gagnez, soirée de la victoire avec les potes (musique, lumières, boule disco, danse, photo). Sinon resto pour décompresser.
+- ⏰ Touche l'heure en haut pour avancer le temps : +10 min, +30 min, +1 h, +3 h, +6 h, jusqu'au soir, jusqu'à demain matin. L'horloge ne reste plus bloquée.
+- 👩 Plus de monde dans la rue, et des femmes avec des tenues variées.
+- 🇪🇸 Barcelone devient une vraie ville : Sagrada Família, Passeig de Gràcia, Camp Nou.
+
 ## v20.1 — Tout casser, intérieurs variés
 - 💥 Défonce un mur à coups de poing (3 coups : fissures, gravats, trou) et entre dans n'importe quel immeuble. Attention, c'est une effraction : la police te recherche.
 - 👊 Dans les appartements, casse ce que tu veux : la télé se fissure puis tombe, la table, les plantes, les tabourets, le PC… volent en morceaux. Les voisins crient.
