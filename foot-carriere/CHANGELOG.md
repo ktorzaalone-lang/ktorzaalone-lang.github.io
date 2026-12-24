@@ -1,4 +1,10 @@
 # Changelog
+## v20.0 — Version 20
+- 🪑 Remplacé par le coach : la caméra passe au bord du terrain, à hauteur du banc, et tu regardes la fin du match depuis là.
+- ⏸️ Mi-temps : le coach se tient face à toi dans le vestiaire.
+- ⏰ Arrivée en retard testée : tu entres à la bonne minute avec le score déjà en cours.
+- Récap de la version 20 : vraies portes et appartements, Part-Dieu, maisons, stades ouverts avec escaliers et loge à ton nom, ballon pour jouer seul, matchs entre potes, carrières sauvegardées, missions du jour, Instapic, équipe de France, épargne, météo, vrais trains et avions, aéroport et jet sur la piste, taxi sur les vraies rues, entrée des joueurs avec enfants d'escorte, mi-temps au vestiaire, banc des remplaçants.
+
 ## v19.28 — Jour de match peaufiné
 - Entrée des joueurs : caméra au bord du tunnel, plus de boutons par-dessus l'image.
 - Mi-temps : tes coéquipiers sont assis devant leurs casiers et le coach est là ; caméra et boutons rangés (seulement le chrono et les actions du vestiaire).
