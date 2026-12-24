@@ -6,6 +6,7 @@ import { makeRetargeter } from './3d/retarget.js';
 import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
 import { makeDoors, apTick, apVisible } from './portes.js';
+import { trip } from './voyage.js';
 import { escapeOut, inside as realInside, makeStreetLife, inBuilding, makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
@@ -982,6 +983,8 @@ function travelSpot(sp) {
     v => { if (v === 'x') return closePanel(); const C = CITIES.find(c => c.id === v); if (!pay(C.cost, 'voyage')) return; closePanel(); travel(C, sp.mode) });
 }
 function travel(C, mode, cb) {
+  if (mode === 'avion' || mode === 'train' || mode === 'jet') { closePanel(); V.paused = true; if (V.driving) exitCar(true); gpsStop();
+    return trip(T, { V, el, sign, cityName: () => cityOf().n, arrive: () => arriveIn(C, mode === 'jet' ? 'avion' : mode) }, mode, C, () => { nextSlot(mode === 'train' ? 1 : 2); placeParty(); V.cam.far = Math.max(V.cam.far, 1500); if (cb) setTimeout(cb, 200) }) }
   V.paused = true; const ov = el(`<div class="panel" style="background:linear-gradient(180deg,${mode === 'avion' ? '#6fb7ea,#cfe9fb' : '#1d2b48,#3a4a6b'})"><div style="text-align:center;width:100%">
     <div style="font-size:15px;opacity:.85">${mode === 'avion' ? 'Vol' : 'TGV'} ${cityOf().n} → ${C.n} · ${C.h}</div>
     <div class="trip" style="position:relative;height:110px;margin:18px 0;overflow:hidden"><div class="veh" style="position:absolute;left:-20%;top:${mode === 'avion' ? 10 : 40}px;font-size:${mode === 'avion' ? 70 : 64}px;transition:left 3.2s ease-in-out${mode === 'avion' ? ',top 3.2s ease-in-out' : ''}">${mode === 'avion' ? '✈️' : '🚄'}</div>
@@ -1908,7 +1911,7 @@ async function arriveIn(C, mode) {
   for (const n of V.npcs || []) { V.S.remove(n.P.g); if (n.dog) V.S.remove(n.dog) } for (const g of V.guests || []) V.S.remove(g.P.g); if (V.SO) V.SO.clear(); for (const c of V.cops || []) V.S.remove(c.g); V.cops = []; V.wanted = 0; wantedHud();
   gpsStop(); if (V.driving) exitCar(true); V.fly = null; V.inside = false; V.room = null; V.seated = null; V.me.g.visible = true; V.me.g.position.y = 0; if (V.car) { V.S.remove(V.car.g); V.car = null }
   if (V.world) V.S.remove(V.world); V.world = buildCity(V.S); setDay(); spawnNPCs(); spawnWomen(); spawnGuests(); try { buildMarks() } catch (e) {}
-  const st = mode === 'route' ? V.spots.find(s => s.kind === 'autoroute') : V.spots.find(s => s.kind === 'travel' && s.mode === mode); const s0 = st || V.spots[0]; V.me.g.position.set(s0.x, 0, s0.z + 3); V.yaw = Math.PI;
+  const st = mode === 'route' ? V.spots.find(s => s.kind === 'autoroute') : V.spots.find(s => s.kind === 'travel' && s.mode === mode); const s0 = st || V.spots[0]; { let q = { x: s0.x, z: s0.z + 3 }; if (V.realR) { const R = V.realR, wet = (x, z) => R.polys.some(P => P.water && x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1 && realInside(P.pts, x, z)); if (inBuilding(R, q.x, q.z) || wet(q.x, q.z)) { q = { x: s0.x, z: s0.z }; if (inBuilding(R, q.x, q.z) || wet(q.x, q.z)) { const r = realRoadNear(R, s0.x, s0.z); q = { x: r.x, z: r.z } } } } V.me.g.position.set(q.x, 0, q.z) } V.yaw = Math.PI; V.zoom = 1;
   net.stop(); net.start(); hud(); roomVis(); toastV('Bienvenue à ' + C.n + ' 👋');
   if (mode === 'route') { callCar(true) }
 }
@@ -2276,6 +2279,7 @@ function taxiGo(d) {
   if (V.driving) exitCar(); gpsStop(); V.fly = null;
   const p = V.me.g.position, a = V.real ? realRoadNear(V.real, p.x, p.z) : roadNear(p.x, p.z);
   let pts = routePts(a.x, a.z, d.sp.x, d.sp.z, true); if (!pts || pts.length < 2) pts = [[a.x, a.z], [d.sp.x, d.sp.z]];
+  if (V.real && pts.length > 3) pts.pop();   // le taxi s'arrête au bord de la rue, pas en traversant un immeuble jusqu'à la porte
   pts = pts.filter((q, i) => !i || Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > .3);
   const g = carMesh('berline', TAXI_COL[cityOf().id] || 0xf2f2f2), bb = new T.Box3().setFromObject(g), top = bb.max.y || 1.5;
   const lamp = new T.Mesh(new T.BoxGeometry(.32, .2, .8), new T.MeshStandardMaterial({ color: 0xffd21f, emissive: 0xffd21f, emissiveIntensity: .8 })); lamp.position.set(0, top + .1, 0); g.add(lamp);
@@ -2478,6 +2482,7 @@ function frame(now) {
   try { stBallTick(dt) } catch (e) {}
   if (V.stGate && !V.inside && !V.driving && !V.enterBusy && !V.paused) { const p = V.me.g.position; if (Math.hypot(p.x - V.stGate.x, p.z - V.stGate.z) < 4) { V.enterBusy = true; const sp = V.spots.find(q => q.kind === 'club') || V.stGate; fadeV(() => { enterStade(sp); V.enterBusy = false }) } }
   if (V.DOORS) try { V.DOORS.tick(dt) } catch (e) { console.warn('portes', e); V.DOORS = null } apTick(dt);
+  if (V.trip) try { V.trip.tick(dt) } catch (e) { console.warn('voyage', e) }
   if (V.me) phonePose(V.me, !!(V.phoneOpen || V.phoneHold > now) && !V.driving && !V.seated);
   V.r.render(V.S, V.cam);
   if (V.look) { V.r.autoClear = false; V.r.clearDepth(); V.r.render(V.lookS, V.lookC); V.r.autoClear = true }
@@ -2510,7 +2515,7 @@ function leave() {
   save(); V.on = false; net.stop(); closePanel(); removeEventListener('keydown', V.kd); removeEventListener('keyup', V.ku); removeEventListener('resize', V.resize);
   try { V.r.dispose(); V.r.forceContextLoss() } catch (e) {} V.root && V.root.remove(); V.root = null;
 }
-export const _dbg = { v: () => V, friendly: f => startFriendly(f), enterMate: s => enterMate(s), join: n => joinParty(n), matches: () => upcomingMatches(), spectate: m => spectate(m), punch: () => punch(), shoot: () => shoot(), home: () => enterHome(), stade: sp => enterStade(sp), sit: (x, z) => sitAt(x, z), rebuild: () => rebuildMe(), jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
+export const _dbg = { v: () => V, travel: (id, mode) => travel(CITIES.find(c => c.id === id), mode), route: (ax, az, bx, bz) => { const a = realRoadNear(V.real, ax, az); return routePts(a.x, a.z, bx, bz, true) }, taxiGo: d => taxiGo(d), allDest: () => allDest(), friendly: f => startFriendly(f), enterMate: s => enterMate(s), join: n => joinParty(n), matches: () => upcomingMatches(), spectate: m => spectate(m), punch: () => punch(), shoot: () => shoot(), home: () => enterHome(), stade: sp => enterStade(sp), sit: (x, z) => sitAt(x, z), rebuild: () => rebuildMe(), jd: () => V.JD, tel: () => V.TEL, so: () => V.SO, gpsTo: (sp, n) => gpsStart(sp, n), lux: () => enterLux(V.spots.find(s => s.shop === 'luxe')), lbay: i => luxMenu(V.luxBays[i]), lclose: id => luxCloseUp(luxOf(id)), lcheck: () => luxCheckout(), skip: n => skipDays(n), next: () => goNextEvent(), agenda: () => { V.tab = 'agenda'; phone() }, adv: m => advance(m, false), shoes: () => enterShoeShop(V.spots.find(s => s.shop === 'chaussures')), bay: i => bayMenu(V.shopBays[i]), closeUp: id => closeUp(prodOf(id)), checkout: () => checkout(), V: () => V, travel: (id, m) => travel(CITIES.find(c => c.id === id), m), press: r => press(r), startFriendly: f => startFriendly(f), clubSpot: () => clubSpot(V.spots.find(s => s.kind === 'club')), stade: () => enterStade(V.spots.find(s => s.kind === 'club')), stAct: a => stAction(a), enter: () => enterCar(), home: () => enterHome(), fly: () => startFlight(), food: k => food(k), gps: k => gpsStart(V.spots.find(s => s.kind === k), k), close: () => closePanel(), callCar: () => callCar(false) };
 export async function open(api) {
   if (V.on) return; V.api = api; V.save = load(); V.inside = false; V.room = null; V.inter = null; V.interLights = null; V.shopG = null; V.luxG = null; V.stadeG = null; V.stadeC = null;   // nouvelle scène à chaque ouverture : les pièces en cache (intérieur, boutiques, stade) sont reconstruites dedans ; une pièce (stade, maison…) restée active en quittant ne doit pas suivre à la réouverture
   { const raw = api.career; if (raw && !raw.__club) { api.career = function () { const c = raw.apply(this, arguments); if (c && c.short) { const id = CLUB_CITY[c.short]; if (id) c.city = id; if (CLUB_STADE[c.short]) c.stade = CLUB_STADE[c.short] } return c }; api.career.__club = 1 } }

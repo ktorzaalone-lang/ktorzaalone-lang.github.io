@@ -306,8 +306,15 @@ export function walkStep(n, g, dt) {
 }
 
 // GPS : plus court chemin sur les vraies rues
+// le grand réseau de rues où roulent les voitures (on ignore les bouts de rue isolés : parkings, cours, impasses privées)
+export function carMain(R) {
+  if (R._cc && R._ccN === R.nodes.length) return R._cc; const n = R.nodes.length, lab = new Int32Array(n).fill(-1); let best = -1, bs = 0, k = 0;
+  for (let i = 0; i < n; i++) { if (lab[i] >= 0 || !R.adj[i].some(e => e[2])) continue; const st = [i]; let sz = 0; lab[i] = k; while (st.length) { const u = st.pop(); sz++; for (const e of R.adj[u]) if (e[2] && lab[e[0]] < 0) { lab[e[0]] = k; st.push(e[0]) } } if (sz > bs) { bs = sz; best = k } k++ }
+  const M = new Uint8Array(n); for (let i = 0; i < n; i++) M[i] = lab[i] === best ? 1 : 0; R._cc = M; R._ccN = n; return M;
+}
 export function route(R, x0, z0, x1, z1, carOnly) {
-  const near = (x, z) => { let b = 0, bd = 1e18; R.nodes.forEach(([nx, nz], i) => { const d = (nx - x) ** 2 + (nz - z) ** 2; if (d < bd && R.adj[i].length && (!carOnly || R.adj[i].some(e => e[2]))) { bd = d; b = i } }); return b };
+  const CM = carOnly ? carMain(R) : null;
+  const near = (x, z) => { let b = 0, bd = 1e18; R.nodes.forEach(([nx, nz], i) => { const d = (nx - x) ** 2 + (nz - z) ** 2; if (d < bd && R.adj[i].length && (!carOnly || CM[i])) { bd = d; b = i } }); return b };
   const s = near(x0, z0), e = near(x1, z1), n = R.nodes.length, dist = new Float64Array(n).fill(1e18), prev = new Int32Array(n).fill(-1);
   const H = [[0, s]]; dist[s] = 0;
   const push = it => { H.push(it); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break;[H[p], H[i]] = [H[i], H[p]]; i = p } };
@@ -505,7 +512,7 @@ export function buildReal(R, W, T, X, V, H) {
   road(gx1 - 30, S.z, S.x - S.w / 2, S.z, 14); road(A.x + 30, A.z, gx0 + 30, A.z, 14);
   // ces 2 routes deviennent de vraies rues pour le GPS, les passants et les voitures (une seule fois)
   if (!R.linked) { R.linked = true;
-    const nn = (x, z) => { let b = null, bd = 1e18; R.nodes.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd && R.adj[i].length && R.roads.length) { bd = d; b = p } }); return { x: b[0], z: b[1] } };
+    const CM = carMain(R), nn = (x, z) => { let b = null, bd = 1e18; R.nodes.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd && CM[i]) { bd = d; b = p } }); return { x: b[0], z: b[1] } };
     const qe = nn(gx1 - 40, S.z), qw = nn(gx0 + 40, A.z);
     R.addRoad([[qe.x, qe.z], [gx1 - 30, S.z], [S.x - S.w / 2 - 10, S.z]]);
     R.addRoad([[qw.x, qw.z], [gx0 + 30, A.z], [A.x + 30, A.z]]);

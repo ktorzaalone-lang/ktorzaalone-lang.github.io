@@ -1,4 +1,10 @@
 # Changelog
+## v19.25 — Vrais trains, vrais avions, taxi sur les vraies routes
+- 🚄 Train : plus d'émoji. Tu es sur le quai, le TGV INOUI entre en gare (motrice profilée, voitures, bandes bleu/rouge), tu montes, il démarre, tu es assis dans la voiture avec le paysage qui défile, puis il arrive à quai dans l'autre ville.
+- ✈️ Avion : l'avion de ligne (Air France, Iberia, British Airways…) roule sur la piste, décolle, cabine avec sièges, coffres et hublots ouverts sur l'aile et les nuages, puis atterrissage. Aéroport avec piste balisée, feux, tour de contrôle, terminal et avions garés. Bouton ⏩ pour passer.
+- 🚕 Taxi : il ne coupait plus à travers la ville vers le stade, l'aéroport, le centre commercial ou l'autoroute (ces rues n'étaient pas reliées au vrai réseau). Il suit maintenant les vraies rues partout et s'arrête au bord du trottoir.
+- Arrivée en train/avion : tu arrives sur le trottoir (plus jamais dans l'eau ou un immeuble).
+
 ## v19.24 — Plus de nom flottant, caméra propre
 - Plus d'étiquette « ⭐ ton nom » au-dessus de ta tête.
 - Caméra : même en dézoomant, elle ne passe plus à l'intérieur des immeubles (elle monte au-dessus de toi à la place).
