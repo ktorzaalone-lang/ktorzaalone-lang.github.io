@@ -1,4 +1,8 @@
 # Changelog
+## v21.4 — Salle de sport
+- 🏋️ Salle de sport du centre commercial : tu choisis ta séance (tapis de course, développé couché, squats, sac de frappe, étirements). Chaque séance fait monter ton niveau (endurance, force, jambes, explosivité, souplesse) et te fatigue un peu.
+- ✅ Armurerie testée : achat du pistolet, le bouton 🔫 apparaît.
+
 ## v21.3 — Cinéma, boîte de nuit, ton chien, et plein de réglages
 - 🎬 Vraie salle de cinéma (dans le centre commercial) : tu choisis ton film, fauteuils rouges en gradins avec des spectateurs, marches lumineuses, grand écran où le film passe. Regarde tout le film ou pars quand tu veux.
 - 🪩 Boîte de nuit dans chaque grande ville (Le Sucre à Lyon, Baby Club à Marseille, Noto à Paris, Opium à Barcelone, Fabric à Londres…), ouverte de 23 h à 5 h : piste de danse lumineuse qui change de couleur, lasers, boule à facettes, DJ, plein de monde qui danse, bar, carré VIP avec banquettes.
