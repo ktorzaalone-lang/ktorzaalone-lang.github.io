@@ -1,4 +1,8 @@
 # Changelog
+## v19.15 — Routes du stade et de l'aéroport finies
+- Les routes vers le stade et l'aéroport ont maintenant marquage au sol, bordures, trottoirs et lampadaires (avant : simple bande noire).
+- Lampadaires aussi sur les ponts de Paris.
+- Ville plus fluide : la silhouette d'immeubles au loin et les trottoirs coûtent moins cher à afficher.
 ## v19.14 — Trottoirs plus propres
 - Le trottoir va maintenant jusqu'à la façade quand l'immeuble est proche (plus de bande vide entre trottoir et immeuble).
 - Bordures et dalles coupées plus finement : les coins de rue et les carrefours ne sont plus « en escalier ».
