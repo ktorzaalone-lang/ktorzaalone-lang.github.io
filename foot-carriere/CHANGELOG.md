@@ -1,4 +1,9 @@
 # Changelog
+## v20.5 — Petits bugs : entrer, sortir, taxi
+- 🚕 Taxi : la caméra reste derrière le taxi et ne rentre plus dans la voiture (c'était l'image toute blanche).
+- 🚪 Bouton « 🚪 Sortir » en haut dès que tu es à l'intérieur (maison, appart, magasin, stade, vestiaire, garage, centre commercial) : tu ne peux plus rester coincé.
+- 🔓 Une entrée ratée ne bloque plus les portes : elles remarchent toutes seules après quelques secondes.
+
 ## v20.4 — En ligne : même gameplay pour les deux, et on peut quitter
 - 🎮 Ton joueur réagit tout de suite au joystick même si c'est l'autre qui héberge le match (prédiction), puis se recale en douceur : fini le décalage où tu bougeais en retard.
 - 📶 Le match est envoyé deux fois plus souvent (30 fois par seconde au lieu de 15) et l'image n'attend plus que 70 ms au lieu de 110 ms. Tes tirs et passes partent immédiatement.

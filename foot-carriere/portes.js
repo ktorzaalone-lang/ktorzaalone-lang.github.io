@@ -156,7 +156,7 @@ export function apTick(dt) {
   const mv = Math.hypot(V.joy.x, V.joy.z) > .1; for (const s of seats) { const d = Math.hypot(lx - s.x, lz - s.z); if (d < 1.05 && !V.seated && !mv) { s.t = (s.t || 0) + dt; if (s.t > .8) { s.t = 0; p.set(AP.x + s.x, -.04, AP.z + s.z); V.me.g.rotation.y = s.ry; V.yaw = s.ry; V.seated = { y: -.04, t: 0 }; X.toastV('🛋️ Assis · bouge le joystick pour te lever') } } else s.t = 0 }
 }
 function go(fn) { const V = X.V; V.apBusy = true; X.fadeV(() => { fn(); V.apBusy = false }) }
-function exitBuilding() { const V = X.V, d = V.apDoor; V.inside = false; V.room = null; V.me.g.position.set(d.x + d.nx * 2.2, 0, d.z + d.nz * 2.2); const a = Math.atan2(d.nx, d.nz); V.me.g.rotation.y = a; V.yaw = a; X.roomVis() }
+export function exitBuilding() { const V = X.V, d = V.apDoor; V.inside = false; V.room = null; V.me.g.position.set(d.x + d.nx * 2.2, 0, d.z + d.nz * 2.2); const a = Math.atan2(d.nx, d.nz); V.me.g.rotation.y = a; V.yaw = a; X.roomVis() }
 
 function buildApart(d) {
   const V = X.V; if (G) { V.S.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose() }) } for (const r of resid) V.S.remove(r.P.g); resid = []; solids = []; seats = []; brk = []; debris = [];
