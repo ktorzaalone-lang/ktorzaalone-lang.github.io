@@ -1,4 +1,8 @@
 # Changelog
+## v21.0 — Nouvelles voitures
+- 🚗 Toutes les voitures sont refaites (la tienne, le trafic, les voitures garées, le taxi) : carrosserie arrondie et galbée avec de vrais passages de roues, peinture vernie qui brille, vitres teintées, toit couleur carrosserie, rétroviseurs, poignées chromées, phares LED effilés, bandeau de feux arrière rouge, calandre, diffuseur et échappements, jantes à branches avec étriers rouges.
+- 🏎️ Chaque modèle a sa silhouette : citadine, berline, break, SUV, Classe G cubique avec roue de secours, 911, coupé sport avec becquet, supercar Lamborghini / Ferrari avec aileron, Bugatti.
+
 ## v20.9 — Hôtels de luxe, vrais restaurants, GPS libre
 - 🏨 Des hôtels 5 étoiles dans chaque grande ville : InterContinental (Lyon Hôtel-Dieu, Marseille Hôtel-Dieu, Paris Le Grand, Madrid, Barcelone, Londres Park Lane), Villa Florentine, Cour des Loges, Sofitel, Ritz, Le Bristol, George V, Shangri-La, Le Petit Nice, The Savoy… et un manoir.
 - 🛎️ Hall en marbre avec lustre en cristal, colonnes, grand tapis, réception avec réceptionnistes, salon en velours, bar avec barman, ascenseurs dorés. Tu choisis ta chambre (Deluxe, Suite Junior, Suite Prestige, Suite Présidentielle) et le nombre de nuits.
