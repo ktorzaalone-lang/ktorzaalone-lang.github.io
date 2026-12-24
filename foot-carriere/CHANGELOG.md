@@ -1,4 +1,15 @@
 # Changelog
+## v20.8 — Centre commercial : des vrais magasins, plus des cubes
+- 💈 Coiffeur : sol en damier, 3 postes avec miroirs éclairés et vrais fauteuils de barbier (pied chromé, accoudoirs, repose-tête, repose-pieds), bacs à shampoing, canapé d'attente avec magazines, poteau de barbier, étagères de produits.
+- 🏋️ Salle de sport : sol caoutchouc, mur de miroirs, tapis de course avec écrans, bancs de développé couché avec barres et disques, rack d'haltères, kettlebells, sac de frappe.
+- 📺 Darty / tech : mur de télés allumées, tables avec ordinateurs portables et smartphones, rayons de produits.
+- 🕹️ Arcade : bornes d'arcade avec écrans lumineux, boutons et joysticks, table de jeu, poufs.
+- 🧸 Jouets : rayons pleins de boîtes colorées, briques géantes, gros nounours.
+- 🎬 Cinéma : comptoir billetterie, machine à pop-corn, affiches de films, files d'attente avec cordons.
+- 📚 Librairie : murs de livres, tables de nouveautés, fauteuil lecture.
+- 🍕 Restos et cafés : comptoir vitrine avec les produits, menu lumineux, tables rondes en marbre et chaises.
+- 🧾 Chaque magasin a une vraie caisse : comptoir arrondi, plateau en marbre, écran, terminal de paiement.
+
 ## v20.7 — Chaque stade a son club, et tu sautes
 - 🏟️ Chaque stade a les couleurs et le nom de SON club : Vélodrome = OM, Parc des Princes = PSG, Groupama Stadium = OL, Bernabéu = Real, Camp Nou = Barça, Emirates = Arsenal, Louis-II = Monaco (avant, tous les stades avaient le club de ta carrière).
 - ⤴️ Sauter : barre espace sur le clavier, ou bouton ⤴️ à côté du coup de poing.

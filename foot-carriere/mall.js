@@ -4,6 +4,7 @@
 // caisse). Les marques sont des NOMS seulement (aucun logo). Ce qu'on achète va dans l'inventaire (V.save.items)
 // et les vêtements / chaussures / montres apparaissent dans le dressing.
 
+import { makeFit } from './amenagement.js';
 const eur = n => Math.round(n).toLocaleString('fr-FR') + ' €';
 export const MO = { x: 9000, z: 0 };                 // origine de l'intérieur (loin de la ville)
 const FLOOR_Y = [0, 6.5, 13];
@@ -60,7 +61,7 @@ const LEVEL_TXT = { def: ['Sport, mode & tech', 'Luxe, montres & bijoux', 'Resto
 
 export function makeMall(X) {
   // X : { V, T, label, makePerson, randLook, animate, panel, closePanel, toastV, save, pay, advance, food, shop, enterShoeShop, enterLux, hud }
-  const V = X.V, T = X.T;
+  const V = X.V, T = X.T, FIT = makeFit(X.T);
   let G = null, doors = [], escal = [], npcs = [], chairs = [], O0 = MO, SG2 = null, sNpcs = [];
   const CITY = X.cityId ? X.cityId() : '', PD = CITY === 'lyon', SH = PD ? SHOPS_LYON : SHOPS, LT = LEVEL_TXT[PD ? 'lyon' : 'def'];
   const INST = {};   // instances (vêtements, chaussures…) : un seul InstancedMesh par forme
@@ -226,10 +227,10 @@ export function makeMall(X) {
     box(SW, .1, SD, M({ color: 0xffffff, emissive: 0xfffaf0, emissiveIntensity: .55 }), sx, y + 5.2, side * (CZ + SD / 2));
     // rayons avec produits (couleurs selon le type)
     const palette = { sport: [0xffffff, 0x111111, 0xd7263d, 0x1f4f9c], jordan: [0xb0001e, 0x111111, 0xffffff], luxe: [0x3b2a1a, 0xc9a25c, 0x111111, 0xe9dccb], montre: [0xc9a25c, 0xd9d9d9], bijou: [0xe9c46a, 0xdfe7ef], parfum: [0xf2c6d0, 0xc9a25c, 0xe8e2d6], tech: [0x1c1d22, 0xd0d4da, 0x3a7bd5], mode: [0x2a3550, 0xd9cfc0, 0x8b1a1a, 0x6f747c, 0xf2f2f2, 0x1c1c1c, 0x4d6b3c], chaussures: [0xffffff, 0x111111, 0xb0001e, 0x1f4f9c, 0xe9e2d6], baskets: [0xffffff, 0x111111, 0xb0001e, 0x1f4f9c, 0xe9e2d6, 0x2f7d32], maillots: [0x0b2a6e, 0xffffff, 0xd7263d, 0x111111], jouet: [0xe3000b, 0xffd500, 0x0057a8, 0x00a651], optique: [0x111111, 0xc9a25c, 0x6f747c], livre: [0x8b1a1a, 0x1f4f9c, 0xe9dccb, 0x2f7d32] }[type.replace(/^[@#]/, '')] || [0xdddddd, 0x999999];
-    if (!wares(type.replace(/^[@#]/, '') === 'maillots' ? 'sport' : type.replace(/^@chaussures$/, 'baskets'), f, sx, side, palette)) for (let r = 0; r < 3; r++) { box(SW - 2, .08, .5, M({ color: 0xffffff, roughness: .4 }), sx, y + 1 + r * 1.1, zb - side * .5);
+    let fitted = false; try { fitted = FIT.fit(G, type, name, y, sx, side, bg) } catch (e) { console.warn('aménagement', e) }
+    if (!fitted && !wares(type.replace(/^[@#]/, '') === 'maillots' ? 'sport' : type.replace(/^@chaussures$/, 'baskets'), f, sx, side, palette)) for (let r = 0; r < 3; r++) { box(SW - 2, .08, .5, M({ color: 0xffffff, roughness: .4 }), sx, y + 1 + r * 1.1, zb - side * .5);
       for (let k = 0; k < 7; k++) box(.6, .5, .35, M({ color: palette[(k + r) % palette.length], roughness: .5 }), sx - 4 + k * 1.33, y + 1.3 + r * 1.1, zb - side * .5) }
     bladeSign(f, sx, side, name, bg);
-    box(3.2, 1, .8, M({ color: bg, roughness: .4 }), sx + 3, y + .5, zb - side * 2.4);   // caisse
     if (/sport|jordan|luxe|mode/.test(type)) for (const dx of [-3.4, -2.0]) { const mq = X.makePerson({ skin: 0, hair: 1, hairC: 0, col: '#' + palette[(dx < -2 ? 0 : 1) % palette.length].toString(16).padStart(6, '0'), shorts: '#' + palette[(dx < -2 ? 1 : 2) % palette.length].toString(16).padStart(6, '0'), shoesCol: '#eeeeee' });
       mq.root.traverse(o => { if (o.isMesh && /^Body/.test(o.name)) { o.material = o.material.clone(); o.material.color.set(0xd9d9d9); o.material.map = null } }); mq.g.position.set(O0.x + sx + dx, y + .3, O0.z + side * (CZ + 2.2)); mq.g.rotation.y = side < 0 ? 0 : Math.PI;
       const socle = box(.9, .3, .9, M({ color: 0xffffff }), sx + dx, y + .15, side * (CZ + 2.2)); V.S.add(mq.g); npcs.push({ P: mq, f, still: true, frozen: true }) }
