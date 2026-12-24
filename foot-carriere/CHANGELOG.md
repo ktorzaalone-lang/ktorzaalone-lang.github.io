@@ -1,4 +1,8 @@
 # Changelog
+## v19.21 — Rues finies jusqu'au bord de la ville
+- Paris, Lyon, Marseille : entre le quartier et le bord de la carte, les rues ont maintenant bordures, trottoirs et marquage au sol (avant : bitume posé dans l'herbe).
+- Plus de scintillement là où le trottoir d'une rue touche celui des immeubles du bord.
+
 ## v19.20 — Trottoirs propres dans les virages
 - Paris, Lyon, Marseille : dans les rues qui tournent, la bordure et le trottoir sont maintenant raccordés en coin (plus de trou triangulaire côté extérieur, plus de bordure qui dépasse dans le trottoir côté intérieur).
 

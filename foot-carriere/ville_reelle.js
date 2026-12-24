@@ -225,7 +225,7 @@ export async function loadReal(id) {
     let prev = node(...pts[0]);
     for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { const wc = car ? d * (r.half >= 5.5 ? 1 : r.half >= 4.5 ? 1.3 : 1.8) : d; R.adj[prev].push([cur, d, car, wc, r.half]); R.adj[cur].push([prev, d, car, wc, r.half]) } prev = cur }
   }
-  R.addRoad = (pts, half = 7) => { const r = { pts, name: '', hw: 'primary', half, car: true, len: 0 }; R.roads.push(r); let prev = node(...pts[0]); for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d, true, d * .9, half]); R.adj[cur].push([prev, d, true, d * .9, half]) } prev = cur } R.path2d = null; return r };
+  R.addRoad = (pts, half = 7) => { const r = { pts, name: '', hw: 'primary', half, car: true, len: 0, added: true }; R.roads.push(r); let prev = node(...pts[0]); for (let i = 1; i < pts.length; i++) { const cur = node(...pts[i]), d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); r.len += d; if (cur !== prev) { R.adj[prev].push([cur, d, true, d * .9, half]); R.adj[cur].push([prev, d, true, d * .9, half]) } prev = cur } R.path2d = null; return r };
   // ponts : tablier praticable (à pied, en voiture) même au-dessus de l'eau
   // quais bas : rues (pas les petits chemins) posées sur l'eau de la carte → vrai quai en pierre
   for (const r of R.roads) if (!r.bridge && !/footway|cycleway/.test(r.hw) && Math.hypot(r.pts[0][0] - r.pts[r.pts.length - 1][0], r.pts[0][1] - r.pts[r.pts.length - 1][1]) > 2) { for (let i = 0; i < r.pts.length - 1 && !r.quai; i++) for (const f of [.25, .5, .75]) if (inWater(R, r.pts[i][0] + (r.pts[i + 1][0] - r.pts[i][0]) * f, r.pts[i][1] + (r.pts[i + 1][1] - r.pts[i][1]) * f)) { r.quai = true; break } }
@@ -415,7 +415,7 @@ function remplir(R, W, T, V, SK) {
     im.computeBoundingSphere(); im.castShadow = im.receiveShadow = true; W.add(im) });
   // trottoir autour de chaque pâté (plus de pâté posé dans l'herbe)
   const DIMS = [[16, 14], [16, 22], [24, 14], [24, 22], [34, 14], [34, 22]], pv = new T.InstancedMesh(new T.BoxGeometry(1, .1, 1), new T.MeshStandardMaterial({ color: 0xa8a49c, roughness: .95 }), R.fill.length);
-  R.fill.forEach((f, i) => { const [w, d] = DIMS[f.vi]; M4.compose(v.set(f.x, .05, f.z), qq.setFromAxisAngle(up, f.ry), sc.set(w * f.s + 12, 1, d * f.s + 12)); pv.setMatrixAt(i, M4) }); pv.computeBoundingSphere(); pv.receiveShadow = true; W.add(pv);
+  R.fill.forEach((f, i) => { const [w, d] = DIMS[f.vi]; M4.compose(v.set(f.x, .044, f.z), qq.setFromAxisAngle(up, f.ry), sc.set(w * f.s + 12, 1, d * f.s + 12)); pv.setMatrixAt(i, M4) }); pv.computeBoundingSphere(); pv.receiveShadow = true; W.add(pv);
 }
 
 // construit la ville réelle dans W (appelé par buildCity). H = fonctions du jeu (sign, label, model, place, …)
@@ -431,9 +431,11 @@ export function buildReal(R, W, T, X, V, H) {
   { const kerb = [], dash = [], walk = [], walkJ = [], SGd = new Map(), GC = 20, key = (x, z) => Math.floor(x / GC) + ',' + Math.floor(z / GC);
     for (const r of R.roads) { if (!r.car) continue; for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1]; for (let cx = Math.floor(Math.min(ax, bx) / GC) - 1; cx <= Math.floor(Math.max(ax, bx) / GC) + 1; cx++) for (let cz = Math.floor(Math.min(az, bz) / GC) - 1; cz <= Math.floor(Math.max(az, bz) / GC) + 1; cz++) { const k = cx + ',' + cz; (SGd.get(k) || SGd.set(k, []).get(k)).push([r, ax, az, bx, bz]) } } }
     const onOther = (x, z, r0) => { for (const [r, ax, az, bx, bz] of SGd.get(key(x, z)) || []) { if (r === r0) continue; const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r.half + .4) return true } return false };
-    for (const r of R.roads) { if (!r.car || r.half < 3) continue;
+    // toute la carte (aussi entre le quartier et le bord, plus de rue posée dans l'herbe), sauf les routes du stade/aéroport déjà finies plus bas
+    const BBk = Array.isArray(C.bounds[0]) ? C.bounds : [C.bounds], inMap = (x, z) => BBk.some(([a, b, c, d]) => Math.hypot(Math.max(a - x, 0, x - b), Math.max(c - z, 0, z - d)) < 600);
+    for (const r of R.roads) { if (!r.car || r.half < 3 || r.added) continue;
       for (let i = 0; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i], [bx, bz] = r.pts[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .8) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, mx = (ax + bx) / 2, mz = (az + bz) / 2, ry = -Math.atan2(uz, ux);
-        if (!inGround(C, mx, mz)) continue;
+        if (!inMap(mx, mz)) continue;
         // bordure coupée en morceaux de ~3 m : on n'en pose pas là où une autre rue croise (carrefours ouverts)
         const n = Math.max(1, Math.round(L / 3));
         // côté intérieur d'un virage : la bordure s'arrête là où elle rencontre celle du tronçon voisin (plus de bordure qui dépasse dans le trottoir)
@@ -450,7 +452,7 @@ export function buildReal(R, W, T, X, V, H) {
           const ns = Math.max(1, Math.round(wd / 3.2)), sw = wd / ns; for (let j = 0; j < ns; j++) { const o = .15 + sw * (j + .5); walk.push([x2 - uz * o * sd, z2 + ux * o * sd, ry, wcl + .05, sw / 3.2]) } } }
         if (r.half >= 5.5) for (let t = 2; t < L - 1; t += 9) dash.push([ax + ux * t + ux * 1.5, az + uz * t + uz * 1.5, ry, 3]) }
       // virages : bordure et trottoir raccordés en onglet côté extérieur (plus de trou en coin dans le trottoir)
-      for (let i = 1; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i - 1], [vx, vz] = r.pts[i], [bx, bz] = r.pts[i + 1], L1 = Math.hypot(vx - ax, vz - az), L2 = Math.hypot(bx - vx, bz - vz); if (L1 < 1.5 || L2 < 1.5 || !inGround(C, vx, vz)) continue;
+      for (let i = 1; i < r.pts.length - 1; i++) { const [ax, az] = r.pts[i - 1], [vx, vz] = r.pts[i], [bx, bz] = r.pts[i + 1], L1 = Math.hypot(vx - ax, vz - az), L2 = Math.hypot(bx - vx, bz - vz); if (L1 < 1.5 || L2 < 1.5 || !inMap(vx, vz)) continue;
         const u1x = (vx - ax) / L1, u1z = (vz - az) / L1, u2x = (bx - vx) / L2, u2z = (bz - vz) / L2, cth = u1x * u2x + u1z * u2z; if (cth > .99 || cth < .2) continue;
         for (const sd of [1, -1]) { const n1x = -u1z * sd, n1z = u1x * sd, n2x = -u2z * sd, n2z = u2x * sd; if (n1x * u2x + n1z * u2z >= 0) continue;   // côté intérieur : déjà recouvert
           let nbx = n1x + n2x, nbz = n1z + n2z; const nl = Math.hypot(nbx, nbz) || 1; nbx /= nl; nbz /= nl; const cs = nbx * n1x + nbz * n1z; if (cs < .5) continue;
