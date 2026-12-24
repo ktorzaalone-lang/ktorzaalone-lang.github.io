@@ -402,6 +402,7 @@ function remplir(R, W, T, V, SK) {
     const fits = (x, z, w, d) => { const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
       if (Math.min(dGround(x0, z0), dGround(x1, z0), dGround(x0, z1), dGround(x1, z1), dGround(x, z)) < 8) return null;
       if (x1 > lx0 && x0 < lx1 && z1 > A.z - 75 && z0 < A.z + 75) return null;
+      if (x1 > A.x - 200 && x0 < A.x + 70 && z1 > A.z - 560 && z0 < A.z + 520) return null;   // l'aéroport : piste, avions, terminal, rien dessus
       if ((V.solids || []).some(S => x1 > S.x0 - 35 && x0 < S.x1 + 35 && z1 > S.z0 - 35 && z0 < S.z1 + 35)) return null;
       if (nearPoly(x0, x1, z0, z1, 9)) return null;
       if ([[x0, z0], [x1, z0], [x0, z1], [x1, z1], [x, z]].some(([a, b]) => inWater(R, a, b))) return null;

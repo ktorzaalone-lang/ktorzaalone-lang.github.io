@@ -1,4 +1,9 @@
 # Changelog
+## v19.26 — Un vrai aéroport, ton jet sur la piste
+- L'aéroport n'est plus envahi d'immeubles : la piste, le terminal et la tour sont dégagés.
+- Avions de ligne garés près du terminal (Air France, Iberia, British Airways) et un avion qui décolle régulièrement de la piste.
+- Ton jet privé (aux couleurs ALONEK27) t'attend en bout de piste : maintiens GAZ pour rouler, il décolle tout seul passé 150 km/h, joystick ↓ pour monter, ←→ pour virer.
+
 ## v19.25 — Vrais trains, vrais avions, taxi sur les vraies routes
 - 🚄 Train : plus d'émoji. Tu es sur le quai, le TGV INOUI entre en gare (motrice profilée, voitures, bandes bleu/rouge), tu montes, il démarre, tu es assis dans la voiture avec le paysage qui défile, puis il arrive à quai dans l'autre ville.
 - ✈️ Avion : l'avion de ligne (Air France, Iberia, British Airways…) roule sur la piste, décolle, cabine avec sièges, coffres et hublots ouverts sur l'aile et les nuages, puis atterrissage. Aéroport avec piste balisée, feux, tour de contrôle, terminal et avions garés. Bouton ⏩ pour passer.

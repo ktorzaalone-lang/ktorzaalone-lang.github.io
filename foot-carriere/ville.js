@@ -6,7 +6,7 @@ import { makeRetargeter } from './3d/retarget.js';
 import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
 import { makeDoors, apTick, apVisible } from './portes.js';
-import { trip } from './voyage.js';
+import { trip, initVoyage, makePlane, LIV } from './voyage.js';
 import { escapeOut, inside as realInside, makeStreetLife, inBuilding, makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
@@ -441,7 +441,7 @@ function buildCity(S) {
   if (isReal(cityOf().id) && !(V.realR && V.realR.id === cityOf().id)) setTimeout(() => panel(`<h2>⚠️ ${cityOf().n} n'a pas pu se charger</h2><p>Le vrai quartier n'a pas pu être téléchargé${V.realErr ? ' : <small>' + V.realErr + '</small>' : ''}. Vérifie ta connexion puis réessaie.</p><button class="big" data-v="r">🔄 Réessayer</button>`, () => { closePanel(); leave(); V.api.back && V.api.back(); setTimeout(() => location.reload(), 200) }), 600);
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = V.realR.C.fog || [140, 650]; V.S.fog.near = f[0]; V.S.fog.far = f[1]; V.cam.far = Math.max(900, f[1] + 150); V.cam.updateProjectionMatrix() }
-    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) } try { for (const sp of V.spots) if (inBuilding(V.realR, sp.x, sp.z)) { const q = escapeOut(V.realR, sp.x, sp.z); sp.x = q.x; sp.z = q.z } for (const k in V.homes || {}) { const h = V.homes[k]; if (h && inBuilding(V.realR, h[0], h[1])) { const q = escapeOut(V.realR, h[0], h[1]); h[0] = q.x; h[1] = q.z } } } catch (e) { console.warn('sorties', e) } try { V.DOORS = makeDoors(T, { V, R: V.realR, W, toastV, fadeV, makePerson, randLook, roomVis, inBuilding, inside: realInside, animate }) } catch (e) { console.warn('portes', e); V.DOORS = null } try { const ga = V.garageAt && V.garageAt[V.save.home], h = V.homes && V.homes[V.save.home]; const q = ga || (h && { x: h[0] + 5, z: h[1] }); if (q) { const q2 = inBuilding(V.realR, q.x, q.z) ? escapeOut(V.realR, q.x, q.z) : q; V.spots.push({ x: q2.x, z: q2.z, r: 3, kind: 'garage', name: 'Ton garage' }) } } catch (e) {}
+    V.bulbs = new T.MeshBasicMaterial({ color: 0xfff1c2 }); buildReal(V.realR, W, T, X, V, { sign, label, model, place, finalize, cityOf, HOUSES }); try { buildTerraces(W) } catch (e) { console.warn('terrasses', e) } V.world = V.world || W; try { V.world = W; autorouteSpot() } catch (e) { console.warn('autoroute', e) } try { mateHomes() } catch (e) { console.warn('coéquipiers', e) } try { airportLife(W) } catch (e) { console.warn('aéroport', e) } try { for (const sp of V.spots) if (inBuilding(V.realR, sp.x, sp.z)) { const q = escapeOut(V.realR, sp.x, sp.z); sp.x = q.x; sp.z = q.z } for (const k in V.homes || {}) { const h = V.homes[k]; if (h && inBuilding(V.realR, h[0], h[1])) { const q = escapeOut(V.realR, h[0], h[1]); h[0] = q.x; h[1] = q.z } } } catch (e) { console.warn('sorties', e) } try { V.DOORS = makeDoors(T, { V, R: V.realR, W, toastV, fadeV, makePerson, randLook, roomVis, inBuilding, inside: realInside, animate }) } catch (e) { console.warn('portes', e); V.DOORS = null } try { const ga = V.garageAt && V.garageAt[V.save.home], h = V.homes && V.homes[V.save.home]; const q = ga || (h && { x: h[0] + 5, z: h[1] }); if (q) { const q2 = inBuilding(V.realR, q.x, q.z) ? escapeOut(V.realR, q.x, q.z) : q; V.spots.push({ x: q2.x, z: q2.z, r: 3, kind: 'garage', name: 'Ton garage' }) } } catch (e) {}
     V.traffic = makeTraffic(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_citadine', 'voiture_break', 'voiture_berline', 'voiture_gclass', 'voiture_911'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.lo ? 18 : 32); if (V.traffic) V.traffic.solids = V.solids; try { V.street = makeStreetLife(V.realR, T, W, ['voiture_citadine', 'voiture_berline', 'voiture_suv', 'voiture_break', 'voiture_gclass'].map(n => ASSETS && ASSETS[n]).filter(Boolean), V.realR.C) } catch (e) { console.warn('rue', e); V.street = null }
     return W;
   }
@@ -1624,9 +1624,9 @@ function food(kind) {
 // ---------------------------------------------------------------- piloter le jet privé
 function startFlight() {
   closePanel(); if (V.driving) exitCar(); V.inside = false;
-  const o = V.jetObj; V.fly = { o, x: o.position.x, y: 1.2, z: o.position.z, yaw: Math.PI / 2, pitch: 0, roll: 0, v: 0 };
+  const o = V.jetObj, A = V.realR && V.realR.C.airport, sx = A ? A.x - 120 : o.position.x, sz = A ? A.z + 245 : o.position.z; V.fly = { o, x: sx, y: 1.2, z: sz, yaw: Math.PI / 2, pitch: 0, roll: 0, v: 0 }; V.yaw = Math.PI;
   V.me.g.visible = false; V.root.querySelector('.run').textContent = 'GAZ';
-  toastV('✈️ Maintiens GAZ pour décoller · joystick ↑ piquer / ↓ monter · ←→ virer');
+  toastV('✈️ Tu es en bout de piste · maintiens GAZ pour accélérer et décoller · joystick ↓ pour monter, ↑ pour piquer, ←→ pour virer');
 }
 function stopFlight(crash) {
   const F = V.fly; V.fly = null; V.me.g.visible = true; V.root.querySelector('.run').textContent = 'SPRINT';
@@ -1938,6 +1938,16 @@ function stBallTick(dt) {
   if (Math.abs(b.x) > 42 && Math.abs(b.z) < 3.6 && b.y < 2.44) { const side = b.x > 0 ? 0 : 1; B.score[side]++; B.cool = 2.2; B.v.multiplyScalar(.2); toastV(`⚽ BUUUT ! (${B.score[0]} - ${B.score[1]}) · le ballon revient au centre`); buzz(120); if (V.stScr) try { V.stScr.draw(V.stScr.tex.image.getContext('2d'), 512, 256); V.stScr.tex.needsUpdate = true } catch (e) {} return }
   if (Math.abs(b.x) > 44) { b.x = Math.sign(b.x) * 44; B.v.x *= -.4 } if (Math.abs(b.z) > 28) { b.z = Math.sign(b.z) * 28; B.v.z *= -.4 }
 }
+
+// ---------------------------------------------------------------- ✈️ l'aéroport vit : avions de ligne garés, un avion qui décolle régulièrement, ton jet sur la piste
+function airportLife(W) {
+  const R = V.realR, A = R && R.C.airport; if (!A) return; initVoyage(T); V.planes = [];
+  if (V.jetObj) { const old = V.jetObj, j = makePlane({ name: 'ALONEK27', tail: '#111111', band: '#ffd34d' }, .42); j.position.copy(old.position); j.rotation.set(0, Math.PI / 2, 0); (old.parent || W).remove(old); W.add(j); V.jetObj = j }
+  LIV.slice(0, 3).forEach((l, i) => { const p = makePlane(l, .9); p.position.set(A.x - 55, 0, A.z - 130 - i * 62); p.rotation.y = Math.PI; W.add(p); V.solids.push({ x0: A.x - 76, x1: A.x - 34, z0: A.z - 130 - i * 62 - 17, z1: A.z - 130 - i * 62 + 17 }) });
+  const t = makePlane(LIV[3], .9); t.position.set(A.x - 120, -50, A.z); t.rotation.y = Math.PI / 2; W.add(t); V.planes.push({ o: t, t: 20 + Math.random() * 20 });
+}
+function planesTick(dt) { const A = V.realR && V.realR.C.airport; if (!A || !V.planes) return; for (const P of V.planes) { P.t -= dt; const o = P.o; if (P.t > 0) { o.visible = false; continue } o.visible = true; const u = -P.t / 30; if (u > 1) { P.t = 50 + Math.random() * 40; continue }
+  const s = u * u; o.position.z = A.z + 250 - s * 1300; const up = Math.max(0, A.z - 40 - o.position.z); o.position.y = up * up * .0016; o.rotation.set(0, Math.PI / 2, 0); o.rotation.order = 'YZX'; o.rotation.z = Math.min(.2, up * .003) } }
 // ---------------------------------------------------------------- 📸 INSTAPIC : ton réseau social (abonnés, publications, commentaires, la presse qui parle de toi)
 function followers() { const p = V.save.pop || 0; return Math.round(8000 + p * p * 1400 + (V.save.igBonus || 0)) }
 const fmtK = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : '' + n;
@@ -2482,6 +2492,7 @@ function frame(now) {
   try { stBallTick(dt) } catch (e) {}
   if (V.stGate && !V.inside && !V.driving && !V.enterBusy && !V.paused) { const p = V.me.g.position; if (Math.hypot(p.x - V.stGate.x, p.z - V.stGate.z) < 4) { V.enterBusy = true; const sp = V.spots.find(q => q.kind === 'club') || V.stGate; fadeV(() => { enterStade(sp); V.enterBusy = false }) } }
   if (V.DOORS) try { V.DOORS.tick(dt) } catch (e) { console.warn('portes', e); V.DOORS = null } apTick(dt);
+  try { if (!V.inside) planesTick(dt) } catch (e) {}
   if (V.trip) try { V.trip.tick(dt) } catch (e) { console.warn('voyage', e) }
   if (V.me) phonePose(V.me, !!(V.phoneOpen || V.phoneHold > now) && !V.driving && !V.seated);
   V.r.render(V.S, V.cam);

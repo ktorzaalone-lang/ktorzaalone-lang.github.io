@@ -5,6 +5,7 @@
 // décolle, cabine avec les nuages par le hublot, atterrissage.
 // ============================================================================
 let T, X;
+export function initVoyage(t) { T = t }
 const O = { x: -20000, z: 0 };
 const TX = {};
 function ctex(k, w, h, f, rx = 1, ry = 1) { if (TX[k]) return TX[k]; const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return TX[k] = t }
@@ -47,7 +48,7 @@ export function makePlane(liv = { name: 'AIR FRANCE', tail: '#0b2a6f', band: '#c
   const gear = M({ color: 0x1b1b1b, roughness: .6 }); for (const [x, z] of [[14, 0], [1, 2.6], [1, -2.6]]) { const l = new T.Mesh(new T.CylinderGeometry(.12, .12, 2, 8), grey); l.position.set(x, 1, z); g.add(l); const w = new T.Mesh(new T.CylinderGeometry(.55, .55, .45, 16), gear); w.rotation.x = Math.PI / 2; w.position.set(x, .55, z); g.add(w) }
   g.traverse(o => { if (o.isMesh) o.castShadow = true }); g.scale.setScalar(scale); return g;
 }
-const LIV = [{ name: 'AIR FRANCE', tail: '#0b2a6f', band: '#c8102e' }, { name: 'IBERIA', tail: '#c8102e', band: '#f6b500' }, { name: 'BRITISH AIRWAYS', tail: '#1b2a5a', band: '#c8102e' }, { name: 'LUFTHANSA', tail: '#0a1f44', band: '#f2b705' }, { name: 'EMIRATES', tail: '#c8102e', band: '#c8a24a' }];
+export const LIV = [{ name: 'AIR FRANCE', tail: '#0b2a6f', band: '#c8102e' }, { name: 'IBERIA', tail: '#c8102e', band: '#f6b500' }, { name: 'BRITISH AIRWAYS', tail: '#1b2a5a', band: '#c8102e' }, { name: 'LUFTHANSA', tail: '#0a1f44', band: '#f2b705' }, { name: 'EMIRATES', tail: '#c8102e', band: '#c8a24a' }];
 
 // ---------------------------------------------------------------- décors
 function sky(G) { const s = new T.Mesh(new T.SphereGeometry(1500, 24, 12), new T.MeshBasicMaterial({ map: ctex('sky', 64, 256, (q, w, h) => { const g = q.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3f7fd0'); g.addColorStop(.5, '#a9d0f2'); g.addColorStop(1, '#e8f1f8'); q.fillStyle = g; q.fillRect(0, 0, w, h) }), side: T.BackSide, fog: false })); G.add(s) }
