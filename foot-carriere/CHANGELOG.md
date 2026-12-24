@@ -1,4 +1,10 @@
 # Changelog
+## v20.4 — En ligne : même gameplay pour les deux, et on peut quitter
+- 🎮 Ton joueur réagit tout de suite au joystick même si c'est l'autre qui héberge le match (prédiction), puis se recale en douceur : fini le décalage où tu bougeais en retard.
+- 📶 Le match est envoyé deux fois plus souvent (30 fois par seconde au lieu de 15) et l'image n'attend plus que 70 ms au lieu de 110 ms. Tes tirs et passes partent immédiatement.
+- ⚙️ Chaque joueur garde ses propres réglages : si tu joues en passes automatiques et ton pote en manuelles, c'est respecté pour chacun.
+- 🚪 Bouton pause en ligne : « 🤝 Demander d'arrêter le match » (l'autre accepte ou refuse, le score est gardé) ou « 🏳️ Abandonner » (défaite 3-0, l'autre gagne).
+
 ## v20.3 — Le coach vous parle, vrai banc, simuler le match
 - 🧢 Réunion d'avant-match et discours au vestiaire en 3D : tu es assis à ton casier avec tes coéquipiers, le coach se tient devant le tableau tactique, il parle et fait des gestes, la caméra passe de toi au coach puis au groupe. À la fin, tu prends la parole ou tu restes concentré.
 - 🚶 Entrée des joueurs beaucoup plus rapide et naturelle, avec de vrais visages différents, plusieurs corpulences et des tailles variées.
