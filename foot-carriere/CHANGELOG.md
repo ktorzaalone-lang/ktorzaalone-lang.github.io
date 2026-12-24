@@ -1,4 +1,8 @@
 # Changelog
+## v20.7 — Chaque stade a son club, et tu sautes
+- 🏟️ Chaque stade a les couleurs et le nom de SON club : Vélodrome = OM, Parc des Princes = PSG, Groupama Stadium = OL, Bernabéu = Real, Camp Nou = Barça, Emirates = Arsenal, Louis-II = Monaco (avant, tous les stades avaient le club de ta carrière).
+- ⤴️ Sauter : barre espace sur le clavier, ou bouton ⤴️ à côté du coup de poing.
+
 ## v20.6 — Ton pote dans ta voiture, escalators, Apple Store, armurerie
 - 🚗 En ligne : approche-toi de la voiture d'un pote qui conduit → « 🚗 Monter avec … ». Tu es passager, la caméra suit la voiture, « 🚪 Descendre » pour sortir. Lui aussi peut monter dans la tienne.
 - 🛗 Centre commercial : tu marches sur l'escalator et il t'emmène à l'étage (plus besoin de chercher un bouton).
