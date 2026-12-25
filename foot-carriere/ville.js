@@ -10,7 +10,7 @@ import { makeLoisirs, CLUBS } from './loisirs.js';
 import { makeHotels, HOTELS, RESTOS } from './hotels.js';
 import { makeDoors, apTick, apVisible, apSmash, exitBuilding } from './portes.js';
 import { trip, initVoyage, makePlane, LIV } from './voyage.js';
-import { escapeOut, inside as realInside, makeStreetLife, inBuilding, makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
+import { cellInst, cullCells, escapeOut, inside as realInside, makeStreetLife, inBuilding, makeTraffic, isReal, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
 const X = window.__HD3; const T = X.THREE;
 const SAVE_KEY = 'fc_vie';
 const NAMES = ['Yanis','Inès','Karim','Léa','Moussa','Sarah','Nathan','Lina','Bilal','Chloé','Rayan','Maya','Enzo','Jade','Samy','Nour','Hugo','Aya','Ilyes','Manon','Adam','Emma','Sofiane','Camille'];
@@ -443,10 +443,8 @@ function finalize(W) {
     const tpl = ASSETS && ASSETS[name], L = V.inst[name]; if (!tpl || !L.length) continue;
     tpl.traverse(mesh => {
       if (!mesh.isMesh) return; const local = mesh.matrixWorld.clone();
-      const im = new T.InstancedMesh(mesh.geometry, mesh.material, L.length); im.castShadow = !!SHADOW[name]; im.receiveShadow = true;
-      const tint = mesh.material.name === 'carrosserie';
-      L.forEach(([x, z, ry, s, col], i) => { m.compose(p.set(x, name.startsWith('voiture') ? 0 : .2, z), q.setFromAxisAngle(up, ry), sc.set(s, s, s)).multiply(local); im.setMatrixAt(i, m); if (tint) im.setColorAt(i, c.set(col || 0xdddddd)) });
-      if (tint && im.instanceColor) im.instanceColor.needsUpdate = true; im.computeBoundingSphere(); W.add(im);
+      const tint = mesh.material.name === 'carrosserie';   // découpé en cases (le téléphone ne dessine que ce qui est proche et devant)
+      cellInst(T, W, mesh.geometry, mesh.material, L.length, i => { const [x, z, ry, s] = L[i]; return m.compose(p.set(x, name.startsWith('voiture') ? 0 : .2, z), q.setFromAxisAngle(up, ry), sc.set(s, s, s)).multiply(local) }, { cast: !!SHADOW[name], far: /^imm|maison/.test(name) ? 0 : 300, color: tint ? i => c.set(L[i][4] || 0xdddddd) : null });
     });
   }
 }
@@ -2608,6 +2606,13 @@ function forceOut() {
     if (id === 'mall' && V.MALL) return V.MALL.exit(); if ((id === 'hotel' || id === 'suite' || id === 'resto') && V.HOT) return V.HOT.forceExit(); if ((id === 'cine' || id === 'club') && V.LO) return V.LO.forceExit(); if (id === 'appart' && V.apDoor) return exitBuilding(); if (id === 'vest' && !V.ht) return vestAct('vout') } catch (e) { console.warn('sortie', e) }
   const o = V.outPos || (V.homes && V.homes[V.save.home] && { x: V.homes[V.save.home][0], z: V.homes[V.save.home][1] }) || { x: 0, z: 0 }; V.inside = false; V.room = null; V.seated = null; V.me.g.position.set(o.x, 0, o.z); try { roomVis() } catch (e) {} toastV('🚪 Tu es dehors');
 }
+// 📱 résolution qui s'adapte : si le téléphone rame (moins de ~28 images/s), on baisse un peu la netteté ; s'il est à l'aise, on la remonte
+function adaptRes(dt) {
+  if (!V.r || !V.prMax || V.paused) return; const A = V.ar || (V.ar = { t: 0, n: 0, s: 0, good: 0 }); A.t += dt; A.n++; A.s += dt; if (A.t < 2) return;
+  const avg = A.s / A.n; A.t = A.n = A.s = 0; let pr = V.pr;
+  if (avg > 1 / 28 && pr > .7) { pr = Math.max(.7, pr - .15); A.good = 0 } else if (avg < 1 / 50 && pr < V.prMax) { if (++A.good >= 3) { pr = Math.min(V.prMax, pr + .1); A.good = 0 } } else A.good = 0;
+  if (pr !== V.pr) { V.pr = pr; V.r.setPixelRatio(pr); V.r.setSize(innerWidth, innerHeight, false) }
+}
 function frame(now) {
   if (!V.on) return; requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now; if (V.VIE) try { V.VIE.tick(dt, now) } catch (e) { console.error(e) } if (V.HOT) try { V.HOT.tick(dt) } catch (e) { console.warn('hôtel', e) } if (V.LO) try { V.LO.tick(dt) } catch (e) { console.warn('loisirs', e) }
@@ -2628,7 +2633,7 @@ function frame(now) {
   }
   if (!V.paused) {
     // PNJ : marchent sur les trottoirs (même quand tu conduis), s'arrêtent pour discuter
-    const me = V.me.g.position, pop = V.save.pop;
+    const me = V.me.g.position, pop = V.save.pop, camF = V.cam.getWorldDirection(V.camF || (V.camF = new T.Vector3()));
     V.recT = (V.recT || 0) + dt; const rec = V.real && !V.inside && V.recT > .5; if (rec) V.recT = 0;
     for (const n of V.npcs) {
       if (rec && (n.role === 'passant') && !n.fan && Math.random() < .25 && n.P.g.position.distanceTo(me) > 130) { const sp = sidewalkNear(me.x, me.z, 45, 110); if (sp) { n.P.g.position.set(sp.x, .2, sp.z); n.path = sp.path; n.horiz = sp.horiz; n.seen = false; n.asked = false } }
@@ -2639,7 +2644,7 @@ function frame(now) {
       if (n.flee > 0) { n.flee -= dt; const g0 = n.P.g, a = Math.atan2(g0.position.x - me.x, g0.position.z - me.z); const q = { x: g0.position.x + Math.sin(a) * 5.5 * dt, z: g0.position.z + Math.cos(a) * 5.5 * dt }; if (V.real) collideReal(V.real, q, { x: g0.position.x, z: g0.position.z }, .4); g0.position.x = q.x; g0.position.z = q.z; g0.rotation.y = a; if (g0.position.distanceTo(me) < 70) animate(n.P, 5.5, dt); continue }
       if (n.cool > 0) n.cool = Math.max(0, n.cool - dt);
       const g = n.P.g, d = g.position.distanceTo(me), talky = n.role !== 'passant' || n.fan;
-      const vis = !V.inside && d < 70; if (g.visible !== vis) g.visible = vis; if (!vis) { if (n.cool > 0) n.cool = Math.max(0, n.cool - dt); }
+      const vis = !V.inside && d < (V.mob ? 55 : 70) && (d < 8 || (g.position.x - V.cam.position.x) * camF.x + (g.position.z - V.cam.position.z) * camF.z > -2); if (g.visible !== vis) g.visible = vis;   // derrière la caméra : pas dessiné if (!vis) { if (n.cool > 0) n.cool = Math.max(0, n.cool - dt); }
       // un passant peut te reconnaître (plus tu es populaire, plus ça arrive) : il vient te demander une photo
       if (n.role === 'passant' && !n.fan && !n.seen && d < 8 && !V.driving && !V.fly && !V.inside) { n.seen = true; if (!V.wanted && (V.fanNext || 0) < performance.now() && Math.random() < .05 + pop / 100 * .12) { V.fanNext = performance.now() + (75 + Math.random() * 120) * 1000; n.fan = true; n.asked = false; n.fanT = 14; fanTag(n, true) } }
       if (d > 14) n.seen = false;
@@ -2651,7 +2656,7 @@ function frame(now) {
       if (!stop && n.path && V.real) { const ox = g.position.x, oz = g.position.z; walkStep(n, g, dt); if (inBuilding(V.real, g.position.x, g.position.z) || (V.street && V.street.hit(g.position.x, g.position.z, .2))) { g.position.x = ox; g.position.z = oz; n.path.dir *= -1; n.path.side *= -1 } }
       else if (!stop) { if (n.horiz) g.position.x += n.dir * n.sp * dt; else g.position.z += n.dir * n.sp * dt; const lim = HALF - 4; if ((n.horiz ? g.position.x : g.position.z) * n.dir > lim) n.dir *= -1; g.rotation.y = n.horiz ? (n.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (n.dir > 0 ? 0 : Math.PI) }
       else if (talky && d < 2.4) { const a = Math.atan2(me.x - g.position.x, me.z - g.position.z); g.rotation.y = a }
-      if (d < 72) { animate(n.P, stop ? 0 : n.sp, dt * (n.mode === 'walk' ? 1 : .7)); if (n.mode === 'phone' && d < 30) phonePose(n.P, true); if (n.dog) dogTick(n, dt, stop) }
+      if (d < 72 && (g.visible || !V.mob)) { animate(n.P, stop ? 0 : n.sp, dt * (n.mode === 'walk' ? 1 : .7)); if (n.mode === 'phone' && d < 30) phonePose(n.P, true); if (n.dog) dogTick(n, dt, stop) }
     }
     if (V.inside && V.room && V.room.id === 'shoes') shopPeopleTick(dt);
     if (V.IMMO && V.inside && V.room && V.room.id === 'visit') V.IMMO.tick(dt);
@@ -2682,8 +2687,10 @@ function frame(now) {
   // 🌳 les arbres entre la caméra et toi deviennent invisibles (plus d'écran tout vert)
   if (V.treesI && !V.inside) { const TI = V.treesI, c = V.cam.position, pp = V.me.g.position, Z = new T.Matrix4().makeScale(0, 0, 0), want = new Set();
     if (c.y < 14) for (let i = 0; i < TI.pos.length; i++) { const [tx, tz] = TI.pos[i]; if (Math.abs(tx - c.x) > 9 && Math.abs(tx - pp.x) > 9) continue; const ax = pp.x, az = pp.z, bx = c.x - ax, bz = c.z - az, L2 = bx * bx + bz * bz || 1, t = Math.max(0, Math.min(1, ((tx - ax) * bx + (tz - az) * bz) / L2)), dx = ax + bx * t - tx, dz = az + bz * t - tz; if (dx * dx + dz * dz < 12 && t > .15) want.add(i) }
-    let ch = false; for (const i of TI.hid) if (!want.has(i)) { for (const o of TI.ims) o.im.setMatrixAt(i, o.full[i]); ch = true } for (const i of want) if (!TI.hid.has(i)) { for (const o of TI.ims) o.im.setMatrixAt(i, Z); ch = true }
-    if (ch) { for (const o of TI.ims) o.im.instanceMatrix.needsUpdate = true; TI.hid = want } }
+    let ch = false; for (const i of TI.hid) if (!want.has(i)) { TI.put(i, false); ch = true } for (const i of want) if (!TI.hid.has(i)) { TI.put(i, true); ch = true }
+    if (ch) { TI.flush(); TI.hid = want } }
+  // 📱 cases d'objets trop loin de la caméra : pas dessinées (distance de vue plus courte sur téléphone, très longue en avion)
+  V.cullT = (V.cullT || 0) - dt; if (V.cullT <= 0) { V.cullT = .25; const c = V.cam.position; cullCells(c.x, c.z, (V.fly ? 4 : c.y > 30 ? 2.5 : V.mob ? .62 : 1) * (V.cellK || 1)) }
   if (V.stLabels && V.inside && V.room && V.room.id === 'stade') { V.cam.updateMatrixWorld(); const q = V.stQ || (V.stQ = new T.Vector3()); for (const l of V.stLabels) { q.copy(l.position).project(V.cam); l.visible = q.z < 1 && q.y < .62 } }   // étiquette du stade projetée tout en haut de l'écran (sur la barre de boutons) → masquée
   if (V.inside && V.room.ell) ellClamp(V.cam.position, V.room.o, V.room.ell[2], V.room.ell[3]);
   if (V.inside) { const R = V.room, O = R.o; V.cam.position.x = Math.max(O.x + R.cam[0], Math.min(O.x + R.cam[1], V.cam.position.x)); V.cam.position.z = Math.max(O.z + R.cam[2], Math.min(O.z + R.cam[3], V.cam.position.z)); V.cam.position.y = Math.min(R.cy + p.y, V.cam.position.y); if (R.stand) V.cam.position.y = Math.max(V.cam.position.y, standY(V.cam.position.x - O.x, V.cam.position.z - O.z) + 1.4); V.cam.lookAt(p.x, p.y + 1.3, p.z) }
@@ -2702,7 +2709,7 @@ function frame(now) {
   if (V.trip) try { V.trip.tick(dt) } catch (e) { console.warn('voyage', e) }
   if (V.me) phonePose(V.me, !!(V.phoneOpen || V.phoneHold > now) && !V.driving && !V.seated);
   try { aimTick(now) } catch (e) {} if (V.me) try { gunPose(V.me, !!V.save.gun && (V.gunT || 0) > now && !V.driving && !V.seated && !V.inside) } catch (e) {}
-  V.r.render(V.S, V.cam);
+  V.r.render(V.S, V.cam); adaptRes(dt);
   if (V.look) { V.r.autoClear = false; V.r.clearDepth(); V.r.render(V.lookS, V.lookC); V.r.autoClear = true }
 }
 
@@ -2770,8 +2777,8 @@ export async function open(api) {
   V.root.querySelector('.park').onclick = () => autoPark();
   for (const [cls, key] of [['.gas', 'gas'], ['.brk', 'brk'], ['.stl', 'stL'], ['.str', 'stR']]) { const b = V.root.querySelector(cls); const on = v => e => { e.preventDefault(); V[key] = v; b.classList.toggle('on', v) }; b.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, on(false)) }
   V.root.querySelector('.vhome').onclick = () => { if (V.fly || V.driving) return toastV('Arrête-toi d\'abord'); if (V.inside) return; const h = V.homes[V.save.home]; if (h) { V.me.g.position.set(h[0], 0, h[1]); enterHome() } };
-  const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4; V.lo = (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2;
-  V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: true, powerPreference: 'high-performance' }); V.r.setPixelRatio(Math.min(devicePixelRatio || 1, lo ? 1.6 : 2)); V.r.setSize(innerWidth, innerHeight, false);
+  const lo = matchMedia('(pointer:coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4; V.mob = matchMedia('(pointer:coarse)').matches; V.lo = V.mob || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2;   // 📱 téléphone : mode léger
+  V.r = new T.WebGLRenderer({ canvas: V.root.querySelector('canvas'), antialias: true, powerPreference: 'high-performance' }); V.prMax = Math.min(devicePixelRatio || 1, V.mob ? 1.35 : lo ? 1.6 : 2); V.pr = V.prMax; V.r.setPixelRatio(V.pr); V.r.setSize(innerWidth, innerHeight, false);
   V.r.outputColorSpace = T.SRGBColorSpace; V.r.toneMapping = T.ACESFilmicToneMapping; V.r.toneMappingExposure = 1.08; V.r.shadowMap.enabled = true; V.r.shadowMap.type = lo ? T.PCFShadowMap : T.PCFSoftShadowMap; V.aniso = Math.min(8, V.r.capabilities.getMaxAnisotropy());
   V.S = new T.Scene(); V.S.background = new T.Color(0x9fd0f2); V.S.fog = new T.Fog(0x9fd0f2, 90, 320); V.cam = new T.PerspectiveCamera(60, innerWidth / innerHeight, .25, 900);
   V.hemi = new T.HemisphereLight(0xdff1ff, 0x4a4030, 1.1); V.S.add(V.hemi); V.sky = makeSky(); V.S.add(V.sky); makeEnv();

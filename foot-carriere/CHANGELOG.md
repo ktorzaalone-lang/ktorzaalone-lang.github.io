@@ -1,4 +1,8 @@
 # Changelog
+## v21.5 — Beaucoup plus léger sur téléphone
+- 📱 La ville ne dessine plus toute la carte à chaque image : arbres, voitures garées, trottoirs, bordures, portes, feux et lampadaires sont rangés par quartiers de 96 m, et seuls ceux devant toi et pas trop loin sont affichés. À Paris on passe d'environ 6 millions de triangles par image à environ 0,5 million.
+- 📱 Sur téléphone : mode léger automatique (un peu moins de passants et de voitures qui roulent), les gens derrière la caméra ne sont plus dessinés, et la netteté baisse toute seule si ça rame, puis remonte quand ça va mieux.
+
 ## v21.4 — Salle de sport
 - 🏋️ Salle de sport du centre commercial : tu choisis ta séance (tapis de course, développé couché, squats, sac de frappe, étirements). Chaque séance fait monter ton niveau (endurance, force, jambes, explosivité, souplesse) et te fatigue un peu.
 - ✅ Armurerie testée : achat du pistolet, le bouton 🔫 apparaît.

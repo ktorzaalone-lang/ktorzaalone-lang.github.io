@@ -6,6 +6,7 @@
 // (salon, cuisine ouverte, chambre, salle de bain, vraies baies vitrées).
 // Aucun bouton « Entrer » : on passe la porte, c'est tout.
 // ============================================================================
+import { cellInst } from './ville_reelle.js';
 let T, X;   // THREE et le contexte du jeu (V, toastV, fadeV, makePerson, randLook, roomVis, inBuilding, inside)
 
 // ---------------------------------------------------------------- textures dessinées (une fois)
@@ -74,11 +75,12 @@ export function makeDoors(t, ctx) {
   const gLeaves = merge([[B(DW / 2 - .02, DH - .75, .07), -DW / 4, (DH - .75) / 2, .06], [B(DW / 2 - .02, DH - .75, .07), DW / 4, (DH - .75) / 2, .06]]);
   const gGlass = merge([[B(DW - .04, .66, .04), 0, DH - .38, .06], [B(.05, .66, .06), -.35, DH - .38, .08], [B(.05, .66, .06), .35, DH - .38, .08]]);
   const gStep = merge([[B(DW + 1.1, .16, .7), 0, .08, .4]]), gBrass = merge([[B(.05, .34, .06), -.12, 1.15, .14], [B(.05, .34, .06), .12, 1.15, .14], [B(.24, .16, .02), 0, DH - .05, .12]]);
-  const mk = (g, m) => { const I = new T.InstancedMesh(g, m, list.length); I.castShadow = I.receiveShadow = true; I.frustumCulled = false; X.W.add(I); return I };
-  const I = { frame: mk(gFrame, stone), leaves: mk(gLeaves, wood), glass: mk(gGlass, glass), step: mk(gStep, step), brass: mk(gBrass, brass) };
   const M = new T.Matrix4(), Q = new T.Quaternion(), S1 = new T.Vector3(1, 1, 1), Z = new T.Vector3(1e-4, 1e-4, 1e-4), Y = new T.Vector3(0, 1, 0);
-  list.forEach((d, i) => { d.ry = Math.atan2(d.nx, d.nz); Q.setFromAxisAngle(Y, d.ry); M.compose(new T.Vector3(d.x, 0, d.z), Q, new T.Vector3(d.sx || 1, d.sy || 1, 1)); d.M = M.clone(); for (const k in I) I[k].setMatrixAt(i, M) });
-  for (const k in I) I[k].instanceMatrix.needsUpdate = true;
+  list.forEach(d => { d.ry = Math.atan2(d.nx, d.nz); Q.setFromAxisAngle(Y, d.ry); M.compose(new T.Vector3(d.x, 0, d.z), Q, new T.Vector3(d.sx || 1, d.sy || 1, 1)); d.M = M.clone() });
+  // 📱 portes découpées en cases : seules celles proches et devant la caméra sont dessinées
+  const mk = (g, m) => cellInst(T, X.W, g, m, list.length, i => list[i].M, { cast: true, far: 220 });
+  const I = { frame: mk(gFrame, stone), leaves: mk(gLeaves, wood), glass: mk(gGlass, glass), step: mk(gStep, step), brass: mk(gBrass, brass) };
+  const setLeaf = (i, m) => { const L = I.leaves, im = L.parts[L.map[i * 2]]; im.setMatrixAt(L.map[i * 2 + 1], m); im.instanceMatrix.needsUpdate = true };
   // la porte qui s'ouvre vraiment (on remplace l'instance de la porte la plus proche par deux battants sur gonds)
   const live = new T.Group(), hL = new T.Group(), hR = new T.Group(), half = DW / 2 - .02;
   const leaf = sx => { const g = new T.Group(), m = new T.Mesh(B(half, DH - .75, .07), wood); m.position.set(sx * half / 2, (DH - .75) / 2, 0); m.castShadow = true; g.add(m); const b = new T.Mesh(B(.05, .34, .06), brass); b.position.set(sx * (half - .12), 1.15, .05); g.add(b); return g };
@@ -87,10 +89,10 @@ export function makeDoors(t, ctx) {
   let cur = -1, open = 0;
   const D = {
     list, enter: d => enterBuilding(d), tick(dt) {
-      const V = X.V; if (V.inside || V.driving) { if (cur >= 0) { I.leaves.setMatrixAt(cur, list[cur].M); I.leaves.instanceMatrix.needsUpdate = true; cur = -1; live.visible = false } return }
+      const V = X.V; if (V.inside || V.driving) { if (cur >= 0) { setLeaf(cur, list[cur].M); cur = -1; live.visible = false } return }
       const p = V.me.g.position; let bi = -1, bd = 6;
       for (let i = 0; i < list.length; i++) { const d = list[i], dx = p.x - d.x, dz = p.z - d.z; if (Math.abs(dx) > 6 || Math.abs(dz) > 6) continue; const dd = Math.hypot(dx, dz); if (dd < bd) { bd = dd; bi = i } }
-      if (bi !== cur) { if (cur >= 0) { I.leaves.setMatrixAt(cur, list[cur].M) } cur = bi; open = 0; if (cur >= 0) { const d = list[cur]; M.compose(new T.Vector3(d.x, 0, d.z), Q.setFromAxisAngle(Y, d.ry), Z); I.leaves.setMatrixAt(cur, M); live.position.set(d.x, 0, d.z); live.rotation.y = d.ry; live.scale.set(d.sx || 1, d.sy || 1, 1) } I.leaves.instanceMatrix.needsUpdate = true; live.visible = cur >= 0 }
+      if (bi !== cur) { if (cur >= 0) { setLeaf(cur, list[cur].M) } cur = bi; open = 0; if (cur >= 0) { const d = list[cur]; M.compose(new T.Vector3(d.x, 0, d.z), Q.setFromAxisAngle(Y, d.ry), Z); setLeaf(cur, M); live.position.set(d.x, 0, d.z); live.rotation.y = d.ry; live.scale.set(d.sx || 1, d.sy || 1, 1) } live.visible = cur >= 0 }
       if (cur < 0) return; const d = list[cur], front = (p.x - d.x) * d.nx + (p.z - d.z) * d.nz, side = Math.abs((p.x - d.x) * d.nz - (p.z - d.z) * d.nx);
       const want = bd < 3.2 && front > -.2 && side < 2.2 ? 1 : 0; open += (want - open) * Math.min(1, dt * 4); hL.rotation.y = -open * 1.45; hR.rotation.y = open * 1.45;
       // on entre en passant la porte (face à elle, battants ouverts)

@@ -7,6 +7,23 @@
 //  Règle : aucun numéro de rue ni nom du joueur affiché sur un bâtiment.
 // =====================================================================
 const CELL = 24;
+// 📱 découpage en cases : un objet répété sur toute la carte (arbres, voitures garées, dalles, bordures…) n'est plus UN seul gros
+// paquet de millions de triangles dessiné en entier à chaque image, mais un paquet par case de 96 m : la carte graphique ne
+// dessine que les cases devant la caméra, et rien au-delà de la distance de vue (beaucoup plus court sur téléphone).
+const CASE = 96;
+export const CELLS = [];
+export function cellInst(T, W, geo, mat, N, at, opt = {}) {
+  const groups = new Map(), M = [];
+  for (let i = 0; i < N; i++) { const m = at(i).clone(); M.push(m); const k = Math.floor(m.elements[12] / CASE) + ',' + Math.floor(m.elements[14] / CASE); (groups.get(k) || groups.set(k, []).get(k)).push(i) }
+  const map = new Int32Array(N * 2), parts = [];
+  for (const idx of groups.values()) { const im = new T.InstancedMesh(geo, mat, idx.length);
+    idx.forEach((g, l) => { im.setMatrixAt(l, M[g]); if (opt.color) im.setColorAt(l, opt.color(g)); map[g * 2] = parts.length; map[g * 2 + 1] = l });
+    im.castShadow = !!opt.cast; im.receiveShadow = opt.recv !== false; im.computeBoundingSphere(); W.add(im);
+    const bs = im.boundingSphere; CELLS.push({ im, x: bs.center.x, z: bs.center.z, r: bs.radius, far: opt.far || 0 }); parts.push(im) }
+  return { parts, map, M };
+}
+// cache les cases trop loin de la caméra (k : 1 = ordinateur, plus petit sur téléphone, plus grand en avion)
+export function cullCells(cx, cz, k) { for (const c of CELLS) { if (!c.far || !c.im.parent) continue; const v = Math.hypot(c.x - cx, c.z - cz) - c.r < c.far * k; if (c.im.visible !== v) c.im.visible = v } }
 
 export const REAL = {
   lyon: {
@@ -432,7 +449,7 @@ function remplir(R, W, T, V, SK) {
 
 // construit la ville réelle dans W (appelé par buildCity). H = fonctions du jeu (sign, label, model, place, …)
 export function buildReal(R, W, T, X, V, H) {
-  const C = R.C; V.real = R; V.solids = []; V.spots = []; V.homes = {}; V.garageAt = {};
+  CELLS.length = 0; const C = R.C; V.real = R; V.solids = []; V.spots = []; V.homes = {}; V.garageAt = {};
   const mat = (c, r = .95) => new T.MeshStandardMaterial({ color: c, roughness: r });
   // sol : campagne, quartier, voie vers le stade et l'aéroport
   const terre = new T.Mesh(new T.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), mat(0x6f8f55, 1)); terre.position.y = -.06; W.add(terre);
@@ -476,8 +493,8 @@ export function buildReal(R, W, T, X, V, H) {
             for (const [qx, qz] of [[p1x, p1z], [p2x, p2z]]) { const l = Math.hypot(mx - qx, mz - qz); if (l < .05) continue; out.push([(mx + qx) / 2, (mz + qz) / 2, -Math.atan2(mz - qz, mx - qx), l + (wd ? .02 : .3), wd]) } };
           const kx = vx + nbx * r.half / cs, kz = vz + nbz * r.half / cs; if (onOther(kx, kz, r)) continue; seg(r.half, kerb, 0, 0);
           const c = r.half + .15 + 1.6, ox = vx + nbx * (c + 1.7) / cs, oz = vz + nbz * (c + 1.7) / cs; if (onOther(ox, oz, r) || inBuilding(R, ox, oz) || inBuilding(R, vx + nbx * c / cs, vz + nbz * c / cs)) continue; seg(c, walkJ, 0, 1) } } }
-    const put = (list, geo, m, y) => { if (!list.length) return; const im = new T.InstancedMesh(geo, m, list.length), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
-      list.forEach(([x, z, ry, L, Wd], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd || 1); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; W.add(im) };
+    const put = (list, geo, m, y) => { if (!list.length) return; const M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+      cellInst(T, W, geo, m, list.length, i => { const [x, z, ry, L, Wd] = list[i]; e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd || 1); return M4.compose(v, q, sc) }, { far: 260 }) };
     put(kerb, new T.BoxGeometry(1, .14, .3), mat(0xc9c5bc, .8), .07);
     // trottoir surélevé (dalles) le long des rues
     const dal = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'); q.fillStyle = '#a8a49c'; q.fillRect(0, 0, 128, 128); for (let i = 0; i < 600; i++) { const v = 140 + Math.random() * 40 | 0; q.fillStyle = `rgba(${v},${v - 4},${v - 10},.4)`; q.fillRect(Math.random() * 128, Math.random() * 128, 2, 2) } q.strokeStyle = 'rgba(70,66,60,.45)'; q.lineWidth = 2; q.strokeRect(1, 1, 126, 62); q.strokeRect(1, 65, 126, 62); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t })();
@@ -498,8 +515,8 @@ export function buildReal(R, W, T, X, V, H) {
           if (r.car && r.half >= 5.5 && k % 3 === 0) mid.push([x, z, ry, 3, .18]);
           if (r.bridge) for (const sd of [1, -1]) { const px = x - uz * (w - .22) * sd, pz = z + ux * (w - .22) * sd, ex = x - uz * (w + .6) * sd, ez = z + ux * (w + .6) * sd; if (onBridge(R, ex, ez, r)) continue; para.push([px, pz, ry, cl + .05, 1]);
             if (H.place && r.car && k % 8 === 4) H.place('lampadaire', x - uz * (w - .7) * sd, z + ux * (w - .7) * sd, Math.atan2(-uz * sd, ux * sd) + Math.PI / 2, 1) } } } }
-    const put = (list, geo, m, y, sh) => { if (!list.length) return; const im = new T.InstancedMesh(geo, m, list.length), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
-      list.forEach(([x, z, ry, L, Wd], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; im.castShadow = !!sh; W.add(im) };
+    const put = (list, geo, m, y, sh) => { if (!list.length) return; const M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+      cellInst(T, W, geo, m, list.length, i => { const [x, z, ry, L, Wd] = list[i]; e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd); return M4.compose(v, q, sc) }, { far: 420, cast: sh }) };
     const pierre = mat(0xd3c9b1, .92), chaus = mat(0x3a3c40, .9); chaus.polygonOffset = true; chaus.polygonOffsetFactor = -1; chaus.polygonOffsetUnits = -2;
     const lig = new T.MeshBasicMaterial({ color: 0xe8e8e8 }); lig.polygonOffset = true; lig.polygonOffsetFactor = -3; lig.polygonOffsetUnits = -6;
     put(deck, new T.BoxGeometry(1, 1.3, 1), pierre, .09 - .65);
@@ -528,8 +545,8 @@ export function buildReal(R, W, T, X, V, H) {
       for (let t = .75; t < L; t += 1.5) for (const sd of [1, -1]) { const x = x0 + ux * t - uz * h * sd, z = z0 + uz * t + ux * h * sd; if (near(x, z, h + 4)) continue; kerbs.push([x, z, ry, 1.55, 1]);
         const sx = x - uz * 1.75 * sd, sz = z + ux * 1.75 * sd; if (!near(sx, sz, h + 5) && !inBuilding(R, sx, sz)) slabs.push([sx, sz, ry, 1.55, 1]);
         if (H.place && Math.abs(((t - .75) % 30)) < .01) { const lx = x - uz * 1.3 * sd, lz = z + ux * 1.3 * sd; if (!near(lx, lz, h + 5)) H.place('lampadaire', lx, lz, Math.atan2(uz * sd, -ux * sd) + Math.PI / 2, 1) } } }
-    const put = (list, geo, m, y) => { if (!list.length) return; const im = new T.InstancedMesh(geo, m, list.length), M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
-      list.forEach(([x, z, ry, L, Wd], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd); M4.compose(v, q, sc); im.setMatrixAt(i, M4) }); im.receiveShadow = true; W.add(im) };
+    const put = (list, geo, m, y) => { if (!list.length) return; const M4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3();
+      cellInst(T, W, geo, m, list.length, i => { const [x, z, ry, L, Wd] = list[i]; e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.set(L, 1, Wd); return M4.compose(v, q, sc) }, { far: 260 }) };
     const lm = new T.MeshBasicMaterial({ color: 0xe8e8e8 }); lm.polygonOffset = true; lm.polygonOffsetFactor = -2; lm.polygonOffsetUnits = -4;
     put(lines, new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), lm, .03);
     put(kerbs, new T.BoxGeometry(1, .14, .3), mat(0xc9c5bc, .8), .07);
@@ -547,7 +564,7 @@ export function buildReal(R, W, T, X, V, H) {
         for (let t = 3; t < L - 2; t += 4.2) { if (Math.random() < .18) continue; const k = (Math.random() * kinds.length) | 0;
           const x = ax + ux * t + nx * 5.5, z = az + uz * t + nz * 5.5, yaw = Math.atan2(-nz, nx);
           per[k].push(m4.compose(new T.Vector3(x, .05, z), q.setFromAxisAngle(up, yaw), one).clone()); n++ } } }
-    kinds.forEach((K, k) => { if (!per[k].length) return; K.traverse(me => { if (!me.isMesh) return; const im = new T.InstancedMesh(me.geometry, me.material, per[k].length); per[k].forEach((m, i) => im.setMatrixAt(i, me.matrixWorld.clone().premultiply(m))); im.castShadow = true; W.add(im) }) });
+    kinds.forEach((K, k) => { if (!per[k].length) return; K.traverse(me => { if (!me.isMesh) return; cellInst(T, W, me.geometry, me.material, per[k].length, i => me.matrixWorld.clone().premultiply(per[k][i]), { far: 320, cast: true }) }) });
   }).catch(e => console.warn('bateaux', e));
   const cur = V.world;
   // asphalte des rues : texture projetée à plat dans le monde (plus de bitume étiré en traînées ni de rapiéçage aux jonctions)
@@ -566,8 +583,10 @@ export function buildReal(R, W, T, X, V, H) {
     arb.scene.updateMatrixWorld(true); const meshes = []; arb.scene.traverse(o => { if (o.isMesh) { meshes.push(o); const m = o.material; if (m && m.map && /feuille/i.test(m.name)) { m.alphaTest = .5; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true } } });
     const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p3 = new T.Vector3(), up = new T.Vector3(0, 1, 0); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const ms = R.trees.map(([x, z]) => { const k = .85 + rnd() * .4; q.setFromAxisAngle(up, rnd() * 6.28); s.set(k, k, k); p3.set(x, 0, z); return m4.compose(p3, q, s).clone() });
-    const ims = []; for (const me of meshes) { const im = new T.InstancedMesh(me.geometry, me.material, ms.length); const full = []; ms.forEach((m, i) => { const mm = me.matrixWorld.clone().premultiply(m); full.push(mm); im.setMatrixAt(i, mm) }); im.castShadow = im.receiveShadow = true; W.add(im); ims.push({ im, full }) }
-    V.treesI = { ims, pos: R.trees, hid: new Set() };
+    const ims = []; for (const me of meshes) { const C2 = cellInst(T, W, me.geometry, me.material, ms.length, i => me.matrixWorld.clone().premultiply(ms[i]), { far: 330, cast: true }); ims.push({ parts: C2.parts, map: C2.map, full: C2.M }) }
+    // cacher / remontrer un arbre (celui qui est entre la caméra et toi) : on retrouve sa case et sa place dedans
+    const Z0 = new T.Matrix4().makeScale(0, 0, 0), dirty = new Set();
+    V.treesI = { ims, pos: R.trees, hid: new Set(), put(i, hide) { for (const o of ims) { const im = o.parts[o.map[i * 2]]; im.setMatrixAt(o.map[i * 2 + 1], hide ? Z0 : o.full[i]); dirty.add(im) } }, flush() { for (const im of dirty) im.instanceMatrix.needsUpdate = true; dirty.clear() } };
   }).catch(e => console.warn('arbres', e));
   // le stade du club (Blender) + centre d'entraînement + terrains
   load(S.glb).then(gl => { gl.scene.position.set(S.x, 0, S.z); gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true } }); W.add(gl.scene) }).catch(e => console.warn('stade', e));
@@ -923,7 +942,7 @@ export function makeTraffic(R, T, W, models, n = 22) {
 export function makeStreetLife(R, T, W, models, C) {
   const N = carNet(R), D = N.D, out = { parked: [], lamps: [] };
   const poles = [], heads = [], lamp = [[], [], [], [], [], []], zebra = [], ZC = [];
-  const Mi = (geo, mat, L) => { if (!L.length) return null; const im = new T.InstancedMesh(geo, mat, L.length), m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(); L.forEach(([x, y, z, ry, sx, sz], i) => { e.set(0, ry || 0, 0); q.setFromEuler(e); v.set(x, y, z); s.set(sx || 1, 1, sz || 1); m4.compose(v, q, s); im.setMatrixAt(i, m4) }); W.add(im); return im };
+  const Mi = (geo, mat, L) => { if (!L.length) return null; const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(); return cellInst(T, W, geo, mat, L.length, i => { const [x, y, z, ry, sx, sz] = L[i]; e.set(0, ry || 0, 0); q.setFromEuler(e); v.set(x, y, z); s.set(sx || 1, 1, sz || 1); return m4.compose(v, q, s) }, { far: 240, recv: false }) };
   D.forEach((L, j) => { if (L.length < 3) return; const J = R.nodes[j]; if (!inGround(C, J[0], J[1])) return; const hasL = N.lights.has(j);
     for (const [v, d, half] of L) { const B = R.nodes[v], ux = B[0] - J[0], uz = B[1] - J[1], ul = Math.hypot(ux, uz) || 1, dx = ux / ul, dz = uz / ul; if (ul < 14) continue;
       const others = Math.max(...L.filter(e => e[0] !== v).map(e => e[2])), st = others + 2.2, cx = J[0] + dx * st, cz = J[1] + dz * st, ry = -Math.atan2(dz, dx);
@@ -947,9 +966,8 @@ export function makeStreetLife(R, T, W, models, C) {
   const COLS = [0xd8d8dc, 0x1c1d22, 0x8b1a1a, 0x1f4f9c, 0x6f747c, 0xeeeeee, 0x2f5d3a, 0x9a8c74], col = new T.Color();
   models.forEach((src, mi) => { const mine = spots.filter((_, i) => i % models.length === mi); if (!mine.length || !src) return; src.updateMatrixWorld(true);
     src.traverse(o => { if (!o.isMesh) return; const body = o.material && o.material.name === 'carrosserie', mat = body ? o.material.clone() : o.material; if (body) mat.color.set(0xffffff);
-      const im = new T.InstancedMesh(o.geometry, mat, mine.length), m4 = new T.Matrix4(), base = o.matrixWorld.clone(), P = new T.Matrix4();
-      mine.forEach(([x, z, ry], i) => { P.makeRotationY(ry).setPosition(x, 0, z); m4.multiplyMatrices(P, base); im.setMatrixAt(i, m4); if (body) im.setColorAt(i, col.setHex(COLS[(i * 7 + mi) % COLS.length])) });
-      im.castShadow = true; im.receiveShadow = true; W.add(im) }) });
+      const m4 = new T.Matrix4(), base = o.matrixWorld.clone(), P = new T.Matrix4();
+      cellInst(T, W, o.geometry, mat, mine.length, i => { const [x, z, ry] = mine[i]; P.makeRotationY(ry).setPosition(x, 0, z); return m4.multiplyMatrices(P, base) }, { far: 200, cast: true, color: body ? i => col.setHex(COLS[(i * 7 + mi) % COLS.length]) : null }) }) });
   out.parked = spots;
   // grille pour les collisions (joueur, voiture du joueur)
   const PG = new Map(); spots.forEach(s => { const k = Math.floor(s[0] / 20) + ',' + Math.floor(s[1] / 20); (PG.get(k) || PG.set(k, []).get(k)).push(s) });

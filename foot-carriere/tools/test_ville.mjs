@@ -29,7 +29,7 @@ await E('if(V.inside){V.inside=false;V.room=null} return 0');
 // stadium gate
 if (await E('return !!V.stGate')) { await E('V.me.g.position.set(V.stGate.x-.5,0,V.stGate.z); return 0'); await p.waitForTimeout(2500); console.log('stade', await E('return V.room&&V.room.id')); await E('if(V.inside){V.inside=false;V.room=null} return 0') }
 // screenshots at street level around random spots
-const shot=async(px,py,pz,tx,ty,tz,f)=>{const d=await p.evaluate(new Function('a','return (async()=>{'+V+'const [px,py,pz,tx,ty,tz]=a; const c=V.cam.clone(); c.far=3000; c.position.set(px,py,pz); c.lookAt(tx,ty,tz); c.updateMatrixWorld(); V.r.render(V.S,c); return V.r.domElement.toDataURL("image/jpeg",.8)})()'),[px,py,pz,tx,ty,tz]); (await import('fs')).writeFileSync(f,Buffer.from(d.split(',')[1],'base64'))};
+const shot=async(px,py,pz,tx,ty,tz,f)=>{const d=await p.evaluate(new Function('a','return (async()=>{'+V+'const [px,py,pz,tx,ty,tz]=a; const CC=await import("./ville_reelle.js"); CC.cullCells(px,pz,1); const c=V.cam.clone(); c.far=3000; c.position.set(px,py,pz); c.lookAt(tx,ty,tz); c.updateMatrixWorld(); V.r.render(V.S,c); return V.r.domElement.toDataURL("image/jpeg",.8)})()'),[px,py,pz,tx,ty,tz]); (await import('fs')).writeFileSync(f,Buffer.from(d.split(',')[1],'base64'))};
 const pts=await E('const R=V.realR; const out=[]; let k=0; while(out.length<8 && k<500){ k++; const r=R.roads[(Math.random()*R.roads.length)|0]; if(!r.car) continue; const i=(Math.random()*(r.pts.length-1))|0; const [ax,az]=r.pts[i],[bx,bz]=r.pts[i+1]; out.push([ax,az,bx,bz]) } return out');
 let i=0; for (const [ax,az,bx,bz] of pts) { await shot(ax,1.7,az,bx,1.5,bz,`/tmp/c_${TAG}_${i++}.jpg`); }
 console.log(errs.filter(e=>/PAGEERR|TypeError|portes|warn/.test(e)).slice(0,8));
