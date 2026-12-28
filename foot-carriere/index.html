@@ -321,7 +321,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='22.2';
+const APP_VER='22.3';
 
 // =====================================================================  données
 function parse(src){
@@ -2628,7 +2628,7 @@ Object.assign(V,{settings(){const ch=(k,v,l,cur)=>`<button class="chip ${String(
   <div class="dim small">Format des matchs</div><div class="row">${ch('fc_fmt','11','11 contre 11',fmtPref())}${ch('fc_fmt','5','5 contre 5',fmtPref())}</div>
   <div class="dim small">Vitesse du jeu</div><div class="row">${SPEEDS.map((x,i)=>ch('fc_spd',i,x[0],spdIdx())).join('')}</div>
   <div class="dim small">Passes</div><div class="row">${ch('fc_pass','auto','Auto (conseillé)',passAuto()?'auto':'manu')}${ch('fc_pass','manu','Manuelles',passAuto()?'auto':'manu')}</div>
-  <div class="dim small">Caméra</div><div class="row">${[['TV',0],['Proche',1],['Haute',2]].map(([l,i])=>ch('fc_cam',i,l,camIdx())).join('')}</div>
+  <div class="dim small">Caméra</div><div class="row">${[['TV',0],['Proche',1],['Haute',2],['Ciné',3]].map(([l,i])=>ch('fc_cam',i,l,camIdx())).join('')}</div>
   <div class="dim small">Options</div><div class="row wrapb">
    <button class="chip ${on('fc_rp')?'sel':''}" data-a="setT" data-v="fc_rp">🎬 Ralentis de but</button>
    <button class="chip ${on('fc_vib')?'sel':''}" data-a="setT" data-v="fc_vib">📳 Vibrations</button>
@@ -3930,17 +3930,17 @@ function hdDispose(){if(HD.nets){for(const k in HD.nets){HD.S.remove(HD.nets[k].
 let HY2=0;
 function arcRender(dt){const B=GM.ball,D=GM.D,big=D.n===11,land=W>H,g=GM.view===1?-1:1;
   let tx=clamp(B.x*(big?.92:.82),-(D.L-(big?14:8.5)),D.L-(big?14:8.5)),tz=clamp(B.z*(big?.45:.3),big?-14:-4,big?14:4),eh=land?(big?20:13):(big?30:20),eb=land?(big?25:16.5):(big?21:13.5),fov=land?(big?44:46):(big?62:60);
-  {const ci=camIdx();if(ci===1){eh*=.72;eb*=.74;fov*=.95}else if(ci===2){eh*=1.3;eb*=.85;fov*=1.04}}
-  if(big&&HD.st==='ready'&&hdOn()&&camIdx()!==2){const k=land?1:1.15;eh*=.85*k;eb*=1.8*k;fov*=.6}
+  {const ci=camIdx();if(ci===1){eh*=.72;eb*=.74;fov*=.95}else if(ci===2){eh*=1.3;eb*=.85;fov*=1.04}else if(ci===3){tx=clamp(B.x,-(D.L-6),D.L-6);tz=clamp(B.z*.8,-(D.HW-3),D.HW-3);eh=land?(big?7.5:5.5):(big?11:8);eb=land?(big?14:10):(big?14:11);fov=land?32:44}}
+  if(big&&HD.st==='ready'&&hdOn()&&camIdx()<2){const k=land?1:1.15;eh*=.85*k;eb*=1.8*k;fov*=.6}
   if(GM.phase==='goal'&&GM.phT>.35){const sc=GM.cel&&GM.cel.sc;if(sc&&GM.phT>.9){tx=clamp(sc.x,-(D.L-4),D.L-4);tz=clamp(sc.z*.85,-(D.HW-4),D.HW-4);eh=land?6.5:9;eb=land?10:10;fov=land?34:46}else{tx=clamp(B.x*.75,-(D.L-6),D.L-6);eh=land?7:12;eb=land?11:10;fov=land?40:52}}
   if(GM.koLock!=null&&GM.rs&&GM.kicker&&(GM.phase==='restart'||GM.phase==='play')){const kp=GM.kicker,kd=GM.teams[GM.rs.ti].dir,sz=Math.sign(kp.z)||1;
     if(GM.rs.kind==='touche'){tx=clamp(kp.x,-(D.L-(big?10:5)),D.L-(big?10:5));tz=sz*g<0?kp.z+(big?4:1.5):kp.z-sz*(big?3:1.2);eh*=.6;eb*=.62}
     else if(GM.rs.kind==='corner'){tx=kd*(D.L-(big?(land?4:10):2.5));tz=sz*g>0?sz*(big?12:4):sz*(big?3:1);eh*=.82;eb*=.88}
     else if(GM.rs.kind==='pen'){tx=kd*(D.L-9);tz=0;eh*=.5;eb*=.45}
     else if(GM.rs.kind==='faute'&&Math.hypot(kd*D.L-kp.x,kp.z)<(big?32:13)){tx=lerp(kp.x,kd*D.L,.35);tz=kp.z*.6;eh*=.72;eb*=.75}}
-  if(GM.phase==='replay'){tx=clamp(B.x,-(D.L-3),D.L-3);tz=clamp(B.z*.6,-10,10);eh=land?4.5:8;eb=land?9:9;fov=land?38:50}
+  if(GM.phase==='replay'){const sd=Math.sign(B.x)||1;tx=clamp(B.x-sd*4,-(D.L-2),D.L-2);tz=clamp(B.z*.7,-(D.HW-2),D.HW-2);eh=land?1.9:3.5;eb=land?7.5:9;fov=land?40:50}
   const pkc=window.__CAMO||(GM.pk?pkCam():null);if(pkc)fov=pkc.fov;
-  const want=pkc?{p:pkc.p,t:pkc.t}:{p:[tx,eh,tz+eb*g],t:[tx,0,tz-1.5*g]};if(!GM.cam)GM.cam=JSON.parse(JSON.stringify(want));
+  const want=pkc?{p:pkc.p,t:pkc.t}:{p:[tx,eh,tz+eb*g],t:[tx,0,tz-1.5*g]};if(!pkc&&(GM.phase==='replay'||(camIdx()===3&&GM.phase==='play')))want.t=[clamp(B.x,-D.L,D.L),GM.phase==='replay'?1.1:.6,clamp(B.z,-D.HW,D.HW)];if(!GM.cam)GM.cam=JSON.parse(JSON.stringify(want));
   const k=1-Math.exp(-dt*(GM.phase==='replay'?7:3.4));for(const key of['p','t'])for(let i=0;i<3;i++)GM.cam[key][i]=lerp(GM.cam[key][i],want[key][i],k);
   GM.fov=GM.fov==null?fov:lerp(GM.fov,fov,k);const sh=GM.shake||0;GM.shake=Math.max(0,sh-dt);
   setCamera(GM.cam.p,[GM.cam.t[0]+(Math.random()-.5)*sh*.6,GM.cam.t[1],GM.cam.t[2]],GM.fov*Math.PI/180);

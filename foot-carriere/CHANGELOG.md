@@ -1,3 +1,8 @@
+## v22.3
+- Tour Eiffel illuminée en doré la nuit, qui scintille pendant quelques minutes à chaque heure pile (comme la vraie). Les autres monuments (Arc de Triomphe, Notre-Dame de la Garde, Big Ben, Sagrada Família) sont éclairés par des projecteurs.
+- Match : nouvelle caméra « Ciné » (Réglages → Caméra) plus basse et plus proche, façon retransmission télé.
+- Ralentis des buts filmés au ras du sol, de côté, la caméra fixée sur le ballon.
+
 ## v22.2
 - Bande-annonce refilmée avec les vraies images du jeu : sortie de chez toi, taxi, vue aérienne du Vélodrome, match en caméra télé rapprochée, retourné filmé au ras du sol + ralenti.
 

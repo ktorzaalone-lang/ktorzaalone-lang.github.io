@@ -3,7 +3,7 @@
 // lampadaires et flaques de lumière orangée sur les trottoirs, faisceaux des phares des voitures, ciel étoilé avec la lune,
 // coucher de soleil orangé. Tout est piloté par l'heure du jeu, en douceur.
 export function makeNuit(V, T) {
-  const N = { k: -1, facades: [], beam: null, lampsDone: false };
+  const N = { k: -1, facades: [], beam: null, lampsDone: false, monMats: [] };
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), g = q.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,230,170,1)'); g.addColorStop(.25, 'rgba(255,200,120,.55)'); g.addColorStop(1, 'rgba(255,170,80,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t })();
 
   // ---- fenêtres : on repère le verre dans la texture de chaque façade et on allume une fenêtre sur deux ou trois, au hasard
@@ -19,7 +19,7 @@ export function makeNuit(V, T) {
   }
   function prepFacades() {
     if (N.facDone || !V.world || (N.facT = (N.facT || 0) + 1) % 20) return; const seen = new Set(); let i = 0;
-    V.world.traverse(o => { if (!o.isMesh || !o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (seen.has(m) || !m.map || !m.map.image || !/^(Facade|RDC)/i.test(m.name || '')) continue; seen.add(m);
+    V.world.traverse(o => { if (!o.isMesh || !o.material) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (seen.has(m) || !m.map || !m.map.image) continue; if (!/^(Facade|RDC|P_Facade|Paris_fac)/i.test(m.name || '')) { if (m.name) continue; const gb = o.geometry; if (!gb.boundingBox) gb.computeBoundingBox(); if (gb.boundingBox.max.y - gb.boundingBox.min.y < 6) continue } seen.add(m);
       try { const em = litMap(m.map.image, ++i); em.wrapS = m.map.wrapS; em.wrapT = m.map.wrapT; em.repeat.copy(m.map.repeat); em.offset.copy(m.map.offset); em.flipY = m.map.flipY; em.channel = m.map.channel || 0; m.emissiveMap = em; m.emissive = new T.Color(0xffffff); m.emissiveIntensity = 0;
         // chaque fenêtre (selon sa vraie position dans la ville) est allumée ou éteinte, avec une teinte chaude ou froide
         m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vNW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvNW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -47,11 +47,24 @@ export function makeNuit(V, T) {
     if (!car || car.userData.beams) return; car.userData.beams = 1; const bb = new T.Box3().setFromObject(car), L = bb.max.x - bb.min.x, W = bb.max.z - bb.min.z, s = car.scale.x || 1;
     const c = new T.Mesh(new T.PlaneGeometry(9, 4).rotateX(-Math.PI / 2), beamMat()); c.position.set((bb.max.x - car.position.x) / s + 4.2, .06 / s, 0); c.renderOrder = 6; c.raycast = () => {}; car.add(c); for (const z of [-1, 1]) { const f = new T.Mesh(new T.PlaneGeometry(.9, .9), N.flare || (N.flare = new T.MeshBasicMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0, color: 0xeaf4ff }))); f.position.set((bb.max.x - car.position.x) / s + .05, .7 / s, z * W * .3 / s); f.rotation.y = Math.PI / 2; car.add(f) } }
 
+  // ---- monuments éclairés la nuit (tour Eiffel dorée qui scintille 5 min à chaque heure, les autres en projecteurs chauds)
+  function prepMonuments() {
+    if (N.monDone || !V.world || (N.monT = (N.monT || 0) + 1) % 30) return; let found = 0;
+    V.world.traverse(o => { if (!o.userData || !o.userData.monument || o.userData.litDone) return; o.userData.litDone = 1; found++; const eif = /eiffel/i.test(o.userData.monument), col = new T.Color(eif ? 0xffb347 : 0xffe2b0), pts = [];
+      o.traverse(m => { if (!m.isMesh || !m.material) return; m.material = (Array.isArray(m.material) ? m.material : [m.material]).map(x => { const c = x.clone(); c.emissive = col.clone(); c.emissiveIntensity = 0; if (c.map && !c.emissiveMap) c.emissiveMap = c.map; N.monMats.push({ c, eif }); return c }); if (m.material.length === 1) m.material = m.material[0];
+        if (eif) { const P = m.geometry.attributes.position; m.updateWorldMatrix(true, false); const v = new T.Vector3(); for (let i = 0; i < P.count; i += Math.max(1, P.count / 1500 | 0)) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pts.push(v.x, v.y, v.z) } } });
+      if (pts.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); const ph = new Float32Array(pts.length / 3).map(() => Math.random()); g.setAttribute('ph', new T.BufferAttribute(ph, 1));
+        const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, a: { value: 0 } }, vertexShader: 'attribute float ph; uniform float t; varying float vk; void main(){ vk = step(.82, fract(ph * 7.3 + t * (1.5 + ph * 2.))); vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = max(3., 16. * (300. / -mv.z)); gl_Position = projectionMatrix * mv; }', fragmentShader: 'uniform float a; varying float vk; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(1., .97, .88, a * vk * (1. - d * 2.)); }' });
+        N.spark = new T.Points(g, mat); N.spark.frustumCulled = false; N.spark.renderOrder = 7; V.world.add(N.spark) } });
+    if (found) N.monDone = true;
+  }
   function tick(dt) {
     if (!V.save || !V.save.cal || !V.world) return; const t = V.save.cal.t, h = t / 60, s = x => Math.max(0, Math.min(1, x));
     const day = s((h - 6) / 2) * (1 - s((h - 19.5) / 2)), n = 1 - day, inside = !!V.inside;
-    if (N.w !== V.world) { N.w = V.world; N.facDone = N.lampsDone = false; N.facades = []; N.k = -1; N.facT = 0; N.halo = N.pool = null }
-    prepFacades(); prepLamps(); prepSky();
+    if (N.w !== V.world) { N.w = V.world; N.facDone = N.lampsDone = false; N.facades = []; N.k = -1; N.facT = 0; N.halo = N.pool = null; N.monDone = false; N.monMats = []; N.spark = null }
+    prepFacades(); prepLamps(); prepSky(); prepMonuments();
+    for (const M of N.monMats) M.c.emissiveIntensity = n * (M.eif ? 1.1 : .45);
+    if (N.spark) { const on = n > .6 && (t % 60) < 8; N.spark.visible = on && !inside; N.spark.material.uniforms.t.value += dt; N.spark.material.uniforms.a.value = on ? 1 : 0 }
     const k = Math.round(n * 50) / 50; if (k !== N.k) { N.k = k; for (const m of N.facades) m.emissiveIntensity = k * (/^RDC/i.test(m.name) ? .55 : 1.25) }
     if (N.halo) { N.halo.material.opacity = n * .95; N.pool.material.opacity = n * .55; N.halo.visible = N.pool.visible = n > .02 && !inside;
       if (N.halo.visible) { const q = V.cam.quaternion, m4 = new T.Matrix4(), P3 = new T.Vector3(), S1 = new T.Vector3(1, 1, 1), c = V.cam.position; N.hT = (N.hT || 0) + dt; if (N.hT > .15) { N.hT = 0; N.lampPos.forEach(([x, z], i) => { if (Math.abs(x - c.x) > 260 || Math.abs(z - c.z) > 260) { m4.makeScale(0, 0, 0) } else { P3.set(x, 5.3, z); m4.compose(P3, q, S1) } N.halo.setMatrixAt(i, m4) }); N.halo.instanceMatrix.needsUpdate = true } } }

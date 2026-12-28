@@ -631,7 +631,7 @@ export function buildReal(R, W, T, X, V, H) {
   }
   // monuments posés à leur vraie place (Notre-Dame de la Garde sur sa colline…)
   for (const E of C.extras || []) { const [ex, ez] = R.P(E.at[0], E.at[1]);
-    load(E.glb).then(gl => { gl.scene.position.set(ex, 0, ez); if (E.rot) gl.scene.rotation.y = E.rot; gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const m = o.material; if (m && E.double) m.side = T.DoubleSide; if (m && m.map && m.transparent) { m.alphaTest = .3; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true; m.map.generateMipmaps = false; m.map.minFilter = T.LinearFilter; m.map.needsUpdate = true } } }); W.add(gl.scene) }).catch(e => console.warn(E.name, e));
+    load(E.glb).then(gl => { gl.scene.userData.monument = E.name; gl.scene.position.set(ex, 0, ez); if (E.rot) gl.scene.rotation.y = E.rot; gl.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const m = o.material; if (m && E.double) m.side = T.DoubleSide; if (m && m.map && m.transparent) { m.alphaTest = .3; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true; m.map.generateMipmaps = false; m.map.minFilter = T.LinearFilter; m.map.needsUpdate = true } } }); W.add(gl.scene) }).catch(e => console.warn(E.name, e));
     if (E.solidR) V.solids.push({ x0: ex - E.solidR * .8, x1: ex + E.solidR * .8, z0: ez - E.solidR * .8, z1: ez + E.solidR * .8 });
     for (const [dx, dz, w] of E.solids || []) V.solids.push({ x0: ex + dx - w / 2, x1: ex + dx + w / 2, z0: ez + dz - w / 2, z1: ez + dz + w / 2 }) }
   // aéroport
