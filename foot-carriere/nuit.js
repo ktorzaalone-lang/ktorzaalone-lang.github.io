@@ -42,10 +42,10 @@ export function makeNuit(V, T) {
     const mh = new T.Mesh(new T.PlaneGeometry(120, 120), new T.MeshBasicMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false, opacity: 0, color: 0xbfd4ff })); N.moon.add(mh); N.moonHalo = mh;
   }
   // ---- faisceaux des phares (un seul matériau partagé par toutes les voitures)
-  function beamMat() { if (!N.beam) N.beam = new T.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }); return N.beam }
+  function beamMat() { if (!N.beam) N.beam = new T.MeshBasicMaterial({ map: glowTex, color: 0xfff2cc, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }); return N.beam }
   function addBeams(car) { // car : groupe d'une voiture (avant vers +x)
     if (!car || car.userData.beams) return; car.userData.beams = 1; const bb = new T.Box3().setFromObject(car), L = bb.max.x - bb.min.x, W = bb.max.z - bb.min.z, s = car.scale.x || 1;
-    for (const z of [-1, 1]) { const c = new T.Mesh(new T.ConeGeometry(1.1, 9, 16, 1, true).rotateZ(Math.PI / 2).translate(-4.5, 0, 0), beamMat()); c.position.set((bb.max.x - car.position.x) / s + 4.5 - .1, .6 / s, z * W * .3 / s); c.rotation.z = -.06; c.renderOrder = 6; c.raycast = () => {}; car.add(c) } }
+    const c = new T.Mesh(new T.PlaneGeometry(9, 4).rotateX(-Math.PI / 2), beamMat()); c.position.set((bb.max.x - car.position.x) / s + 4.2, .06 / s, 0); c.renderOrder = 6; c.raycast = () => {}; car.add(c); for (const z of [-1, 1]) { const f = new T.Mesh(new T.PlaneGeometry(.9, .9), N.flare || (N.flare = new T.MeshBasicMaterial({ map: glowTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0, color: 0xeaf4ff }))); f.position.set((bb.max.x - car.position.x) / s + .05, .7 / s, z * W * .3 / s); f.rotation.y = Math.PI / 2; car.add(f) } }
 
   function tick(dt) {
     if (!V.save || !V.save.cal || !V.world) return; const t = V.save.cal.t, h = t / 60, s = x => Math.max(0, Math.min(1, x));
@@ -57,7 +57,7 @@ export function makeNuit(V, T) {
       if (N.halo.visible) { const q = V.cam.quaternion, m4 = new T.Matrix4(), P3 = new T.Vector3(), S1 = new T.Vector3(1, 1, 1), c = V.cam.position; N.hT = (N.hT || 0) + dt; if (N.hT > .15) { N.hT = 0; N.lampPos.forEach(([x, z], i) => { if (Math.abs(x - c.x) > 260 || Math.abs(z - c.z) > 260) { m4.makeScale(0, 0, 0) } else { P3.set(x, 5.3, z); m4.compose(P3, q, S1) } N.halo.setMatrixAt(i, m4) }); N.halo.instanceMatrix.needsUpdate = true } } }
     if (N.stars) { const c = V.cam.position; N.stars.position.copy(c); N.stars.material.opacity = Math.max(0, n - .35) * 1.4; N.stars.visible = n > .3 && !inside;
       const a = (h - 18) / 12 * Math.PI; N.moon.position.set(c.x + Math.cos(a) * 700, c.y + 120 + Math.sin(a) * 420, c.z - 520); N.moon.material.opacity = N.moonHalo.material.opacity = s((n - .4) * 2); N.moonHalo.material.opacity *= .5; N.moonHalo.lookAt(c); N.moon.visible = n > .4 && !inside }
-    if (N.beam) N.beam.opacity = n * .16;
+    if (N.beam) N.beam.opacity = n * .7; if (N.flare) N.flare.opacity = n;
     // les voitures qui roulent allument leurs phares
     if (n > .3) for (const L of [V.traffic && V.traffic.cars]) if (Array.isArray(L)) for (const c of L) { const g = c && (c.g || c.mesh); if (g && g.isObject3D) addBeams(g) }
     if (n > .3 && V.car && V.car.g) addBeams(V.car.g);

@@ -1,4 +1,7 @@
 # Changelog
+## v21.7 — Phares plus beaux
+- 🚗 La nuit, les phares des voitures brillent (petits halos blancs à l'avant) et éclairent la route devant elles au lieu d'un cône gris.
+
 ## v21.6 — La ville la nuit
 - 🌃 La nuit, les fenêtres des immeubles s'allument : chaque appartement est allumé ou éteint selon sa vraie place dans la ville, en lumière chaude ou plus froide (télé), et les vitrines du rez-de-chaussée restent éclairées.
 - 💡 Les lampadaires brillent pour de vrai : halo lumineux autour de chaque lampe et flaque de lumière orangée sur le trottoir.
