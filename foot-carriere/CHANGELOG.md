@@ -1,3 +1,6 @@
+## v22.1
+- Bande-annonce : nouvelle voix du coach (« Allez les gars ! On se prépare. Voici la tactique. »), puis le trajet maison → taxi → stade illustré, avant le match.
+
 ## v22.0
 - Nouvelle bande-annonce (35 s) centrée sur le foot : ouverture stade de nuit, entrée des joueurs, match, retourné au ralenti, carte « BUUUT ! », plan tactique animé du coach avec sa voix, puis un aperçu de la ville.
 - Moins de tour Eiffel, plus de boîte de nuit.
