@@ -1,4 +1,10 @@
 # Changelog
+## v21.6 — La ville la nuit
+- 🌃 La nuit, les fenêtres des immeubles s'allument : chaque appartement est allumé ou éteint selon sa vraie place dans la ville, en lumière chaude ou plus froide (télé), et les vitrines du rez-de-chaussée restent éclairées.
+- 💡 Les lampadaires brillent pour de vrai : halo lumineux autour de chaque lampe et flaque de lumière orangée sur le trottoir.
+- 🚗 Les voitures allument leurs phares : faisceaux de lumière devant toutes les voitures qui roulent (et la tienne).
+- ✨ Ciel étoilé et lune qui se lève quand il fait nuit.
+
 ## v21.5 — Beaucoup plus léger sur téléphone
 - 📱 La ville ne dessine plus toute la carte à chaque image : arbres, voitures garées, trottoirs, bordures, portes, feux et lampadaires sont rangés par quartiers de 96 m, et seuls ceux devant toi et pas trop loin sont affichés. À Paris on passe d'environ 6 millions de triangles par image à environ 0,5 million.
 - 📱 Sur téléphone : mode léger automatique (un peu moins de passants et de voitures qui roulent), les gens derrière la caméra ne sont plus dessinés, et la netteté baisse toute seule si ça rame, puis remonte quand ça va mieux.

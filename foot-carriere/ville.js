@@ -7,6 +7,7 @@ import { shoeMesh, shoeInstances } from './3d/sneakers.js';
 import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
 import { makeCar, CAR_STYLE } from './voitures3d.js';
 import { makeLoisirs, CLUBS } from './loisirs.js';
+import { makeNuit } from './nuit.js';
 import { makeHotels, HOTELS, RESTOS } from './hotels.js';
 import { makeDoors, apTick, apVisible, apSmash, exitBuilding } from './portes.js';
 import { trip, initVoyage, makePlane, LIV } from './voyage.js';
@@ -2615,7 +2616,7 @@ function adaptRes(dt) {
 }
 function frame(now) {
   if (!V.on) return; requestAnimationFrame(frame);
-  const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now; if (V.VIE) try { V.VIE.tick(dt, now) } catch (e) { console.error(e) } if (V.HOT) try { V.HOT.tick(dt) } catch (e) { console.warn('hôtel', e) } if (V.LO) try { V.LO.tick(dt) } catch (e) { console.warn('loisirs', e) }
+  const dt = Math.min(.05, (now - (V.last || now)) / 1000); V.last = now; if (V.VIE) try { V.VIE.tick(dt, now) } catch (e) { console.error(e) } if (V.HOT) try { V.HOT.tick(dt) } catch (e) { console.warn('hôtel', e) } if (V.LO) try { V.LO.tick(dt) } catch (e) { console.warn('loisirs', e) } if (V.NUIT) try { V.NUIT.tick(dt) } catch (e) { console.warn('nuit', e); V.NUIT = null }
   if (V.enterBusy) { V.ebT = V.ebT || now; if (now - V.ebT > 3500) { V.enterBusy = false; V.ebT = 0 } } else V.ebT = 0;   // une entrée ratée ne bloque plus les portes
   { const xb = V.root.querySelector('.vexit'); if (xb) xb.style.display = V.inside && !V.ct && !V.walk && !V.ht ? '' : 'none' }
   if (V.paused && V.me) animate(V.me, 0, dt);
@@ -2790,6 +2791,7 @@ export async function open(api) {
   V.SO = null; if (V.TEL) try { const M = await import('./sorties.js' + new URL(import.meta.url).search); V.SO = M.makeOutings({ V, TEL: () => V.TEL, makePerson, label, animate, panel, closePanel, toastV, hm, save, advance, pay, food, friendly: (f, n) => startFriendly(f, n), spotAct, IN, stade: { o: ST, loge: ST_LOGE }, enterStade: () => enterStade(V.spots.find(s => s.kind === 'club')) }) } catch (e) { console.error('sorties indisponibles', e); V.SO = null }
   V.VIE = null; try { const M = await import('./vie.js' + new URL(import.meta.url).search); V.VIE = M.makeVie({ V, T, IN, panel, closePanel, toastV, pay, save, hud, advance, sleep, exitHome, enterHome, makePerson, randLook: k => randLook(k || Object.values(V.api.KIT_IMG || {})), animate, gpsStart, spawnGuests, phonePose, hm, DOW, dayEvents, speedBtn, showSim, friendly: (f, n) => startFriendly(f, n) }) } catch (e) { console.error('vie indisponible', e) }
   V.HOT = null; try { V.HOT = makeHotels({ V, T, makePerson, randLook: k => randLook(k || Object.values(V.api.KIT_IMG || {})), animate, seatPose, panel, closePanel, exitCar, roomVis, toastV, fadeV, pay, save, hud, advance, sleep, hm, cityId: () => cityOf().id, blackout: (t, ms, cb) => V.VIE ? V.VIE.blackout(t, ms, cb) : cb && cb() }) } catch (e) { console.error('hôtels indisponibles', e) }
+  V.NUIT = null; try { V.NUIT = makeNuit(V, T) } catch (e) { console.warn('nuit', e) }
   V.LO = null; try { V.LO = makeLoisirs({ V, T, makePerson, randLook: k => randLook(k || Object.values(V.api.KIT_IMG || {})), animate, seatPose, panel, closePanel, roomVis, toastV, fadeV, pay, save, advance, blackout: (t, ms, cb) => V.VIE ? V.VIE.blackout(t, ms, cb) : cb && cb() }) } catch (e) { console.error('loisirs indisponibles', e) }
   V.IMMO = null; try { const M = await import('./immo.js' + new URL(import.meta.url).search); V.IMMO = M.makeImmo({ V, HOUSES, IN, buildInterior, makePerson, label, animate, panel, closePanel, toastV, pay, save, hud, advance, gpsStart, cityOf, exitCar }) } catch (e) { console.error('immobilier indisponible', e); V.IMMO = null }
   V.HWY = null; try { const M = await import('./autoroute.js' + new URL(import.meta.url).search); V.HWY = M.makeHighway({ V, T, panel, closePanel, toastV, pay, save, hud, advance, eur, carMesh, sign, canvasTex, arrive: (C, m) => arriveIn(C, m), CITIES, cityOf, callCar, syncCar, buzz }) } catch (e) { console.error('autoroute', e) }
