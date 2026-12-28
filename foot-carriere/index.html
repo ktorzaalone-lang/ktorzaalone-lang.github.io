@@ -321,7 +321,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='21.8';
+const APP_VER='21.9';
 
 // =====================================================================  données
 function parse(src){
@@ -2243,7 +2243,7 @@ menu(){const C=KC||K,car=C&&!C.temp?C:null,cc=car?LEAGUES[car.L].clubs[car.C]:nu
     :`<button class="hm-t hm-hero" data-a="go" data-v="quick"><span class="ic">${HM_IC.ball}</span><span class="k">Coup d'envoi</span><span class="n">Jouer un match</span><span class="d">Contre le bot · ${lv} · ${fm}</span><span class="go">JOUER</span></button>`;
   return`<div class="hm"><header class="hm-top">${LOGO(160)}<span class="sp"></span>${cc?`<div class="hm-pro">${crestImg(cc,26)}<div><small>${car.mode==='M'?'Manager':'Joueur'}</small>${esc(cc.short||cc.name)}</div></div>`:''}
     <button class="hm-ib" data-a="snd" aria-label="${AU.on?'Couper le son':'Activer le son'}">${HM_IC[AU.on?'snd':'mute']}</button><button class="hm-ib" data-a="go" data-v="settings" aria-label="Paramètres">${HM_IC.gear}</button></header>
-  <button class="hm-pub" data-a="pub"><span class="pl">▶</span><span><b>Bande-annonce</b><small>Découvre le jeu en 36 secondes : matchs, ville, voitures, nuit</small></span></button>
+  <button class="hm-pub" data-a="pub"><span class="pl">▶</span><span><b>Bande-annonce</b><small>Découvre le jeu en 50 secondes : Paris, le coach, le retourné, la nuit</small></span></button>
   <div class="hm-grid">${hero}
     ${car?tile('hubGo','','#00e5a8','board','Ma carrière','Menus','Compo · classement · calendrier · mercato'):''}
     ${car?tile('ville','','#2fd17a','net','Ma carrière','Ma ville','Maison · boutiques · voitures · agenda'):''}
@@ -4498,7 +4498,7 @@ function villeMatch(fmt,o){o=o||{};const me0=clubByShort(S.qme||'OM'),op0=clubBy
   go('quick',{qv:fmt==='5'?false:fmt});
   arcStart({home:me,away:op,fiveA:A,fiveB:B,fA,fB,fmt,humanA:'local',dur:o.dur||150,lv,cl:0,wx:{kind:/nuit|toit|volta/.test(fmt)?'night':'clear'},
     onEnd:res=>{leaveTemp();go('menu');villeOpen(`Fin du match : ${res.mg} - ${res.og} ${res.mg>res.og?'· Victoire 🏆':res.mg<res.og?'· Défaite':'· Nul'}`)}})}
-window.__FC={get HD(){return HD},stepM:(n,ms)=>{n=n||1;ms=ms||40;for(let i=0;i<n;i++){window.__capT=(window.__capT||performance.now())+ms;frame(window.__capT)}},arcSimRest:()=>arcSimRest(),villeMatch:(f,o)=>villeMatch(f,o),arcFoul:(...a)=>arcFoul(...a),arcAddTime:()=>arcAddTime(),NAMES,dataMigrate:k=>dataMigrate(k),dupMap:li=>dupMap(li),LEAGUES,lookOf,fnv,player:e=>player(e),arcHome:(t,p,m)=>arcHome(t,p,m),arcRestart:(...a)=>arcRestart(...a),get PK(){return PK},pkStep:d=>pkStep(d),pkNet:(a,b)=>pkNet(a,b),netHandle:(...a)=>netHandle(...a),get GM(){return GM},arcStep:(d)=>arcStep(d),INP,get NET(){return NET},set NET(v){NET=v},netMatch:(...a)=>netMatch(...a),netSnap:()=>netSnap(),netApply:(...a)=>netApply(...a),setPiece:(...a)=>setPiece(...a),defSetPiece:(...a)=>defSetPiece(...a),CAMP_L,openDefense,startMatch,CAMP,proj:(x,z)=>proj(x,0,z),sk:()=>sk(),maxLen,trimPath,crossing,get K(){return K},set K(v){K=v},go,act,get AC(){return AC},launch,evaluate,smooth,genAction,openAction,get S(){return S}};
+window.__FC={get HD(){return HD},arcRelease:(...a)=>arcRelease(...a),arcAerial:(...a)=>arcAerial(...a),stepM:(n,ms)=>{n=n||1;ms=ms||40;for(let i=0;i<n;i++){window.__capT=(window.__capT||performance.now())+ms;frame(window.__capT)}},arcSimRest:()=>arcSimRest(),villeMatch:(f,o)=>villeMatch(f,o),arcFoul:(...a)=>arcFoul(...a),arcAddTime:()=>arcAddTime(),NAMES,dataMigrate:k=>dataMigrate(k),dupMap:li=>dupMap(li),LEAGUES,lookOf,fnv,player:e=>player(e),arcHome:(t,p,m)=>arcHome(t,p,m),arcRestart:(...a)=>arcRestart(...a),get PK(){return PK},pkStep:d=>pkStep(d),pkNet:(a,b)=>pkNet(a,b),netHandle:(...a)=>netHandle(...a),get GM(){return GM},arcStep:(d)=>arcStep(d),INP,get NET(){return NET},set NET(v){NET=v},netMatch:(...a)=>netMatch(...a),netSnap:()=>netSnap(),netApply:(...a)=>netApply(...a),setPiece:(...a)=>setPiece(...a),defSetPiece:(...a)=>defSetPiece(...a),CAMP_L,openDefense,startMatch,CAMP,proj:(x,z)=>proj(x,0,z),sk:()=>sk(),maxLen,trimPath,crossing,get K(){return K},set K(v){K=v},go,act,get AC(){return AC},launch,evaluate,smooth,genAction,openAction,get S(){return S}};
 })();
 </script>
 <script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>

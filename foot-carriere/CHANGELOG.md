@@ -1,4 +1,7 @@
 # Changelog
+## v21.9 — Nouvelle bande-annonce
+- 🎬 Bande-annonce refaite (50 s, images nettes) : la tour Eiffel et l'Arc de Triomphe vus du ciel, Marseille, le taxi dans Paris, le coach qui parle aux joueurs dans le vestiaire (avec sa voix et les sous-titres), l'entrée au Parc des Princes, un retourné acrobatique qui finit au fond des filets, Paris la nuit sous les étoiles, la boîte de nuit et le Ritz.
+
 ## v21.8 — La bande-annonce
 - 🎬 Nouveau bouton « Bande-annonce » tout en haut de l'accueil : une pub de 36 secondes avec de vraies images du jeu et une musique, qui montre la vraie ville de Lyon vue du ciel, la vie dans la rue, le taxi, l'entrée des joueurs avec les enfants, un vrai match OM-PSG, la ville la nuit avec les fenêtres allumées, la boîte de nuit et l'InterContinental. Touche ✕ pour fermer.
 
