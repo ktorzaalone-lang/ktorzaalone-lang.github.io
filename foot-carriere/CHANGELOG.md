@@ -1,4 +1,7 @@
 # Changelog
+## v21.8 — La bande-annonce
+- 🎬 Nouveau bouton « Bande-annonce » tout en haut de l'accueil : une pub de 36 secondes avec de vraies images du jeu et une musique, qui montre la vraie ville de Lyon vue du ciel, la vie dans la rue, le taxi, l'entrée des joueurs avec les enfants, un vrai match OM-PSG, la ville la nuit avec les fenêtres allumées, la boîte de nuit et l'InterContinental. Touche ✕ pour fermer.
+
 ## v21.7 — Phares plus beaux
 - 🚗 La nuit, les phares des voitures brillent (petits halos blancs à l'avant) et éclairent la route devant elles au lieu d'un cône gris.
 
