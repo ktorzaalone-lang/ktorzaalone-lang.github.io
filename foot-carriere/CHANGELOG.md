@@ -1,3 +1,6 @@
+## v22.2
+- Bande-annonce refilmée avec les vraies images du jeu : sortie de chez toi, taxi, vue aérienne du Vélodrome, match en caméra télé rapprochée, retourné filmé au ras du sol + ralenti.
+
 ## v22.1
 - Bande-annonce : nouvelle voix du coach (« Allez les gars ! On se prépare. Voici la tactique. »), puis le trajet maison → taxi → stade illustré, avant le match.
 
