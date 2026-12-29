@@ -621,7 +621,7 @@ export function buildReal(R, W, T, X, V, H) {
     for (const sx of [-1, 1]) bx(.3, 7, 18, whi, S.x + sx * 18, 3.5, cz - 9);
     const fr = new T.Mesh(new T.PlaneGeometry(35.4, 6.8), glz); fr.position.set(S.x, 3.5, cz + .02); W.add(fr); for (let k = -18; k <= 18; k += 4) bx(.14, 7, .14, stl, S.x + k, 3.5, cz + .05);
     const ks = H.sign('CONCESSION PRESTIGE AUTO', '#111', '#ffffff', 22); ks.position.set(S.x, 8.4, cz + .1); W.add(ks);
-    const ks2 = H.sign('MERCEDES · BMW · PORSCHE · FERRARI · LAMBORGHINI', '#1b1d22', '#d9ff3f', 22); ks2.position.set(S.x, 6.2, cz + .12); ks2.scale.set(1, .6, 1); W.add(ks2);
+    const ks2 = H.sign('MERCEDES · BMW · PORSCHE · FERRARI · LAMBORGHINI', '#1b1d22', '#ffc83d', 22); ks2.position.set(S.x, 6.2, cz + .12); ks2.scale.set(1, .6, 1); W.add(ks2);
     if (H.model) [['voiture_sport', -12], ['voiture_lambo', -4], ['voiture_gclass', 4], ['voiture_911', 12]].forEach(([m, dx], i) => { const pod = new T.Mesh(new T.CylinderGeometry(3, 3, .25, 32), stl); pod.position.set(S.x + dx, .32, cz - 8); W.add(pod); try { H.model(m, S.x + dx, cz - 8, i * .8 + .4, 1, W) } catch (e) {} });
     if (H.model) [['voiture_suv', -14], ['voiture_berline', -7], ['voiture_break', 7], ['voiture_citadine', 14]].forEach(([m, dx]) => { try { H.model(m, S.x + dx, cz + 6, Math.PI / 2, 1, W) } catch (e) {} });
     for (const dx of [-17, -11, 11, 17]) { bx(.1, 7, .1, stl, S.x + dx, 3.5, cz + 12); const fl = new T.Mesh(new T.PlaneGeometry(1.2, 2.4), new T.MeshStandardMaterial({ color: dx < 0 ? 0xd7263d : 0x1f4f9c, side: T.DoubleSide })); fl.position.set(S.x + dx + .62, 5.6, cz + 12); W.add(fl) }

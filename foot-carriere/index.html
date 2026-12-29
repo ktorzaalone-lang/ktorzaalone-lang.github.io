@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Alonek27 Football</title>
+<title>Next Legend</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,800&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +12,7 @@
    PICTURE: le terrain en fausse 3D, joueurs animés, stade éclairé
    COLOUR : nuit de stade vert profond, craie blanche, orange vif pour l'action, couleurs des clubs
    TYPE   : Barlow Condensed italique gras pour les titres façon diffusion TV, Barlow pour le texte */
-:root{color-scheme:dark;--bg:#0a0b10;--panel:#15171f;--panel2:#1f222c;--line:#2b2f3c;--ink:#f5f6f8;--dim:#9aa1b0;--hot:#d9ff3f;--gold:#ffd34d;--good:#5ee08c;--bad:#ff5b5b}
+:root{color-scheme:dark;--bg:#0a0b10;--panel:#15171f;--panel2:#1f222c;--line:#2b2f3c;--ink:#f5f6f8;--dim:#9aa1b0;--hot:#ffc83d;--gold:#ffd34d;--good:#5ee08c;--bad:#ff5b5b}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 #app{position:fixed;inset:0;overflow-y:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -283,10 +283,34 @@ button.hot{color:#0b0d12}
 .hm-t::after{display:none}
 .hm-t::before{top:18px;bottom:18px;width:3px;border-radius:3px}
 .hm-t .d{color:#a9b0bd}
-.hm-hero{background:radial-gradient(120% 140% at 0% 0%,#2a3120 0%,#14170f 55%,#0d0f0b 100%)!important;border:1px solid #d9ff3f33!important}
-.hm-hero::before{background:#d9ff3f}.hm-hero .k{color:#d9ff3f;opacity:1}.hm-hero .n{text-shadow:none}.hm-hero .d{color:#c9ceb9}.hm-hero .ic{color:#d9ff3f;opacity:.18}
-.hm-hero .go{clip-path:none!important;border-radius:999px;background:#d9ff3f;color:#0b0d12}
+.hm-hero{background:radial-gradient(120% 140% at 0% 0%,#2a3120 0%,#14170f 55%,#0d0f0b 100%)!important;border:1px solid #ffc83d33!important}
+.hm-hero::before{background:#ffc83d}.hm-hero .k{color:#ffc83d;opacity:1}.hm-hero .n{text-shadow:none}.hm-hero .d{color:#c9ceb9}.hm-hero .ic{color:#ffc83d;opacity:.18}
+.hm-hero .go{clip-path:none!important;border-radius:999px;background:#ffc83d;color:#0b0d12}
 .hm-hero.car{background:radial-gradient(120% 140% at 0% 0%,#1d2a3a 0%,#11161f 60%,#0c0f14 100%)!important}
+/* ===== v22.4 · interface NEXT LEGEND : menus façon jeu console, vraies images du jeu ===== */
+.hm{background:#07080c}
+.hm-t{--img:none;clip-path:none!important;border-radius:14px!important;border:1px solid #ffffff12!important;background:#11131a var(--img) center 62%/cover no-repeat!important;overflow:hidden;justify-content:flex-end;box-shadow:0 10px 30px #0006}
+.hm-t::before{display:none!important}.hm-t .ic{display:none!important}
+.hm-t::after{display:block!important;content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07080c8c 0%,#07080cb8 50%,#07080cf5 100%)!important;pointer-events:none}
+.hm-t>span{position:relative;z-index:1}
+.hm-t .k{font:600 10.5px/1 Barlow,sans-serif!important;letter-spacing:.2em!important;color:#ffffffa8!important}
+.hm-t .n{font:700 24px/1.02 "Barlow Condensed",sans-serif!important;font-style:normal!important;letter-spacing:.02em!important;color:#fff!important;text-shadow:none!important}
+.hm-t .d{color:#d4d7de!important;font-weight:500!important;font-size:12px!important}
+.hm-t:hover{border-color:#ffc83d66!important}.hm-t:active{transform:scale(.98);filter:brightness(1.12)}
+.hm-hero{border:1px solid #ffc83d40!important}.hm-hero .n{font-size:42px!important}
+.hm-hero .go{margin-top:10px;font:700 14px "Barlow Condensed",sans-serif!important;letter-spacing:.16em;background:#ffc83d!important;color:#0a0b10!important;padding:7px 18px!important;border-radius:6px!important;font-style:normal!important}
+.hm-t[data-v=quick]{--img:url(media/menu/match.jpg)}.hm-t[data-a=continue]{--img:url(media/menu/walkout.jpg)}
+.hm-t[data-a=hubGo],.hm-t[data-a=newM],.hm-t[data-a=newAsk][data-v=M]{--img:url(media/menu/tactic.jpg)}
+.hm-t[data-a=ville]{--img:url(media/menu/ville.jpg)}.hm-t[data-v=create],.hm-t[data-a=newAsk][data-v=J]{--img:url(media/menu/walkout.jpg)}
+.hm-t[data-v=chal]{--img:url(media/menu/bike.jpg)}.hm-t[data-v=saves]{--img:url(media/menu/ritz.jpg)}.hm-t[data-a=volta]{--img:url(media/menu/nuit.jpg)}
+.hm-t[data-v=wc]{--img:url(media/menu/match2.jpg)}.hm-t[data-v=pens]{--img:url(media/menu/goal.jpg)}.hm-t.on{background:#11131a url(media/menu/paris.jpg) center/cover no-repeat!important}
+.hm-t .bar{background:#ffffff26!important;border-radius:2px}.hm-t .bar i{background:#ffc83d!important}
+.hm-pub{border-radius:14px!important;background:#11131a url(media/menu/bike.jpg) center 55%/cover!important;box-shadow:none!important;border:1px solid #ffffff14!important;position:relative;overflow:hidden;min-height:64px}
+.hm-pub::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#07080cf0 0%,#07080cc0 55%,#07080c40 100%)}.hm-pub>*{position:relative}
+.hm-pub .pl{background:#ffc83d!important;color:#0a0b10!important}
+.hm-ib,.hm-pro,.hm-foot button{clip-path:none!important;border-radius:10px!important;background:#ffffff0d!important}
+.intro{background:#07080c!important}.intro .beams i{background:linear-gradient(0deg,#fff0,#ffc83d22 60%,#fff0)!important}
+
 .hm-pro{clip-path:none!important;border-radius:999px!important;background:#15171fcc!important}
 .hm-ib{border-radius:14px!important;background:#15171fcc!important}
 .hm-foot button{border-radius:999px!important}
@@ -297,7 +321,7 @@ button.hot{color:#0b0d12}
 <meta name="theme-color" content="#0b1a12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Alonek27 Football">
+<meta name="apple-mobile-web-app-title" content="Next Legend">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 </head>
@@ -321,7 +345,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='22.3';
+const APP_VER='22.4';
 
 // =====================================================================  données
 function parse(src){
@@ -872,7 +896,7 @@ menu(){return`<div class="wrap"><div style="height:38vh"></div>
   <button class="ghost" data-a="go" data-v="saves">💾 Mes carrières sauvegardées</button>
   <button class="ghost" data-a="go" data-v="help">Comment jouer</button>
   <div class="row"><button class="ghost" data-a="snd">${AU.on?'🔊 Son activé':'🔇 Son coupé'}</button></div>
-  <p class="small dim" style="text-align:center">${cloudLine()}</p><p class="small" style="text-align:center;color:var(--gold);font-weight:700">Alonek27 Football · version ${APP_VER}</p></div></div>`},
+  <p class="small dim" style="text-align:center">${cloudLine()}</p><p class="small" style="text-align:center;color:var(--gold);font-weight:700">Next Legend · un jeu Alonek27 · version ${APP_VER}</p></div></div>`},
 saveAsk(){const n=S.next,cur=K&&!K.temp?slotLabel(K):'';const saved=K&&slotsGet().some(x=>x.seed===K.seed);return`<div class="wrap">${top('Ta carrière actuelle','menu')}<div class="card stack">
   <p>Tu as une carrière en cours :<br><b>${esc(cur)}</b></p><p class="dim small">${n&&n.startsWith('load:')?'Tu vas charger une autre carrière.':'Tu vas commencer une nouvelle carrière.'} Tu veux garder celle-ci pour pouvoir la reprendre plus tard ?${saved?' (elle est déjà dans tes sauvegardes, elle sera mise à jour)':''}</p>
   <button class="hot" data-a="askSave" data-v="${esc(n)}">💾 Oui, sauvegarder ma carrière</button><button data-a="askNo" data-v="${esc(n)}">🗑️ Non, ne pas la garder</button><button class="ghost" data-a="go" data-v="menu">Annuler</button></div></div>`},
@@ -1354,7 +1378,7 @@ TEX.crowd=tex(cnv(512,256,(g,w,h)=>{g.fillStyle='#1b2530';g.fillRect(0,0,w,h);
   const cols=['#e8e8e8','#2b3a55','#c24135','#e9c46a','#3a86c8','#222','#6d4c41','#f4a261','#8ecae6'];
   for(let y=6;y<h;y+=10)for(let x=4+(y%20?0:4);x<w;x+=8){const k=(x*31+y*17)%97;g.fillStyle=cols[k%cols.length];g.fillRect(x-2.5,y-1,5,7);g.fillStyle=['#f1c9a5','#c68b5e','#8d5a3b','#e0ac83'][k%4];g.beginPath();g.arc(x,y-3,2.2,0,7);g.fill()}
 }),true);
-function adTex(c1,c2,cl){return tex(cnv(1024,64,(g,w,h)=>{const items=cl?[['#0b1c4a','LIGUE DES CHAMPIONS'],['#ffffff','ALONEK27 FOOTBALL'],['#0b1c4a','★ ★ ★ ★ ★ ★ ★ ★'],['#ffffff','LIGUE DES CHAMPIONS']]:[[c1,'ALONEK27 FOOTBALL'],['#111','SCORE · PASSE · BUT'],[c2,'ALONEK27 FOOTBALL'],['#ff6a3d','AU DOIGT']];
+function adTex(c1,c2,cl){return tex(cnv(1024,64,(g,w,h)=>{const items=cl?[['#0b1c4a','LIGUE DES CHAMPIONS'],['#ffffff','NEXT LEGEND'],['#0b1c4a','★ ★ ★ ★ ★ ★ ★ ★'],['#ffffff','LIGUE DES CHAMPIONS']]:[[c1,'ALONEK27 FOOTBALL'],['#111','SCORE · PASSE · BUT'],[c2,'ALONEK27 FOOTBALL'],['#ff6a3d','AU DOIGT']];
   items.forEach(([bg,t],i)=>{g.fillStyle=bg;g.fillRect(i*256,0,256,h);g.fillStyle=lum(bg)>.6?'#111':'#fff';let fs=34;g.font='italic 800 '+fs+'px "Barlow Condensed",Arial,sans-serif';while(g.measureText(t).width>232&&fs>16){fs--;g.font='italic 800 '+fs+'px "Barlow Condensed",Arial,sans-serif'}g.textAlign='center';g.textBaseline='middle';g.fillText(t,i*256+128,h/2+2)})}),true)}
 TEX.ball=tex(cnv(256,128,(g,w,h)=>{g.fillStyle='#f4f4f4';g.fillRect(0,0,w,h);g.fillStyle='#1a1a1a';
   for(const [u,v] of[[.1,.2],[.35,.2],[.6,.2],[.85,.2],[.22,.55],[.47,.55],[.72,.55],[.97,.55],[.1,.85],[.6,.85]]){g.beginPath();for(let i=0;i<5;i++){const a=i/5*Math.PI*2-Math.PI/2;g.lineTo(u*w+Math.cos(a)*14,v*h+Math.sin(a)*12)}g.fill()}}),true);
@@ -2471,23 +2495,23 @@ function careerAfter(P){
   K.news=news;
 }
 
-// ---- logo ALONEK27 FOOTBALL, intro, choix ordinateur / mobile, match contre le bot
-const LOGO=(w,anim)=>`<svg class="logo${anim?' anim':''}" viewBox="0 0 420 300" width="${w}" role="img" aria-label="Alonek27 Football">
- <defs><linearGradient id="lgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset=".5" stop-color="#ffb020"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient>
- <linearGradient id="lgS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16324f"/><stop offset="1" stop-color="#08131f"/></linearGradient>
- <linearGradient id="lgShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
- <clipPath id="lgClip"><path d="M210 18 L330 52 L322 170 Q312 238 210 282 Q108 238 98 170 L90 52 Z"/></clipPath></defs>
- <g class="lg-shield"><path d="M210 18 L330 52 L322 170 Q312 238 210 282 Q108 238 98 170 L90 52 Z" fill="url(#lgS)" stroke="url(#lgG)" stroke-width="9"/>
-  <g clip-path="url(#lgClip)"><path d="M60 300 L180 0 L205 0 L85 300Z M110 300 L230 0 L240 0 L120 300Z" fill="#ffffff" opacity=".06"/><rect class="lg-shine" x="-140" y="0" width="120" height="300" fill="url(#lgShine)" transform="skewX(-20)"/></g>
-  <g class="lg-ball" transform="translate(210 78)"><circle r="30" fill="#fff" stroke="#0b1622" stroke-width="3"/><path d="M0-12 L11-4 L7 10 L-7 10 L-11-4Z" fill="#0b1622"/><path d="M0-12 L0-29 M11-4 L27-9 M7 10 L17 24 M-7 10 L-17 24 M-11-4 L-27-9" stroke="#0b1622" stroke-width="3"/></g></g>
- <g class="lg-txt"><text x="210" y="172" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-style="italic" font-weight="800" font-size="74" fill="#fff" stroke="#08131f" stroke-width="6" paint-order="stroke" letter-spacing="1">ALONEK<tspan fill="url(#lgG)">27</tspan></text></g>
- <g class="lg-band"><path d="M40 196 L380 196 L366 238 L54 238 Z" fill="url(#lgG)" stroke="#08131f" stroke-width="4"/><text x="210" y="229" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-style="italic" font-weight="800" font-size="36" fill="#1b0b04" letter-spacing="10">FOOTBALL</text></g></svg>`;
+// ---- logo NEXT LEGEND, intro, choix ordinateur / mobile, match contre le bot
+const LOGO=(w,anim)=>`<svg class="logo${anim?' anim':''}" viewBox="0 0 420 300" width="${w}" role="img" aria-label="Next Legend">
+ <defs><linearGradient id="lgG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#ffc23a"/><stop offset="1" stop-color="#d98a12"/></linearGradient>
+ <linearGradient id="lgShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <clipPath id="lgClip"><path d="M150 26 H196 L232 98 V26 H270 V150 L250 170 H226 L188 96 V170 H150 Z"/></clipPath></defs>
+ <g class="lg-shield">
+  <path d="M150 26 H196 L232 98 V26 H270 V150 L250 170 H226 L188 96 V170 H150 Z" fill="url(#lgG)"/>
+  <path d="M270 26 L286 10 L286 134 L270 150 Z" fill="#a8650a"/>
+  <g clip-path="url(#lgClip)"><rect class="lg-shine" x="-140" y="0" width="90" height="300" fill="url(#lgShine)" transform="skewX(-20)"/></g></g>
+ <g class="lg-txt"><text x="210" y="226" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="600" font-size="28" fill="#ffffffcc" letter-spacing="22">NEXT</text></g>
+ <g class="lg-band"><text x="210" y="286" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-size="72" fill="#fff" letter-spacing="10">LEGEND</text><rect x="120" y="296" width="180" height="3" fill="url(#lgG)"/></g></svg>`;
 function devMode(){try{return localStorage.getItem('fc_dev')}catch(e){return null}}
 function isDesk(){const d=devMode();return d?d==='pc':matchMedia('(hover:hover) and (pointer:fine)').matches}
 let INTRO_T=null;
 Object.assign(V,{
 intro(){clearTimeout(INTRO_T);INTRO_T=setTimeout(()=>{const e=document.querySelector('.intro');if(e)e.classList.add('ready')},2600);
-  return`<div class="intro" data-a="introGo" role="button" tabindex="0" aria-label="Commencer"><div class="beams"><i></i><i></i><i></i><i></i></div><div class="flash"></div>${LOGO(Math.min(420,innerWidth*.86),true)}<p class="tap">Touche l'écran pour commencer</p><p class="ver">v${APP_VER}</p></div>`},
+  return`<div class="intro" data-a="introGo" role="button" tabindex="0" aria-label="Commencer"><div class="beams"><i></i><i></i><i></i><i></i></div><div class="flash"></div>${LOGO(Math.min(420,innerWidth*.86),true)}<p class="tap">Touche l'écran pour commencer</p><p class="ver">un jeu Alonek27 · v${APP_VER}</p></div>`},
 device(){const d=devMode()||(matchMedia('(hover:hover) and (pointer:fine)').matches?'pc':'mob');return`<div class="wrap" style="text-align:center"><div style="margin:10px 0 6px">${LOGO(220)}</div><h2>Tu joues sur quoi ?</h2><p class="dim">Les commandes s'adaptent. Tu pourras changer plus tard dans le menu.</p>
   <div class="stack" style="margin-top:16px"><button class="devb ${d==='mob'?'sel2':''}" data-a="devSet" data-v="mob"><b>📱 Mode mobile</b><span>Joystick à gauche, boutons TIR · PASSE · SPRINT à droite</span></button>
   <button class="devb ${d==='pc'?'sel2':''}" data-a="devSet" data-v="pc"><b>💻 Mode ordinateur</b><span>Flèches / ZQSD · Espace passe · C tir · Maj sprint · Échap pause</span></button></div></div>`},
@@ -3642,7 +3666,7 @@ function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.s
       HD.realOk=true;hdReady()},undefined,e=>{console.warn('joueur_reel.glb',e);HD.realOk=false;HD.loadPoses()});
   HD.loadPoses=()=>L.load(base+'joueurs.glb',g=>{HD.poses=[];g.scene.traverse(o=>{if(o.isMesh&&/corps_pose/i.test(o.name))HD.poses[+o.name.replace(/\D/g,'').slice(-1)]=o.geometry});hdReady()},undefined,e=>{console.warn('joueurs.glb',e);HD.st='fail'});
   }catch(e){console.warn('HD init',e);HD.st='fail'}}
-function hdBoards(T){const c=document.createElement('canvas');c.width=1024;c.height=64;const g=c.getContext('2d');const items=[['#0b1c4a','#fff','ALONEK27 FOOTBALL'],['#ffffff','#0b1c4a','LIGUE DES CHAMPIONS'],['#ff6a3d','#1b0b04','AU DOIGT'],['#1d8a52','#fff','SCORE · PASSE · BUT']];
+function hdBoards(T){const c=document.createElement('canvas');c.width=1024;c.height=64;const g=c.getContext('2d');const items=[['#0b1c4a','#fff','NEXT LEGEND'],['#ffffff','#0b1c4a','LIGUE DES CHAMPIONS'],['#ff6a3d','#1b0b04','AU DOIGT'],['#1d8a52','#fff','SCORE · PASSE · BUT']];
   items.forEach((it,i)=>{g.fillStyle=it[0];g.fillRect(i*256,0,256,64);g.fillStyle=it[1];g.font='italic 800 30px Barlow Condensed, Arial Narrow, sans-serif';g.textAlign='center';g.fillText(it[2],i*256+128,44)});
   const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;HD.boardTex=t;
   const m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 wp=(modelMatrix*vec4(position,1.)).xyz;float uu=abs(wp.z)>32.?wp.x*sign(wp.z):wp.z*sign(wp.x);vB=vec2(uu/18.,position.y/0.9);');

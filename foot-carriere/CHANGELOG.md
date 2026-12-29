@@ -1,3 +1,8 @@
+## v22.4 · le jeu devient NEXT LEGEND
+- Nouveau nom : Next Legend (signé « un jeu Alonek27 »). Nouveau logo (monogramme N doré), nouvelles icônes d’appli, écran titre épuré.
+- Nouvelle interface de l’accueil : chaque mode a sa vraie image du jeu en fond (match, retourné, vestiaire, Vélodrome, Paris la nuit, le Ritz), typo sobre, plus d’icônes dessinées ni de dégradés flashy.
+- Bande-annonce mise à jour avec le nouveau logo.
+
 ## v22.3
 - Tour Eiffel illuminée en doré la nuit, qui scintille pendant quelques minutes à chaque heure pile (comme la vraie). Les autres monuments (Arc de Triomphe, Notre-Dame de la Garde, Big Ben, Sagrada Família) sont éclairés par des projecteurs.
 - Match : nouvelle caméra « Ciné » (Réglages → Caméra) plus basse et plus proche, façon retransmission télé.

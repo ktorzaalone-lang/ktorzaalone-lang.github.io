@@ -155,7 +155,7 @@ export function makeMall(X) {
   function totem(f, x, z, ry) { const L = LEVELS[f], list = SH[f];
     const t = tex(512, 1024, (g, w, h) => { g.fillStyle = '#16181d'; g.fillRect(0, 0, w, h); g.fillStyle = L[2]; g.fillRect(0, 0, w, 150);
       g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = '800 58px Barlow, Arial'; g.fillText(L[0] + ' · ' + L[1], 28, 72); g.font = '600 30px Barlow, Arial'; g.fillText(LT[f], 28, 122);
-      g.font = '800 30px Barlow, Arial'; g.fillStyle = '#d9ff3f'; g.fillText('📍 VOUS ÊTES ICI', 28, 200);
+      g.font = '800 30px Barlow, Arial'; g.fillStyle = '#ffc83d'; g.fillText('📍 VOUS ÊTES ICI', 28, 200);
       list.forEach((S, i) => { const yy = 262 + i * 58; g.fillStyle = i < 6 ? '#2a2e36' : '#22262d'; g.fillRect(20, yy - 38, w - 40, 50); g.fillStyle = '#fff'; g.font = '700 30px Barlow, Arial'; g.fillText((i < 6 ? '◀ ' : '▶ ') + S[0], 36, yy) });
       g.fillStyle = '#9aa3b2'; g.font = '600 24px Barlow, Arial'; g.fillText('◀ à gauche · ▶ à droite (en venant de l’entrée)', 28, h - 40) });
     const gt = new T.Group(); gt.position.set(x, FLOOR_Y[f], z); gt.rotation.y = ry; G.add(gt);
@@ -404,7 +404,7 @@ export function makeMall(X) {
     const p = V.me.g.position, f = V.mallF || 0; g.save(); g.translate(W / 2, W / 2); g.rotate(-V.yaw + Math.PI); g.scale(sc, sc); g.translate(-(p.x - MO.x), -(p.z - MO.z));
     g.fillStyle = '#3a3f4b'; g.fillRect(-39, -CZ, 78, 2 * CZ); if (f > 0) { g.fillStyle = '#1d2330'; g.fillRect(-24, -5.5, 48, 11) }
     XS.forEach((sx, i) => { for (const sd of [-1, 1]) { g.fillStyle = '#59606e'; g.fillRect(sx - SW / 2 + .3, sd < 0 ? -CZ - SD : CZ, SW - .6, SD) } }); g.strokeStyle = LEVELS[f][2]; g.lineWidth = .8; g.strokeRect(-39, -CZ, 78, 2 * CZ);
-    g.fillStyle = '#d9ff3f'; for (const E of escal) if (E.f === f || E.f + 1 === f) g.fillRect(Math.min(E.x0, E.x1), E.z - .8, Math.abs(E.x1 - E.x0), 1.6);
+    g.fillStyle = '#ffc83d'; for (const E of escal) if (E.f === f || E.f + 1 === f) g.fillRect(Math.min(E.x0, E.x1), E.z - .8, Math.abs(E.x1 - E.x0), 1.6);
     g.restore(); g.fillStyle = LEVELS[f][2]; g.fillRect(0, 0, W, 26); g.fillStyle = '#fff'; g.font = '800 17px Barlow, Arial'; g.fillText(LEVELS[f][0], 8, 19);
   }
   return { enter, exit, act, tick, collide, minimap, plan, camOk, shopMenu: S => shopMenu(S), store: (S, out) => store(S, out), get G() { return G } };
