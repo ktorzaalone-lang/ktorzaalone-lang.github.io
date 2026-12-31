@@ -1,3 +1,6 @@
+## v22.5
+- Nouvelle animation d’ouverture : en fond, un montage des vraies images du jeu (Vélodrome vu du ciel, entrée des joueurs, match, retourné). Deux traits dorés traversent l’écran, le N apparaît dans un flash doré avec des étincelles, puis NEXT s’écarte et LEGEND se dévoile.
+
 ## v22.4 · le jeu devient NEXT LEGEND
 - Nouveau nom : Next Legend (signé « un jeu Alonek27 »). Nouveau logo (monogramme N doré), nouvelles icônes d’appli, écran titre épuré.
 - Nouvelle interface de l’accueil : chaque mode a sa vraie image du jeu en fond (match, retourné, vestiaire, Vélodrome, Paris la nuit, le Ritz), typo sobre, plus d’icônes dessinées ni de dégradés flashy.
