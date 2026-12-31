@@ -1,3 +1,7 @@
+## v22.6
+- Nouvel écran carrière au style Next Legend : ton joueur avec sa note en badge doré, le prochain match sur une photo du stade avec le bouton Jouer dedans, une grande tuile Ma ville, des cases sobres.
+- Quand tu lances le jeu avec une carrière en cours, tu arrives directement sur ton écran carrière (bouton maison pour revenir à l’accueil).
+
 ## v22.5
 - Nouvelle animation d’ouverture : en fond, un montage des vraies images du jeu (Vélodrome vu du ciel, entrée des joueurs, match, retourné). Deux traits dorés traversent l’écran, le N apparaît dans un flash doré avec des étincelles, puis NEXT s’écarte et LEGEND se dévoile.
 
