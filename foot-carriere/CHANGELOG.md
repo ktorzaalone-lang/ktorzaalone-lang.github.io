@@ -1,3 +1,9 @@
+## v22.7 · optimisation téléphone
+- Ville sur téléphone : netteté de départ plus basse et ajustée en continu pour viser 40 images/s, anticrénelage coupé sur les écrans haute définition (inutile et très coûteux), ombres recalculées une image sur deux, brouillard et distance de vue raccourcis.
+- Nouveau réglage Graphismes (Paramètres) : Auto, Fluide (pas d’ombres, vue plus courte, pour les petits téléphones) ou Beau.
+- Match : netteté max réduite sur téléphone (et en mode Fluide).
+- Écran titre en portrait : fond légèrement flouté pour qu’il ne fasse pas pixelisé.
+
 ## v22.6
 - Nouvel écran carrière au style Next Legend : ton joueur avec sa note en badge doré, le prochain match sur une photo du stade avec le bouton Jouer dedans, une grande tuile Ma ville, des cases sobres.
 - Quand tu lances le jeu avec une carrière en cours, tu arrives directement sur ton écran carrière (bouton maison pour revenir à l’accueil).
