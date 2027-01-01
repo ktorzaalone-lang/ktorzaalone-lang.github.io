@@ -1,3 +1,6 @@
+## v22.9
+- L’animation d’ouverture revient aussi quand tu retournes sur l’appli après l’avoir laissée en arrière-plan plus de 20 secondes (sauf en plein match ou en ville).
+
 ## v22.8
 - La carrière redevient un mode à part : au lancement tu revois toujours l’animation puis l’accueil. Dans la carrière, bouton « Quitter » (sauvegarde) pour revenir à l’accueil.
 - Sauvegarde automatique quand tu fermes ou quittes l’appli (carrière et ville).
