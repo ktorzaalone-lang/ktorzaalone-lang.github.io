@@ -1,3 +1,6 @@
+## v23.1
+- Écran titre : vraie vidéo d’environ 7 secondes avant le logo (Vélodrome vu du ciel, taxi dans Paris, tour Eiffel, Marseille, entrée des joueurs, retourné au ralenti, Ritz), en plein écran et sans assombrir. Ensuite le logo arrive et « Touche l’écran » apparaît. Bouton « Passer » pour aller plus vite. Si le téléphone bloque la vidéo, le diaporama prend le relais.
+
 ## v23.0
 - Écran titre : la vidéo de fond (souvent bloquée par les téléphones) est remplacée par un diaporama d’images nettes du jeu qui défilent avec un léger zoom : Vélodrome, entrée des joueurs, retourné, Paris, Marseille, taxi, Ritz, la ville la nuit, avec leur titre en bas.
 
