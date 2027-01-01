@@ -1,3 +1,6 @@
+## v23.3
+- Transition de l’écran titre vers l’accueil : l’écran titre zoome et s’efface dans un flash, puis les cases de l’accueil arrivent une par une.
+
 ## v23.2
 - Nouvel écran « Jouer un match » façon FIFA : grandes cases avec photo pour chaque mode (11 contre 11, 5 contre 5, Plage, City stade, City de nuit, Sur le toit, Volta), choix des équipes par championnat en faisant défiler les clubs avec le doigt (le club au centre est choisi), face-à-face en haut avec les couleurs des deux clubs, niveau/durée/compétition en boutons segmentés, bouton Coup d’envoi toujours visible en bas.
 
