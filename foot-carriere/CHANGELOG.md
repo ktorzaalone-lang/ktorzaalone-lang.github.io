@@ -1,3 +1,6 @@
+## v23.5
+- Logo : le ballon est corrigé (le panneau noir en trop en haut à droite est devenu blanc, comme un vrai ballon). Icône de l’appli mise à jour.
+
 ## v23.4
 - Nouveau logo Next Legend (écusson noir et or avec couronne, ballon, joueur et étoiles), détouré : écran titre (arrivée avec flash doré et reflet qui passe), accueil, écran carrière et icône de l’appli.
 
