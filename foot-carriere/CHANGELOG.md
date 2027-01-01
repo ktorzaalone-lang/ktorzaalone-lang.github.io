@@ -1,3 +1,6 @@
+## v23.6 · nouvel accueil
+- Accueil refait façon jeu console : fond du Vélodrome qui bouge doucement, grandes cartes à faire défiler (Jouer un match, Carrière / Continuer ma carrière avec l’écusson du club, Ma ville), rangées « Modes de jeu » (Volta, Coupe du Monde, Défis, Penaltys, En ligne) et « Carrière » avec photos, bande-annonce, et barre de navigation en bas (Accueil, Jouer, Carrière, En ligne, Réglages).
+
 ## v23.5
 - Logo : le ballon est corrigé (le panneau noir en trop en haut à droite est devenu blanc, comme un vrai ballon). Icône de l’appli mise à jour.
 

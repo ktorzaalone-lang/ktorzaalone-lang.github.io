@@ -470,6 +470,45 @@ body.enter .hm .hm-t{animation:hmIn .6s cubic-bezier(.2,.9,.25,1) both}body.ente
 @keyframes lgIn{0%{opacity:0;transform:scale(2.2);filter:blur(16px) brightness(3)}55%{opacity:1;filter:blur(0) brightness(1.5) drop-shadow(0 0 40px #ffc83d)}72%{transform:scale(.95)}100%{transform:none;filter:drop-shadow(0 12px 30px #000c)}}
 .intro .lgw{width:min(78vw,380px)!important}
 @media(orientation:landscape){.intro .lgw{width:min(46vh,320px)!important}}
+
+/* ===== v23.6 · nouvel accueil NEXT LEGEND ===== */
+.nl{position:relative;max-width:1100px;margin:0 auto;min-height:100%;padding:calc(10px + env(safe-area-inset-top)) 0 calc(86px + env(safe-area-inset-bottom));font-family:Barlow,system-ui,sans-serif;color:#fff;overflow-x:hidden}
+.nl-bg{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#07080ccc 0%,#07080c99 30%,#07080cee 70%,#07080c 100%),url(media/intro/velodrome.jpg) center/cover;animation:nlbg 30s ease-in-out infinite alternate;filter:saturate(1.1)}
+@keyframes nlbg{from{transform:scale(1.05)}to{transform:scale(1.18) translateY(-2%)}}
+.nl-top{display:flex;align-items:center;gap:10px;padding:0 16px}.nl-top .lgw{height:62px!important;width:auto!important;margin:0}
+.nl-me{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:24px;background:#ffffff12;border:1px solid #ffffff22;backdrop-filter:blur(8px)}.nl-me img{margin:0!important}
+.nl-me small{display:block;font:600 9.5px Barlow,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ffc83d}.nl-me b{display:block;font:700 15px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.nl-top .sp{flex:1}
+.nl .nl-ib{width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;background:#ffffff12;border:1px solid #ffffff22;color:#fff}.nl-ib svg{width:20px;height:20px}
+.nl-feat{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 16px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.nl-feat::-webkit-scrollbar{display:none}
+.nl .nl-big{flex:0 0 86%;max-width:520px;height:min(52vh,360px);min-height:260px;scroll-snap-align:center;position:relative;border-radius:20px;overflow:hidden;padding:18px!important;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;border:1px solid #ffc83d55!important;background:#11131a var(--img) center/cover!important;box-shadow:0 18px 40px #000a;clip-path:none!important}
+.nl-big::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07080c00 25%,#07080ca8 60%,#07080cf2 100%)}.nl-big>*{position:relative}
+.nl-big .cr{position:absolute;top:16px;right:16px}.nl-big .cr img{margin:0!important;filter:drop-shadow(0 6px 14px #000c)}
+.nl-big .k{font:600 11px Barlow,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#ffc83d}
+.nl-big .n{font:700 44px/.95 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:6px 0 4px;text-shadow:0 4px 20px #000}
+.nl-big .d{font:500 13px Barlow,sans-serif;color:#d9dce3}
+.nl-big .go{margin-top:14px;font:700 16px "Barlow Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase;background:#ffc83d;color:#0a0b10;padding:10px 22px;border-radius:8px;box-shadow:0 8px 24px #ffc83d40}
+.nl-big:active{transform:scale(.98)}
+.nl-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 4px}.nl-dots i{width:6px;height:6px;border-radius:3px;background:#ffffff40;transition:all .3s}.nl-dots i.on{width:20px;background:#ffc83d}
+.nl-h{font:700 20px "Barlow Condensed",sans-serif!important;letter-spacing:.06em;text-transform:uppercase;margin:18px 16px 10px!important;font-style:normal!important;display:flex;align-items:center;gap:10px}.nl-h::before{content:"";width:4px;height:18px;border-radius:2px;background:#ffc83d}
+.nl-row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:0 16px 4px;scrollbar-width:none}.nl-row::-webkit-scrollbar{display:none}
+.nl .nl-card{flex:0 0 150px;width:150px;height:200px;min-height:0;scroll-snap-align:start;position:relative;border-radius:16px;overflow:hidden;padding:12px!important;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;border:1px solid #ffffff1c!important;background:#11131a var(--img) center/cover!important;clip-path:none!important}
+.nl-card::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07080c10 30%,#07080ce8 100%)}.nl-card>*{position:relative}
+.nl-card .k{font:600 9.5px Barlow,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#ffc83d}.nl-card .n{font:700 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:4px 0 2px}.nl-card .d{font:500 11.5px/1.25 Barlow,sans-serif;color:#cfd2da}
+.nl-card .bar{display:block;width:100%;height:4px;border-radius:2px;background:#ffffff26;margin-top:6px;overflow:hidden}.nl-card .bar i{display:block;height:100%;background:#ffc83d}
+.nl-card:active{transform:scale(.97)}
+.nl .nl-pub{display:flex;align-items:center;gap:12px;margin:18px 16px 0;width:calc(100% - 32px);min-height:70px;padding:10px 14px!important;border-radius:16px;text-align:left;position:relative;overflow:hidden;border:1px solid #ffffff1c!important;background:#11131a url(media/intro/paris.jpg) center/cover!important;clip-path:none!important}
+.nl-pub::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#07080cf0,#07080c90)}.nl-pub>*{position:relative}
+.nl-pub .pl{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#ffc83d;color:#0a0b10;font-size:16px;flex:none}.nl-pub b{display:block;font:700 18px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em}.nl-pub small{font:500 12px Barlow,sans-serif;color:#cfd2da}
+.nl-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px;font:500 11px Barlow,sans-serif;color:#ffffff70}
+.nl .nl-foot button{width:auto;min-height:32px;padding:4px 12px!important;border-radius:16px;background:#ffffff10!important;border:1px solid #ffffff1a!important;font:600 12px Barlow,sans-serif;color:#fff}
+.nl-nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:#07080ce6;backdrop-filter:blur(14px);border-top:1px solid #ffffff14}
+.nl .nl-nav button{flex:1;width:auto;min-height:0;padding:4px 0!important;background:none!important;border:0!important;display:flex;flex-direction:column;align-items:center;gap:3px;color:#ffffff80;font:600 10.5px Barlow,sans-serif;letter-spacing:.04em}
+.nl-nav svg{width:22px;height:22px}.nl .nl-nav button.on{color:#ffc83d}
+@media(orientation:landscape){.nl .nl-big{flex-basis:46%;height:min(60vh,300px);min-height:200px}.nl-big .n{font-size:36px}}
+body.enter .nl-top,body.enter .nl-feat,body.enter .nl-h,body.enter .nl-row,body.enter .nl-pub{animation:hmIn .7s cubic-bezier(.2,.9,.25,1) both}
+body.enter .nl-feat{animation-delay:.08s}body.enter .nl-h{animation-delay:.18s}body.enter .nl-row{animation-delay:.24s}body.enter .nl-pub{animation-delay:.32s}
+body.enter .nl-nav{animation:navIn .6s cubic-bezier(.2,.9,.25,1) .2s both}@keyframes navIn{from{transform:translateY(100%)}to{transform:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1a12">
@@ -499,7 +538,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='23.5';
+const APP_VER='23.6';
 
 // =====================================================================  données
 function parse(src){
@@ -1215,6 +1254,8 @@ function render(){
   const nm=document.getElementById('nm');if(nm)nm.oninput=e=>{S.name=e.target.value};
   const pz=document.getElementById('pz');if(pz)pz.onchange=()=>savePseudo();
   const qme=document.getElementById('qme'),qop=document.getElementById('qop');if(qme)qme.onchange=()=>{S.qme=qme.value;keepScroll()};if(qop)qop.onchange=()=>{S.qop=qop.value;keepScroll()};
+
+  const nf=document.querySelector('.nl-feat');if(nf){let t=0;nf.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const k=[...nf.children];const mid=nf.scrollLeft+nf.clientWidth/2;let bi=0,bd=1e9;k.forEach((c,i)=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;bi=i}});document.querySelectorAll('.nl-dots i').forEach((d,i)=>d.classList.toggle('on',i===bi))},60)},{passive:true})}
   document.querySelectorAll('.qk-car').forEach(car=>{const k=car.dataset.k,on=car.querySelector('.qk-club.on');if(on)car.scrollLeft=on.offsetLeft-(car.clientWidth-on.offsetWidth)/2;let t=0;car.addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(()=>{const mid=car.scrollLeft+car.clientWidth/2;let best=null,bd=1e9;car.querySelectorAll('.qk-club').forEach(b=>{const d=Math.abs(b.offsetLeft+b.offsetWidth/2-mid);if(d<bd){bd=d;best=b}});if(best)qSel(k,best.dataset.sh,false)},110)},{passive:true})});
 }
 
@@ -2425,25 +2466,33 @@ const HM_IC={
 const lvlRow=(cur,act)=>`<div class="row wrapb lv5">${LVLS.map((l,i)=>`<button class="chip ${cur===i?'sel':''}" data-a="${act}" data-v="${i}">${l}</button>`).join('')}</div>`;
 Object.assign(V,{
 menu(){const C=KC||K,car=C&&!C.temp?C:null,cc=car?LEAGUES[car.L].clubs[car.C]:null,st=chalStars(),stMax=CHAL.length*3,lv=LVLS[lvlPref()],fm=fmtPref()==='5'?'5 contre 5':'11 contre 11';
-  const tile=(a,v,ac,ic,k,n,d,extra,cls)=>`<button class="hm-t${cls?' '+cls:''}" data-a="${a}"${v?` data-v="${v}"`:''} style="--ac:${ac}"><span class="ic">${HM_IC[ic]}</span><span class="k">${k}</span><span class="n">${n}</span>${d?`<span class="d">${d}</span>`:''}${extra||''}</button>`;
-  const hero=car?`<button class="hm-t hm-hero car" data-a="continue"><span class="ic">${HM_IC[car.mode==='M'?'board':'shirt']}</span><span class="k">Ta carrière · saison ${car.season}-${String(car.season+1).slice(2)}</span><span class="n">${esc(cc.name)}</span><span class="d">${car.mode==='M'?'Manager':'Joueur'} · ${esc(LEAGUES[car.L].name)}</span><span class="go">CONTINUER</span></button>`
-    :`<button class="hm-t hm-hero" data-a="go" data-v="quick"><span class="ic">${HM_IC.ball}</span><span class="k">Coup d'envoi</span><span class="n">Jouer un match</span><span class="d">Contre le bot · ${lv} · ${fm}</span><span class="go">JOUER</span></button>`;
-  return`<div class="hm"><header class="hm-top">${LOGO(160)}<span class="sp"></span>${cc?`<div class="hm-pro">${crestImg(cc,26)}<div><small>${car.mode==='M'?'Manager':'Joueur'}</small>${esc(cc.short||cc.name)}</div></div>`:''}
-    <button class="hm-ib" data-a="snd" aria-label="${AU.on?'Couper le son':'Activer le son'}">${HM_IC[AU.on?'snd':'mute']}</button><button class="hm-ib" data-a="go" data-v="settings" aria-label="Paramètres">${HM_IC.gear}</button></header>
-  <button class="hm-pub" data-a="pub"><span class="pl">▶</span><span><b>Bande-annonce</b><small>La tactique, le taxi jusqu’au Vélodrome, le match et le retourné</small></span></button>
-  <div class="hm-grid">${hero}
-    ${car?tile('hubGo','','#00e5a8','board','Ma carrière','Menus','Compo · classement · calendrier · mercato'):''}
-    ${car?tile('ville','','#2fd17a','net','Ma carrière','Ma ville','Maison · boutiques · voitures · agenda'):''}
-    ${car?tile('go','quick','#ff8a4c','ball','Contre le bot','Match rapide',`${lv} · ${fm}`):tile('go','create','#ffd34d','shirt','Carrière','Joueur','Du centre de formation au Ballon d\'Or')}
-    ${tile('go','chal','#ffd34d','star','Mode','Défis',`${st} / ${stMax} étoiles`,`<span class="bar"><i style="width:${Math.round(st/Math.max(1,stMax)*100)}%"></i></span>`)}
-    ${car?tile('newAsk','J','#c9ffd9','shirt','Nouvelle carrière','Joueur','Tu choisis de garder l\'ancienne'):tile('newM','','#5ee08c','board','Carrière','Manager','Compo, tactique, mercato')}
-    ${tile('go','saves','#9fe3ff','board','Sauvegardes','Mes carrières',`${slotsGet().length} / 6 sauvegardées`)}
-    ${tile('volta','','#ff3d8b','ball','Foot de rue','Volta','5 contre 5 · murs · la nuit en ville')}
-    ${tile('go','wc','#f2c14e','cup','Tournoi','Coupe du Monde','16 sélections')}
-    ${car?tile('newAsk','M','#5ee08c','board','Nouvelle carrière','Manager','Compo, tactique, mercato'):tile('go','pens','#9cc3ff','goal','Duel','Penaltys','Tirs au but')}
-    ${tile('go','online','#7fb2ff','net','Multijoueur','En ligne','Défi du jour · 1 contre 1','','on')}
-  </div>
-  <footer class="hm-foot"><span style="display:flex;gap:8px"><button data-a="go" data-v="help">Comment jouer</button>${car?'<button data-a="go" data-v="pens">Penaltys</button>':''}</span><span>${cloudLine()}</span><span>v${APP_VER}</span></footer></div>`},
+  const big=(a,v,img,k,n,d,go,extra)=>`<button class="nl-big" data-a="${a}"${v?` data-v="${v}"`:''} style="--img:url(${img})">${extra||''}<span class="k">${k}</span><span class="n">${n}</span><span class="d">${d}</span><span class="go">${go}</span></button>`;
+  const card=(a,v,img,k,n,d,extra)=>`<button class="nl-card" data-a="${a}"${v?` data-v="${v}"`:''} style="--img:url(${img})"><span class="k">${k}</span><span class="n">${n}</span>${d?`<span class="d">${d}</span>`:''}${extra||''}</button>`;
+  const feat=car?[big('continue','','media/menu/walkout.jpg','Ta carrière · saison '+car.season+'-'+String(car.season+1).slice(2),esc(cc.name),(car.mode==='M'?'Manager':'Joueur')+' · '+esc(LEAGUES[car.L].name),'Continuer',`<span class="cr">${crestImg(cc,64)}</span>`),
+      big('go','quick','media/menu/match.jpg','Coup d\'envoi','Jouer un match',lv+' · '+fm,'Jouer'),
+      big('ville','','media/menu/ville.jpg','Ta vie de star','Ma ville','Maison · voitures · boutiques','Y aller')]
+    :[big('go','quick','media/menu/match.jpg','Coup d\'envoi','Jouer un match',lv+' · '+fm,'Jouer'),
+      big('go','create','media/menu/walkout.jpg','Carrière','Deviens une légende','Du centre de formation au Ballon d\'Or','Commencer'),
+      big('newM','','media/menu/tactic.jpg','Carrière','Manager','Compo, tactique, mercato','Commencer')];
+  const nav=(ic,l,a,v,on)=>`<button class="${on?'on':''}" data-a="${a}"${v?` data-v="${v}"`:''}>${HM_IC[ic]}<span>${l}</span></button>`;
+  return`<div class="nl"><div class="nl-bg"></div>
+  <header class="nl-top">${LOGO(70)}<div class="nl-me">${cc?`${crestImg(cc,26)}<div><small>${car.mode==='M'?'Manager':'Joueur'}</small><b>${esc(cc.short||cc.name)}</b></div>`:`<div><small>Bienvenue</small><b>Future légende</b></div>`}</div><span class="sp"></span>
+   <button class="nl-ib" data-a="snd" aria-label="${AU.on?'Couper le son':'Activer le son'}">${HM_IC[AU.on?'snd':'mute']}</button></header>
+  <section class="nl-feat">${feat.join('')}</section><div class="nl-dots">${feat.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>
+  <h3 class="nl-h">Modes de jeu</h3><div class="nl-row">
+   ${card('volta','','media/fmt/volta.jpg','Foot de rue','Volta','5 contre 5 la nuit')}
+   ${card('go','wc','media/menu/match2.jpg','Tournoi','Coupe du Monde','16 sélections')}
+   ${card('go','chal','media/menu/bike.jpg','Défis','Défis',`${st} / ${stMax} ★`,`<span class="bar"><i style="width:${Math.round(st/Math.max(1,stMax)*100)}%"></i></span>`)}
+   ${card('go','pens','media/menu/goal.jpg','Duel','Penaltys','Tirs au but')}
+   ${card('go','online','media/menu/paris.jpg','Multijoueur','En ligne','1 contre 1 · défi du jour')}</div>
+  <h3 class="nl-h">Carrière</h3><div class="nl-row">
+   ${car?card('hubGo','','media/menu/tactic.jpg','Ta carrière','Menus','Compo · classement · mercato'):''}
+   ${card(car?'newAsk':'go',car?'J':'create','media/menu/walkout.jpg','Nouvelle','Carrière joueur','Du centre de formation au Ballon d\'Or')}
+   ${card(car?'newAsk':'newM',car?'M':'','media/menu/tactic.jpg','Nouvelle','Carrière manager','Prends les commandes')}
+   ${card('go','saves','media/menu/ritz.jpg','Sauvegardes','Mes carrières',`${slotsGet().length} / 6`)}</div>
+  <button class="nl-pub" data-a="pub"><span class="pl">▶</span><span><b>Bande-annonce</b><small>Découvre Next Legend en 30 secondes</small></span></button>
+  <footer class="nl-foot"><button data-a="go" data-v="help">Comment jouer</button><span>${cloudLine()}</span><span>v${APP_VER}</span></footer>
+  <nav class="nl-nav">${nav('ball','Accueil','go','menu',1)}${nav('goal','Jouer','go','quick')}${nav(car&&car.mode==='M'?'board':'shirt','Carrière',car?'continue':'go',car?'':'create')}${nav('net','En ligne','go','online')}${nav('gear','Réglages','go','settings')}</nav></div>`},
 league(){const lv=S.lvl!=null?S.lvl:lvlPref();return`<div class="wrap">${top('Championnat',S.mode==='J'?'create':'menu')}<div class="stack">
   <div class="dim small">Difficulté</div>${lvlRow(lv,'lvlSel')}
   ${LEAGUES.map((l,i)=>l.hidden?'':`<button data-a="league" data-v="${i}" style="text-align:left;display:flex;justify-content:space-between"><span>${esc(l.name)}</span><span class="dim">${l.clubs.length} clubs${l.clubs.some(c=>c.ph)?' · effectifs provisoires':''}</span></button>`).join('')}</div></div>`},
