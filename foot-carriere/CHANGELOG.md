@@ -1,3 +1,6 @@
+## v24.0
+- Accueil allégé pour iPhone : fond fixe (plus d’animation en plein écran), plus d’effets de flou derrière les boutons, plus d’animation d’arrivée des cases (ils pouvaient faire disparaître des morceaux d’écran sur Safari).
+
 ## v23.9
 - Nouvelles animations de course : les joueurs marchent quand ils vont doucement, trottinent à vitesse moyenne et sprintent à fond, avec un passage fluide de l’un à l’autre (avant : une seule course, accélérée ou ralentie).
 - Correction : le bassin ne glisse plus vers l’avant pendant la course.

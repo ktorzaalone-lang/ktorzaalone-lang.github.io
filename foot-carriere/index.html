@@ -540,6 +540,15 @@ body.enter .nl-nav{animation:navIn .6s cubic-bezier(.2,.9,.25,1) .2s both}@keyfr
 
 /* v23.8 · tableau d'affichage plus petit sur téléphone */
 @media(max-height:500px),(max-width:500px){.ucl{transform:scale(.68);transform-origin:left top}.asb{transform:translateX(-50%) scale(.75);transform-origin:center top}}
+
+/* v24.0 · accueil plus léger pour iPhone (plus de fond animé ni de flou) */
+.nl-bg{animation:none!important;transform:none!important;filter:none!important;position:absolute!important;height:100%;min-height:100vh}
+.nl{isolation:isolate}
+.nl-me,.nl .nl-ib,.nl-nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.nl-nav{background:#07080cf5!important}
+.nl-big,.nl-card{will-change:auto}
+body.enter .nl-top,body.enter .nl-feat,body.enter .nl-h,body.enter .nl-row,body.enter .nl-pub,body.enter .nl-nav{animation:none!important}
+.intro .isl img{transition:transform 3.6s linear;will-change:auto}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1a12">
@@ -569,7 +578,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='23.9';
+const APP_VER='24.0';
 
 // =====================================================================  données
 function parse(src){
