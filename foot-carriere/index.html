@@ -521,6 +521,8 @@ body.enter .nl-nav{animation:navIn .6s cubic-bezier(.2,.9,.25,1) .2s both}@keyfr
 .ab.dr{right:212px!important;bottom:116px!important;width:60px!important;height:60px!important;font-size:12px!important;color:#ffc83d!important}
 .ab.cr{right:222px!important;bottom:22px!important;width:60px!important;height:60px!important;font-size:12px!important}
 .ab.pf.off{opacity:.35}
+.ab.sh.long{font-size:16px!important;letter-spacing:.02em}.ab.ps.long{font-size:13px!important;letter-spacing:.02em}.ab.dr,.ab.cr{font-size:11px!important;letter-spacing:.02em}
+@media(pointer:coarse){.ab{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 .aswipe{position:absolute;right:0;top:20%;width:52%;height:38%;pointer-events:auto;touch-action:none;display:flex;align-items:flex-start;justify-content:center}
 .aswipe span{margin-top:8px;font:600 11px Barlow,sans-serif;letter-spacing:.1em;color:#ffffff90;background:#0008;padding:4px 10px;border-radius:12px;animation:swHint 4s ease 1s 2 both}
 .aswipe.known span{display:none}.aswipe.fx{background:radial-gradient(circle,#ffc83d22,transparent 60%)}
@@ -578,7 +580,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='24.1';
+const APP_VER='24.2';
 
 // =====================================================================  données
 function parse(src){
@@ -3850,7 +3852,7 @@ function hdArena(name){HD.arenas=HD.arenas||{};if(HD.arenas[name]!==undefined)re
 function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.st='loading';const T=X.THREE;HD.T=T;HD.lo=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;HD.dprMax=Math.min(devicePixelRatio||1,getLS('fc_gfx','auto')==='perf'?.9:HD.lo&&getLS('fc_gfx','auto')!=='qual'?1.3:2);HD.dpr=Math.min(HD.dprMax,HD.lo?1.1:1.5);HD.ft=0;HD.fn=0;
   try{
   const c=document.createElement('canvas');c.id='cv3';c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:1;display:none;touch-action:none';cv.parentNode.insertBefore(c,cv);HD.cv=c;
-  const r=new T.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance',stencil:false});r.setPixelRatio(HD.dpr);r.setSize(innerWidth,innerHeight,false);
+  const r=new T.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance',stencil:false});{const draw=r.renderBufferDirect;let n=0;r.renderBufferDirect=function(a,b,g,m,o,k){try{draw(a,b,g,m,o,k)}catch(e){o.visible=false;if(++n<6)console.error('objet caché',o.name||o.type,m.type,e)}}}r.setPixelRatio(HD.dpr);r.setSize(innerWidth,innerHeight,false);
   r.shadowMap.enabled=true;r.shadowMap.type=HD.lo?T.PCFShadowMap:T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.outputColorSpace=T.SRGBColorSpace;HD.r=r;
   const S=new T.Scene();S.background=new T.Color(0x05080f);S.fog=new T.Fog(0x05080f,140,260);HD.S=S;
   HD.cam=new T.PerspectiveCamera(45,innerWidth/innerHeight,.5,600);
@@ -3923,8 +3925,8 @@ function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.s
 function hdBoards(T){const c=document.createElement('canvas');c.width=1024;c.height=64;const g=c.getContext('2d');const items=[['#0b1c4a','#fff','NEXT LEGEND'],['#ffffff','#0b1c4a','LIGUE DES CHAMPIONS'],['#ff6a3d','#1b0b04','AU DOIGT'],['#1d8a52','#fff','SCORE · PASSE · BUT']];
   items.forEach((it,i)=>{g.fillStyle=it[0];g.fillRect(i*256,0,256,64);g.fillStyle=it[1];g.font='italic 800 30px Barlow Condensed, Arial Narrow, sans-serif';g.textAlign='center';g.fillText(it[2],i*256+128,44)});
   const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;HD.boardTex=t;
-  const m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 wp=(modelMatrix*vec4(position,1.)).xyz;float uu=abs(wp.z)>32.?wp.x*sign(wp.z):wp.z*sign(wp.x);vB=vec2(uu/18.,position.y/0.9);');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vec2(vB.x,1.-clamp(vB.y,0.,1.)));diffuseColor*=sampledDiffuseColor;')};return m}
+  const m=new T.MeshBasicMaterial({map:t,side:T.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 wp=(modelMatrix*vec4(position,1.)).xyz;float uu=abs(wp.z)>32.?wp.x*sign(wp.z):wp.z*sign(wp.x);vB=vec2(-uu/18.,position.y/0.9);');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vB;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vec2(vB.x,clamp(vB.y,0.,1.)));diffuseColor*=sampledDiffuseColor;')};return m}
 function hdReady(){if(HD.stade&&HD.realOk!==undefined&&(HD.realOk||(HD.poses&&HD.poses.length))){HD.st='ready';HD.players=new Map();HD.kitMats=new Map()}}
 // course animée en douceur directement sur la carte graphique : hanches, genoux et bras pivotent (plus de poses figées)
 const HD_DEFORM=`uniform float uPh,uAmp;
@@ -4279,8 +4281,8 @@ function arcRender(dt){const B=GM.ball,D=GM.D,big=D.n===11,land=W>H,g=GM.view===
   if(!GM.o.oldHud){const ea=document.getElementById('ascA'),eb=document.getElementById('ascB');[[ea,a],[eb,b]].forEach(([e,v])=>{if(e&&e.textContent!==String(v)){e.textContent=v;e.classList.add('pop');setTimeout(()=>e.classList.remove('pop'),900);const u=document.getElementById('ucl');if(u){u.classList.remove('uflash');void u.offsetWidth;u.classList.add('uflash')}}})}
   const own=cp&&B.owner===cp,airNear=cp&&!B.owner&&B.y>.5&&Math.hypot(B.x-cp.x,B.z-cp.z)<9,lbl=document.getElementById('bTl'),pl=document.getElementById('bP');
   const defn=!own&&!(B.owner&&B.owner.t===GM.view);
-  if(lbl){const want=own?'TIR':airNear?'REPRISE':defn?'PRESSING':'TIR';if(lbl.textContent!==want)lbl.textContent=want}
-  if(pl){const want=own?'PASSE':me.lock!=null?'APPEL':'CHANGER';if(pl.textContent!==want)pl.textContent=want}
+  if(lbl){const want=own?'TIR':airNear?'REPRISE':defn?'PRESSING':'TIR';if(lbl.textContent!==want){lbl.textContent=want;lbl.parentNode.classList.toggle('long',want.length>6)}}
+  if(pl){const want=own?'PASSE':me.lock!=null?'APPEL':'CHANGER';if(pl.textContent!==want){pl.textContent=want;pl.classList.toggle('long',want.length>6)}}
   {const bf=document.getElementById('bF');if(bf)bf.classList.toggle('off',!own)}const bc=document.getElementById('bC'),bd=document.getElementById('bD');if(bc){const w2=defn?'TACLE':'CENTRE';if(bc.textContent!==w2)bc.textContent=w2}if(bd){const w3=defn?'2e DÉF.':'DRIBBLE';if(bd.textContent!==w3)bd.textContent=w3}
   const pw=document.getElementById('bTp');if(pw){INP.shootT+=INP.shoot?dt:0;pw.setAttribute('stroke-dasharray',(INP.shoot&&own?clamp(INP.shootT/.85,0,1)*100:0)+' 100')}}
 function arcRadar(){const D=GM.D,land=W>H,w=land?150:110,h=Math.round(w*D.HW/D.L),x0=W-w-10,y0=land?54:96;

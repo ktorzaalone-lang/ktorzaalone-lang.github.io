@@ -97,7 +97,7 @@ export function makeDoors(t, ctx) {
       const want = bd < 3.2 && front > -.2 && side < 2.2 ? 1 : 0; open += (want - open) * Math.min(1, dt * 4); hL.rotation.y = -open * 1.45; hR.rotation.y = open * 1.45;
       // on entre en passant la porte (face à elle, battants ouverts)
       const f = V.me.g.rotation.y, face = -(Math.sin(f) * d.nx + Math.cos(f) * d.nz);
-      if (open > .7 && front < (d.reach || .95) && side < DW * (d.sx || 1) / 2 + .1 && face > .4 && !V.enterBusy) { V.enterBusy = true; X.fadeV(() => { enterBuilding(d); V.enterBusy = false }) }
+      if (open > .7 && front < (d.reach || .95) && side < DW * (d.sx || 1) / 2 + .1 && face > .4 && !V.enterBusy && !V.taxi && !V.driving && !V.fly && !V.ride) { V.enterBusy = true; X.fadeV(() => { enterBuilding(d); V.enterBusy = false }) }
     }
   };
   return D;

@@ -1,3 +1,12 @@
+## v24.2
+- Ville sur téléphone, « tout disparaît » : vraie cause corrigée (les fenêtres éclairées de nuit faisaient planter le dessin, et tout ce qui venait après disparaissait). Un objet défectueux est maintenant ignoré au lieu de tout arrêter.
+- Les portes et l’entrée du stade ne t’aspirent plus quand tu es en taxi, en voiture ou en jet ; la téléportation te fait bien sortir de l’hôtel, du resto ou du magasin. Si le jeu te croit quand même au mauvais endroit, la ville revient toute seule.
+- Si le téléphone coupe la 3D, la ville revient toute seule au même endroit.
+- Beaucoup moins de personnages dessinés en même temps sur téléphone (centre commercial environ 10 fois plus léger).
+- Conduite en mode portrait : les flèches ◀ ▶ ne sont plus cachées sous « Se garer » et « Frein ».
+- Caméra : elle ne rentre plus dans les murs quand tu es dos à un immeuble, ni dans la tribune au bord du terrain.
+- Match : panneaux de pub remis à l’endroit, textes des boutons qui ne débordent plus.
+
 ## v24.1
 - Ville sur téléphone : correction du bug où le ciel et le décor disparaissaient par morceaux (le ciel était plus loin que la distance de vue réduite du mode téléphone, il est maintenant ajusté).
 - Netteté automatique plus stable : elle ne change plus toutes les deux secondes (chaque changement faisait clignoter l’écran sur iPhone) ; elle baisse au plus toutes les 5 s et ne remonte qu’après 30 s de fluidité.
