@@ -1,3 +1,10 @@
+## v23.7
+- Joueurs moins robots : chacun a son propre rythme de course (plus de pas synchronisés), le rebond naturel du bassin est gardé, et à petite vitesse ils trottinent avec des foulées plus courtes au lieu de courir au ralenti.
+- Gestes techniques visibles en 3D : roulette (le joueur tourne sur lui-même), feinte de frappe (il arme puis s’arrête), crochet, râteau, petit pont et sombrero (geste de contrôle, corps qui penche).
+- Dribbles au doigt comme FC Mobile : glisse sur la droite de l’écran dans une direction pour faire un geste technique.
+- Boutons façon FC Mobile : ronds noirs transparents avec bord blanc, TIR plus gros avec bord doré, PASSE, PROF., SPRINT, DRIBBLE, CENTRE.
+- Écran titre : le logo apparaît tout de suite (animation légère, plus de flou qui bloquait sur iPhone), prêt en 1,5 seconde.
+
 ## v23.6 · nouvel accueil
 - Accueil refait façon jeu console : fond du Vélodrome qui bouge doucement, grandes cartes à faire défiler (Jouer un match, Carrière / Continuer ma carrière avec l’écusson du club, Ma ville), rangées « Modes de jeu » (Volta, Coupe du Monde, Défis, Penaltys, En ligne) et « Carrière » avec photos, bande-annonce, et barre de navigation en bas (Accueil, Jouer, Carrière, En ligne, Réglages).
 
