@@ -1,3 +1,6 @@
+## v23.0
+- Écran titre : la vidéo de fond (souvent bloquée par les téléphones) est remplacée par un diaporama d’images nettes du jeu qui défilent avec un léger zoom : Vélodrome, entrée des joueurs, retourné, Paris, Marseille, taxi, Ritz, la ville la nuit, avec leur titre en bas.
+
 ## v22.9
 - L’animation d’ouverture revient aussi quand tu retournes sur l’appli après l’avoir laissée en arrière-plan plus de 20 secondes (sauf en plein match ou en ville).
 
