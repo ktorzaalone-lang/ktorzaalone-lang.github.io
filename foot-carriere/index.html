@@ -289,6 +289,24 @@ button.hot{color:#0b0d12}
 .hm-hero.car{background:radial-gradient(120% 140% at 0% 0%,#1d2a3a 0%,#11161f 60%,#0c0f14 100%)!important}
 
 
+
+/* ===== v22.8 · avant-match + carrière en mode à part ===== */
+.cr-quit{width:auto!important;min-height:44px;padding:6px 14px!important;border-radius:10px!important;background:#ffffff0d!important;border:1px solid #ffffff1f!important;color:#fff;font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cr-quit small{font:500 9.5px Barlow,sans-serif;letter-spacing:.06em;text-transform:none;color:#ffffff80}
+.pm-hero{position:relative;border-radius:16px;overflow:hidden;padding:16px 12px 14px;margin-bottom:12px;border:1px solid #ffffff14;background:#11131a url(media/menu/walkout.jpg) center 35%/cover}
+.pm-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--h1) 45%,#07080c) 0%,#07080cc4 38%,#07080cc4 62%,color-mix(in srgb,var(--a1) 45%,#07080c) 100%),linear-gradient(180deg,#07080c66,#07080ce6)}
+.pm-hero>*{position:relative}
+.pm-cmp{text-align:center;font:600 11px Barlow,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#ffc83d;margin-bottom:12px}
+.pm-vs{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pm-tm{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.pm-tm img{margin:0!important;filter:drop-shadow(0 8px 18px #000a)}
+.pm-tm b{font:700 30px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em}.pm-tm span{font:500 12px Barlow,sans-serif;color:#c9ccd4;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pm-x{display:flex;flex-direction:column;align-items:center;gap:6px}.pm-x i{font:700 24px "Barlow Condensed",sans-serif;font-style:normal;color:#ffffff80}
+.pm-x small{font:600 9.5px Barlow,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#07080c;background:#ffc83d;padding:3px 7px;border-radius:4px}
+.pm-info{display:flex;justify-content:space-between;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid #ffffff1a;font:500 12px Barlow,sans-serif;color:#d4d7de}
+.pm .chip{border-radius:8px!important;clip-path:none!important}.pm .chip.sel{background:#ffc83d!important;color:#0a0b10!important;border-color:#ffc83d!important}
+.pm button.hot{background:#ffc83d!important;color:#0a0b10!important;border-radius:10px!important;font:700 19px "Barlow Condensed",sans-serif!important;letter-spacing:.16em;text-transform:uppercase;min-height:54px;box-shadow:none!important}
+.pm .stack>button:not(.hot){border-radius:10px!important;background:#ffffff10!important;border:1px solid #ffffff1f!important}
+.pm .top h2,.pm .top h1{font-style:normal!important}
 /* ===== v22.6 · écran carrière NEXT LEGEND ===== */
 .fcw{background:#07080c!important}
 .cr-top{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.cr-top .logo{height:40px;width:auto;margin:0;filter:none}
@@ -404,7 +422,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='22.7';
+const APP_VER='22.8';
 
 // =====================================================================  données
 function parse(src){
@@ -911,6 +929,7 @@ if(typeof document==='undefined')return;
 // =====================================================================  état de l'appli
 let K=null;
 const SAVE='footcarriere_v2';
+addEventListener('pagehide',()=>{try{save()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)try{save()}catch(e){}});
 function save(){if(!K||K.temp)return;K.savedAt=Date.now();try{localStorage.setItem(SAVE,JSON.stringify(K))}catch(e){}clearTimeout(dbTimer);dbTimer=setTimeout(cloudSave,1200)}
 // v9.0 → 9.6 : certains clubs étaient en double (copie vide) dans PL / Liga / Serie A. On remet les sauvegardes d'aplomb.
 const UPD9=new Set('AJA,ARS,ASM,ATM,B04,BAR,BMG,BVB,CHE,ESTAC,FCA,FCB,FCL,FCU,HAC,HSV,INT,JUV,KOE,LIV,LMFC,LOSC,M05,MCI,MIL,MUN,NAP,NEW,OGCN,OL,OM,PFC,PSG,RBL,RCL,RCSA,RMA,S04,SB29,SCF,SCO,SCP,SGE,SRFC,SVE,SVW,TFC,TOT,TSG,VFB'.split(','));
@@ -998,7 +1017,7 @@ hub(){
   const conf=K.mode==='M'?(K.conf!=null?K.conf:60):(K.me.en!=null?K.me.en:100);
   const nInj=K.mode==='M'?Object.values(K.inj||{}).filter(x=>x>0).length:0;
   return`<div class="fcw"><div class="wrap">
-  <div class="cr-top">${LOGO(40)}<span class="cr-tt">Ma carrière</span><span class="sp"></span><button class="cr-ib" data-a="go" data-v="menu" aria-label="Accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></button></div>
+  <div class="cr-top">${LOGO(40)}<span class="cr-tt">Ma carrière</span><span class="sp"></span><button class="cr-quit" data-a="careerQuit">Quitter<small>sauvegarde auto</small></button></div>
   <div class="cr-me" style="--c1:${esc(c.c1)}">${crestImg(c,52)}<div class="cr-id"><b>${J?esc(K.me.name):esc(c.name)}</b><span>${J?`${esc(c.name)} · ${POSL[K.me.pos]}`:'Manager'} · ${esc(lg.name)} · ${seasonLabel(K)}</span></div>${J?`<div class="cr-ovr"><b>${overall(K.me)}</b><small>NOTE</small></div>`:''}</div>
   <div class="cr-next">${nx}
   ${seasonOver(K)?`<button class="fc-play" data-a="seasonEnd">Bilan de la saison</button>`:`<button class="fc-play" data-a="play">Jouer le match</button>${J&&!K.me.inj&&!K.suspended&&(K.me.en!=null?K.me.en:100)<75?'<button class="fc-sec" data-a="rest">Se reposer ce match (+38 % d\'énergie)</button>':''}`}</div>
@@ -1066,9 +1085,10 @@ player(){const me=K.me;const lab=[['Tir','frappes plus dures pour le gardien'],[
 pre(){const pr=K.mode==='M'?lineupProblem(K):null;const cl=S.cl;const me=clubOf(K);let opp,home,CD=null,tie=null;
   if(cl){tie=clMyTie(K);if(!tie)return V.hub();opp=clubAt(tie.opp);home=tie.home;CD=CUPS[tie.ci]}else{const f=myFixture(K);if(!f)return V.hub();home=f[0]===K.C;opp=LEAGUES[K.L].clubs[home?f[1]:f[0]]}
   const fo=FORMS[oppForm(opp)],xi=myXI(),xo=bestXI(opp,fo[1]);const H=home?me:opp,A=home?opp:me;const tab=S.tab||'me';
-  return`<div class="wrap">${top(CD?CD.ico+' '+CD.n:'Avant-match')}
-  <div class="card vs" style="text-align:center;${CD?`background:linear-gradient(160deg,${CD.c1},${CD.c2})`:''}"><div>${crestImg(H,46)}<div><b>${esc(H.name)}</b></div></div><div class="tv dim" style="font-size:26px">VS</div><div>${crestImg(A,46)}<div><b>${esc(A.name)}</b></div></div></div>
-  <p class="dim small" style="text-align:center;margin:8px 0">Stade de ${esc(H.name)} · ${tie?tie.round+' · ':''}${FORMS[K.form][0]} · ${TACS[K.tac]}</p>
+  return`<div class="wrap pm">${top(CD?CD.ico+' '+CD.n:'Avant-match')}
+  <div class="pm-hero" style="--h1:${esc(H.c1)};--a1:${esc(A.c1)}"><div class="pm-cmp">${CD?esc(CD.n):esc(LEAGUES[K.L].name)}${tie?' · '+esc(tie.round):cl?'':' · Journée '+(K.day+1)}</div>
+   <div class="pm-vs"><div class="pm-tm">${crestImg(H,86)}<b>${esc(H.short)}</b><span>${esc(H.name)}</span></div><div class="pm-x"><i>VS</i><small>${home?'Domicile':'Extérieur'}</small></div><div class="pm-tm">${crestImg(A,86)}<b>${esc(A.short)}</b><span>${esc(A.name)}</span></div></div>
+   <div class="pm-info"><span>🏟️ Chez ${esc(H.short)}</span><span>${FORMS[K.form][0]} · ${TACS[K.tac]}</span></div></div>
   ${K.mode==='J'&&K.suspended?'<p style="color:var(--bad);font-weight:700">Tu es suspendu (carton rouge) : ton équipe joue ce match sans toi.</p>':''}
   ${K.mode==='J'&&K.me.inj>0?'<p style="color:var(--bad);font-weight:700">Tu es blessé : ton équipe joue ce match sans toi.</p>':''}
   ${K.mode==='J'&&K.bench&&!K.suspended&&!K.me.inj?'<p style="color:var(--gold);font-weight:700">Tu commences sur le banc : tu joues les actions après la 60e.</p>':''}
@@ -1076,7 +1096,7 @@ pre(){const pr=K.mode==='M'?lineupProblem(K):null;const cl=S.cl;const me=clubOf(
   <div class="row"><button class="chip ${tab==='me'?'sel':''}" data-a="tab" data-v="me">${esc(me.short)} · ${FORMS[K.form][0]}</button><button class="chip ${tab==='op'?'sel':''}" data-a="tab" data-v="op">${esc(opp.short)} · ${fo[0]}</button></div>
   <div style="margin-top:10px">${tab==='me'?pitchHTML(me,xi,FORMS[K.form][1],{rate:true}):pitchHTML(opp,xo,fo[1],{rate:true})}</div>
   <div class="stack" style="margin-top:12px">${pr?`<button class="hot" data-a="go" data-v="squad">Corriger la compo</button>`:`${K.mode==='J'&&!K.suspended&&!(K.me.inj>0)?`<div class="row" style="justify-content:center"><span class="dim small" style="align-self:center">🎮 Je contrôle :</span><button class="chip ${ctrlPref()==='team'?'sel':''}" data-a="ctrlSet" data-v="team">Toute l'équipe</button><button class="chip ${ctrlPref()==='me'?'sel':''}" data-a="ctrlSet" data-v="me">Mon joueur seul</button></div>`:''}<button class="hot" data-a="kick" data-v="play">Coup d'envoi !</button><button data-a="kick" data-v="sim">Simuler le match</button>`}
-  <p class="dim small" style="text-align:center">Tourne ton téléphone en paysage. Le bouton 🔭 pendant le match montre tout le terrain.</p></div></div>`},
+  <p class="dim small" style="text-align:center">Tourne ton téléphone en paysage pour jouer.</p></div></div>`},
 live(){const M=S.M,H=M.plan.H,A=M.plan.A;const[gh,ga]=M.plan.myHome?[M.mg,M.og]:[M.og,M.mg];
   const CD=M.plan.cl?CUPS[M.plan.cl-1]:null;const head=`<div class="card" style="text-align:center;${CD?`background:linear-gradient(160deg,${CD.c1},${CD.c2})`:''}">${CD?`<div class="tv" style="color:${CD.acc};font-size:18px;margin-bottom:6px">${CD.ico} ${CD.n.toUpperCase()} · ${esc(M.plan.round||'')}</div>`:''}
   <div class="vs"><div class="r">${crestImg(H,30)}<b>${esc(H.name)}</b></div><div class="big" id="lsc">${gh} - ${ga}</div><div style="text-align:left">${crestImg(A,30)}<b>${esc(A.name)}</b></div></div>`;
@@ -2601,7 +2621,7 @@ quickEnd(){const r=S.r,w=r.mg>r.og,eq=r.mg===r.og;return`<div class="wrap" style
   <div class="stack" style="margin-top:12px"><button class="hot" data-a="qgo">Rejouer</button><button data-a="go" data-v="quick">Changer d'équipe ou de niveau</button><button class="ghost" data-a="go" data-v="menu">Menu</button></div></div>`},
 });
 Object.assign(ACT,{
-  introGo(){auInit();whistle(1);setTimeout(()=>roar(true),250);go(devMode()?(K&&!K.temp?'hub':'menu'):'device')},
+  introGo(){auInit();whistle(1);setTimeout(()=>roar(true),250);go(devMode()?'menu':'device')},
   devSet(v){try{localStorage.setItem('fc_dev',v)}catch(e){}go('menu')},
   qlv(v){S.qlv=+v;try{localStorage.setItem('fc_lvl',v)}catch(e){}render()},
   qdur(v){S.qdur=+v;render()},
@@ -2721,7 +2741,7 @@ Object.assign(V,{settings(){const ch=(k,v,l,cur)=>`<button class="chip ${String(
    <div style="flex-basis:100%;height:0"></div><span class="dim small" style="align-self:center">⚽ Moteur de match :</span><button class="chip ${!rulesPref()?'sel':''}" data-a="setK" data-v="fc_rules|0">Classique v12.7</button><button class="chip ${rulesPref()?'sel':''}" data-a="setK" data-v="fc_rules|1">Règles complètes (fautes, cartons, penaltys)</button>
    <button class="chip ${AU.on?'sel':''}" data-a="snd">🔊 Son</button></div></div>
   <button class="ghost" data-a="go" data-v="help">Comment jouer</button></div></div>`}});
-Object.assign(ACT,{setK(v){const[k,x]=v.split('|');setLS(k,x);keepScroll()},setT(v){setLS(v,getLS(v,'1')==='0'?'1':'0');keepScroll()},preset(v){const p=PRESETS[+v];Object.entries(p[2]).forEach(([k,x])=>setLS(k,x));toast('Réglage '+p[0].split(' ')[1]+' appliqué');keepScroll()}});
+Object.assign(ACT,{careerQuit(){save();if(window.__villeClose)try{window.__villeClose()}catch(e){}toast('Carrière sauvegardée');go('menu')},setK(v){const[k,x]=v.split('|');setLS(k,x);keepScroll()},setT(v){setLS(v,getLS(v,'1')==='0'?'1':'0');keepScroll()},preset(v){const p=PRESETS[+v];Object.entries(p[2]).forEach(([k,x])=>setLS(k,x));toast('Réglage '+p[0].split(' ')[1]+' appliqué');keepScroll()}});
 function qForm(me){return S.qf!=null?S.qf:oppForm(me)}
 function qXI(me){const f=FORMS[qForm(me)][1];if(S.qxiN&&S.qxiC===me.short){const xi=S.qxiN.map(n=>me.players.find(p=>p.n===n)).filter(Boolean);if(xi.length===S.qxiN.length)return xi}return bestXI(me,f)}
 // ---- arcade

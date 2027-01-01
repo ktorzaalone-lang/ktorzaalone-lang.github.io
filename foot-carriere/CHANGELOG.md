@@ -1,3 +1,9 @@
+## v22.8
+- La carrière redevient un mode à part : au lancement tu revois toujours l’animation puis l’accueil. Dans la carrière, bouton « Quitter » (sauvegarde) pour revenir à l’accueil.
+- Sauvegarde automatique quand tu fermes ou quittes l’appli (carrière et ville).
+- Nouvel écran d’avant-match : grands écussons, couleurs des deux clubs sur la photo du stade, domicile/extérieur, compo et bouton Coup d’envoi au style Next Legend.
+- Téléphone encore plus léger en mode Auto : plus d’ombres, netteté de départ plus basse, vue plus courte (le mode Beau garde tout).
+
 ## v22.7 · optimisation téléphone
 - Ville sur téléphone : netteté de départ plus basse et ajustée en continu pour viser 40 images/s, anticrénelage coupé sur les écrans haute définition (inutile et très coûteux), ombres recalculées une image sur deux, brouillard et distance de vue raccourcis.
 - Nouveau réglage Graphismes (Paramètres) : Auto, Fluide (pas d’ombres, vue plus courte, pour les petits téléphones) ou Beau.
