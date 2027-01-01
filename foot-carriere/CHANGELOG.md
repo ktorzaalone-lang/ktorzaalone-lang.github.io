@@ -1,3 +1,8 @@
+## v23.9
+- Nouvelles animations de course : les joueurs marchent quand ils vont doucement, trottinent à vitesse moyenne et sprintent à fond, avec un passage fluide de l’un à l’autre (avant : une seule course, accélérée ou ralentie).
+- Correction : le bassin ne glisse plus vers l’avant pendant la course.
+- Accueil : chaque carte a maintenant sa propre image (City stade pour les Défis, terrain de nuit pour En ligne, grand stade pour la Coupe du Monde, taxi, toit, Marseille…).
+
 ## v23.8
 - Tableau d’affichage plus petit sur téléphone.
 - Double appui rapide sur SPRINT avec le ballon = roulette (le triple appui garde son effet).
