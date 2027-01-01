@@ -1,3 +1,6 @@
+## v23.4
+- Nouveau logo Next Legend (écusson noir et or avec couronne, ballon, joueur et étoiles), détouré : écran titre (arrivée avec flash doré et reflet qui passe), accueil, écran carrière et icône de l’appli.
+
 ## v23.3
 - Transition de l’écran titre vers l’accueil : l’écran titre zoome et s’efface dans un flash, puis les cases de l’accueil arrivent une par une.
 
