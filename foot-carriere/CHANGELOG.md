@@ -1,3 +1,7 @@
+## v24.1
+- Ville sur téléphone : correction du bug où le ciel et le décor disparaissaient par morceaux (le ciel était plus loin que la distance de vue réduite du mode téléphone, il est maintenant ajusté).
+- Netteté automatique plus stable : elle ne change plus toutes les deux secondes (chaque changement faisait clignoter l’écran sur iPhone) ; elle baisse au plus toutes les 5 s et ne remonte qu’après 30 s de fluidité.
+
 ## v24.0
 - Accueil allégé pour iPhone : fond fixe (plus d’animation en plein écran), plus d’effets de flou derrière les boutons, plus d’animation d’arrivée des cases (ils pouvaient faire disparaître des morceaux d’écran sur Safari).
 

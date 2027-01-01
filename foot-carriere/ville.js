@@ -2612,7 +2612,7 @@ function forceOut() {
 function adaptRes(dt) {
   if (!V.r || !V.prMax || V.paused) return; const A = V.ar || (V.ar = { t: 0, n: 0, s: 0, good: 0 }); A.t += dt; A.n++; A.s += dt; if (A.t < 2) return;
   const avg = A.s / A.n; A.t = A.n = A.s = 0; let pr = V.pr;
-  const tgt = V.gfx === 'qual' ? 1 / 30 : 1 / 40, mn = V.gfx === 'qual' ? .7 : .5; if (avg > tgt && pr > mn) { pr = Math.max(mn, pr - (avg > tgt * 1.4 ? .2 : .1)); A.good = 0 } else if (avg < 1 / 55 && pr < V.prMax) { if (++A.good >= 3) { pr = Math.min(V.prMax, pr + .1); A.good = 0 } } else A.good = 0;
+  const tgt = V.gfx === 'qual' ? 1 / 30 : 1 / 36, mn = V.gfx === 'qual' ? .7 : .55, now = performance.now(); if (avg > tgt && pr > mn && now - (A.last || 0) > 5000) { pr = Math.max(mn, pr - .1); A.good = 0; A.last = A.down = now } else if (avg < 1 / 55 && pr < V.prMax && now - (A.down || 0) > 30000) { if (++A.good >= 5) { pr = Math.min(V.prMax, pr + .05); A.good = 0; A.last = now } } else A.good = 0;
   if (pr !== V.pr) { V.pr = pr; V.r.setPixelRatio(pr); V.r.setSize(innerWidth, innerHeight, false) }
 }
 function frame(now) {
@@ -2679,7 +2679,7 @@ function frame(now) {
     V.hudPlace.textContent = V.near && V.near.s ? V.near.s.name : V.near && V.near.t === 'out' ? '🎉 ' + V.near.name : V.near && (V.near.t === 'bay' || V.near.t === 'lbay') ? (V.near.t === 'lbay' ? '💎 ' : '👟 ') + V.near.b.name : V.inside ? V.room.name : V.fly ? '✈️ En vol' : '📍 ' + cityOf().n;
   }
   // caméra 3e personne
-  marksTick(); if (V.sky) V.sky.position.copy(V.cam.position);
+  marksTick(); if (V.sky) { V.sky.position.copy(V.cam.position); const sk = Math.min(800, V.cam.far * .88); if (V.sky.scale.x !== sk) V.sky.scale.setScalar(sk) }
   if (V.driving || V.taxi) { const c = V.taxi || V.car; const ty = c.yaw + Math.PI / 2; let d = ty - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 3) }
   if (V.fly) { const F = V.fly; let d = (F.yaw + Math.PI / 2) - V.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); V.yaw += d * Math.min(1, dt * 2.5) }
   let p = V.me.g.position, dist = V.creating && V.panelEl ? 3.6 : V.fly ? 24 : V.driving || V.taxi || V.ride ? 10 : V.inside && !V.room.far ? 3.4 : 7.5, h = V.creating && V.panelEl ? 1.7 : V.fly ? 7 : V.driving || V.taxi || V.ride ? 4.2 : V.inside && !V.room.far ? 2.1 : 3.6; { const Z = V.inside ? Math.min(V.zoom || 1, 1.6) : (V.zoom || 1); dist *= Z; h += (Z - 1) * dist * .32; let dd = dist; if (V.real && !V.inside && !V.fly) { for (let k = 1; k <= 10; k++) { const f = dist * k / 10; if (inBuilding(V.real, p.x - Math.sin(V.yaw) * f, p.z - Math.cos(V.yaw) * f)) { dd = Math.max(1.6, f - 1.2); break } } if ((V.taxi || V.driving || V.ride) && dd < 5) { h += (5 - dd) * .9; dd = 5 } }   // la caméra ne traverse plus les murs
