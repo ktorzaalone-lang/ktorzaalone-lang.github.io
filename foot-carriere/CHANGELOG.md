@@ -1,3 +1,6 @@
+## v23.2
+- Nouvel écran « Jouer un match » façon FIFA : grandes cases avec photo pour chaque mode (11 contre 11, 5 contre 5, Plage, City stade, City de nuit, Sur le toit, Volta), choix des équipes par championnat en faisant défiler les clubs avec le doigt (le club au centre est choisi), face-à-face en haut avec les couleurs des deux clubs, niveau/durée/compétition en boutons segmentés, bouton Coup d’envoi toujours visible en bas.
+
 ## v23.1
 - Écran titre : vraie vidéo d’environ 7 secondes avant le logo (Vélodrome vu du ciel, taxi dans Paris, tour Eiffel, Marseille, entrée des joueurs, retourné au ralenti, Ritz), en plein écran et sans assombrir. Ensuite le logo arrive et « Touche l’écran » apparaît. Bouton « Passer » pour aller plus vite. Si le téléphone bloque la vidéo, le diaporama prend le relais.
 
