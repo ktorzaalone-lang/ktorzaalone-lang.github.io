@@ -1,3 +1,6 @@
+## v24.3
+- Course des joueurs refaite : la marche et le trot ajoutés en v23.9 étaient importés à l’envers (genoux pliés dans le mauvais sens) et les bras n’étaient pas calés sur les jambes. Nouvelles animations de marche et de sprint, jambes et bras sur la même cadence, pieds posés sur la pelouse.
+
 ## v24.2
 - Ville sur téléphone, « tout disparaît » : vraie cause corrigée (les fenêtres éclairées de nuit faisaient planter le dessin, et tout ce qui venait après disparaissait). Un objet défectueux est maintenant ignoré au lieu de tout arrêter.
 - Les portes et l’entrée du stade ne t’aspirent plus quand tu es en taxi, en voiture ou en jet ; la téléportation te fait bien sortir de l’hôtel, du resto ou du magasin. Si le jeu te croit quand même au mauvais endroit, la ville revient toute seule.
