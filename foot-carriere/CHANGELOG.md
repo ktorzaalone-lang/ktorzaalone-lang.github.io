@@ -1,3 +1,9 @@
+## v24.4
+- Image bien plus nette sur téléphone, en match et en ville (la netteté de départ passe de 1,1 à 1,7 en match et de 0,85 à 1,5 en ville).
+- Netteté automatique refaite : avant, le jeu devenait flou même quand ça n'accélérait rien (par exemple en mode économie d'énergie, où l'iPhone est limité à 30 images/s). Maintenant il teste, et remet l'image nette si la baisse ne sert à rien.
+- Ville sur téléphone : bords lissés, vraies ombres du soleil (personnages, voitures, lampadaires), on voit plus loin, plus de clignotement quand la netteté change.
+- Noms des joueurs et affichage du match plus nets. Bouton SPRINT de la ville centré.
+
 ## v24.3
 - Course des joueurs refaite : la marche et le trot ajoutés en v23.9 étaient importés à l’envers (genoux pliés dans le mauvais sens) et les bras n’étaient pas calés sur les jambes. Nouvelles animations de marche et de sprint, jambes et bras sur la même cadence, pieds posés sur la pelouse.
 
