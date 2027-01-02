@@ -8,6 +8,7 @@ import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
 import { makeCar, CAR_STYLE } from './voitures3d.js';
 import { makeLoisirs, CLUBS } from './loisirs.js';
 import { makeNuit } from './nuit.js';
+import { cloudTex } from './beaute.js';
 import { makeHotels, HOTELS, RESTOS } from './hotels.js';
 import { makeDoors, apTick, apVisible, apSmash, exitBuilding } from './portes.js';
 import { trip, initVoyage, makePlane, LIV } from './voyage.js';
@@ -121,14 +122,14 @@ const evKey = (d, e) => d + ':' + e.k + ':' + e.t;
 
 // ciel en dégradé (horizon clair, zénith bleu, soleil) + reflets doux sur les vitres et les voitures
 function makeSky() {
-  const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new T.Color(0x2f74d0) }, hor: { value: new T.Color(0xcfe6f7) }, bot: { value: new T.Color(0x8a9584) }, sun: { value: new T.Vector3(.4, .6, .3) }, sunC: { value: new T.Color(0xfff0d0) } },
+  const m = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { top: { value: new T.Color(0x2f74d0) }, hor: { value: new T.Color(0xcfe6f7) }, bot: { value: new T.Color(0x8a9584) }, sun: { value: new T.Vector3(.4, .6, .3) }, sunC: { value: new T.Color(0xfff0d0) }, nz: { value: V.cloudT || (V.cloudT = cloudTex(T)) }, tm: { value: 0 }, day: { value: 1 } },
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); vec4 q = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = q.xyww; }',
-    fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sun; uniform vec3 sunC; varying vec3 vD; void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = h > 0.0 ? mix(hor, top, pow(min(1.0, h * 1.25), 0.6)) : mix(hor, bot, min(1.0, -h * 5.0)); float s = max(0.0, dot(d, normalize(sun))); c += sunC * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.22); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+    fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sun; uniform vec3 sunC; uniform sampler2D nz; uniform float tm; uniform float day; varying vec3 vD; void main(){ vec3 d = normalize(vD); float h = d.y; vec3 c = h > 0.0 ? mix(hor, top, pow(min(1.0, h * 1.25), 0.6)) : mix(hor, bot, min(1.0, -h * 5.0)); float s = max(0.0, dot(d, normalize(sun))); c += sunC * (pow(s, 900.0) * 3.0 + pow(s, 12.0) * 0.22); if (h > 0.01) { vec2 p = d.xz / (h + 0.22) * 0.16; float n = texture2D(nz, p + vec2(tm, tm * .3)).r * 0.62 + texture2D(nz, p * 3.1 - vec2(tm * 1.7, 0.)).r * 0.38; float cl = smoothstep(0.50, 0.70, n) * smoothstep(0.01, 0.16, h); float sh = smoothstep(0.55, 0.85, n); vec3 cc = mix(vec3(1.0), vec3(0.72, 0.77, 0.84), sh) * (0.10 + 0.95 * day) + sunC * pow(s, 8.0) * 0.25; c = mix(c, cc, cl * (0.25 + 0.6 * day)); } gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   const k = new T.Mesh(new T.SphereGeometry(1, 32, 16), m); k.scale.setScalar(800); k.frustumCulled = false; k.renderOrder = -10; return k;
 }
 function skyUpdate(f) {
   if (!V.sky) return; const U = V.sky.material.uniforms, warm = f > .15 && f < .85 && Math.abs(f - .5) > .3;
-  U.top.value.set(0x050916).lerp(new T.Color(0x2f74d0), f); U.hor.value.copy(V.S.fog.color); U.bot.value.set(0x0b0e14).lerp(new T.Color(0x8a9584), f);
+  U.day.value = f; U.top.value.set(0x050916).lerp(new T.Color(0x2f74d0), f); U.hor.value.copy(V.S.fog.color); U.bot.value.set(0x0b0e14).lerp(new T.Color(0x8a9584), f);
   U.sun.value.copy(V.sun.position).sub(V.sun.target.position).normalize(); U.sunC.value.set(warm ? 0xffb36b : 0xfff0d0).multiplyScalar(f);
 }
 function makeEnv() {
@@ -140,7 +141,7 @@ function lightAt(t) { const h = t / 60, s = x => Math.max(0, Math.min(1, x)); re
 function setDay() {
   const f = lightAt(V.save.cal.t || 720); V.save.day = f > .5;
   const c = new T.Color(0x070b18).lerp(new T.Color(f > .2 && f < .8 ? 0xf2b27a : 0x9fd0f2), f); V.S.background.copy(c); V.S.fog.color.copy(c);
-  V.sun.intensity = .3 + 2.3 * f; V.sunDay = V.sun.intensity; V.hemi.intensity = .3 + .55 * f; if (V.S.environment) V.S.environmentIntensity = .08 + .27 * f; skyUpdate(f); if (V.bulbs) V.bulbs.color.set(f > .5 ? 0xd8d8d8 : 0xffe39a);
+  V.sun.intensity = .3 + 2.3 * f; V.sunDay = V.sun.intensity; V.hemi.intensity = .46 + .39 * f; if (V.S.environment) V.S.environmentIntensity = .08 + .27 * f; skyUpdate(f); if (V.bulbs) V.bulbs.color.set(f > .5 ? 0xd8d8d8 : 0xffe39a);
 }
 function newDay(auto) {
   const k = V.save.cal; k.d++; k.done = {}; if (V.JD) V.JD.newDay(); V.save.money += salaryDay(); const dow = k.d % 7; if (V.save.ep > 0) { const it = Math.round(V.save.ep * .03 / 365); V.save.ep += it; V.save.epG = (V.save.epG || 0) + it }
@@ -2753,7 +2754,7 @@ function frame(now) {
   try { aimTick(now) } catch (e) {} if (V.me) try { gunPose(V.me, !!V.save.gun && (V.gunT || 0) > now && !V.driving && !V.seated && !V.inside) } catch (e) {}
   folkTick(dt);
   if (V.gfx === 'mob') { V.fr = (V.fr || 0) + 1; if (!(V.fr & 1)) V.r.shadowMap.needsUpdate = true }
-  adaptRes(dt); V.r.render(V.S, V.cam);
+  if (V.sky) V.sky.material.uniforms.tm.value = (now / 1e6) % 1; adaptRes(dt); V.r.render(V.S, V.cam);
   if (V.look) { V.r.autoClear = false; V.r.clearDepth(); V.r.render(V.lookS, V.lookC); V.r.autoClear = true }
 }
 

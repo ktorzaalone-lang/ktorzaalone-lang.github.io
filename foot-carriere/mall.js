@@ -5,6 +5,8 @@
 // et les vêtements / chaussures / montres apparaissent dans le dressing.
 
 import { makeFit } from './amenagement.js';
+import { mergeGeometries } from './3d/lib/utils/BufferGeometryUtils.js';
+import { worldUV } from './beaute.js';
 const eur = n => Math.round(n).toLocaleString('fr-FR') + ' €';
 export const MO = { x: 9000, z: 0 };                 // origine de l'intérieur (loin de la ville)
 const FLOOR_Y = [0, 6.5, 13];
@@ -70,6 +72,31 @@ export function makeMall(X) {
   const M = (o) => new T.MeshStandardMaterial(o);
   const box = (w, h, d, m, x, y, z, parent) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = false; b.receiveShadow = true; (parent || G).add(b); return b };
   const signTex = (txt, bg, fg) => tex(512, 96, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; let s = 58; g.font = `800 ${s}px Barlow, Arial`; while (g.measureText(txt).width > w - 40 && s > 20) { s -= 4; g.font = `800 ${s}px Barlow, Arial` } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 2) });
+  const shopSign = (txt, bg, fg) => tex(1024, 112, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,.10)'); q.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = q; g.fillRect(0, 0, w, h); let s = 66; const F = () => { g.font = `700 ${s}px Montserrat, 'Helvetica Neue', Arial, sans-serif` }; F(); try { g.letterSpacing = '6px' } catch (e) {} while (g.measureText(txt).width > w - 80 && s > 24) { s -= 3; F() } g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = fg; g.shadowBlur = fg === '#ffffff' ? 14 : 0; g.fillStyle = fg; g.fillText(txt, w / 2, h / 2 + 3) });
+  const dbl = m => { const k = m.clone(); k.material = m.material; m.material.side = T.FrontSide; k.rotation.y += Math.PI; const e = .012; m.position.x += Math.sin(m.rotation.y) * e; m.position.z += Math.cos(m.rotation.y) * e; k.position.x += Math.sin(k.rotation.y) * e; k.position.z += Math.cos(k.rotation.y) * e; G.add(k); return m };   // panneau lisible des deux côtés
+  // ⚡ tout ce qui ne bouge pas est fusionné (par matériau, étage et côté) : des milliers de petits objets deviennent quelques dizaines
+  function fuse(skip) { G.updateMatrixWorld(true); const inv = G.matrixWorld.clone().invert(), B = new Map(), L = [], M4 = new T.Matrix4(), bx = new T.Box3(), c = new T.Vector3(), walk = o => { if (skip.has(o)) return; if (!o.visible) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.geometry.attributes.normal) L.push(o); for (const k of o.children) walk(k) }; for (const o of G.children) walk(o);
+    for (const o of L) { const m = o.material, g0 = o.geometry; M4.multiplyMatrices(inv, o.matrixWorld); const g = g0.index ? g0.toNonIndexed() : g0.clone(); for (const k of Object.keys(g.attributes)) if (!/^(position|normal|uv)$/.test(k)) g.deleteAttribute(k); if (!g.attributes.uv) g.setAttribute('uv', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); g.morphAttributes = {}; g.applyMatrix4(M4); if (M4.determinant() < 0) { const a = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv.array; for (let i = 0; i < a.length; i += 9) for (let j = 0; j < 3; j++) { let t = a[i + 3 + j]; a[i + 3 + j] = a[i + 6 + j]; a[i + 6 + j] = t; t = n[i + 3 + j]; n[i + 3 + j] = n[i + 6 + j]; n[i + 6 + j] = t } for (let i = 0; i < u.length; i += 6) for (let j = 0; j < 2; j++) { const t = u[i + 2 + j]; u[i + 2 + j] = u[i + 4 + j]; u[i + 4 + j] = t } }
+      g.computeBoundingBox(); g.boundingBox.getCenter(c); const f = c.y > 12.7 ? 2 : c.y > 6.2 ? 1 : 0, zone = Math.abs(c.z) < CZ ? 'c' : (c.z < 0 ? 'g' : 'd') + Math.floor((c.x + 40) / 27), h = x => x && x.getHex ? x.getHex() : 0;
+      const key = [m.type, h(m.color), m.map && m.map.uuid, (m.roughness || 0).toFixed(1), (m.metalness || 0).toFixed(1), h(m.emissive), m.emissiveIntensity, m.emissiveMap && m.emissiveMap.uuid, m.transparent, m.opacity, m.side, m.toneMapped, f, zone].join('|'); const b = B.get(key) || B.set(key, { m, l: [] }).get(key); b.l.push(g) }
+    for (const o of L) o.parent && o.parent.remove(o); for (const { m, l } of B.values()) { const g = mergeGeometries(l, false); if (!g) continue; const o = new T.Mesh(g, m); o.receiveShadow = true; G.add(o); l.forEach(x => x.dispose()) } }
+  const BL = [];   // obstacles du rez-de-chaussée (bacs, arbres) : [x, z, rayon]
+  // 🌿 décoration : plafonds blancs, rubans de lumière, arbres, bancs, suspensions, claustras en bois
+  function decor() { const ceil = M({ color: 0xfbfaf7, roughness: .9, emissive: 0xfff4e2, emissiveIntensity: .6 }), led = new T.MeshBasicMaterial({ color: 0xfff1d4, toneMapped: false }), band = M({ color: 0xf7f5f1, roughness: .5 }), wood = M({ color: 0xb98a58, roughness: .6 }), brass = M({ color: 0xc9a25c, metalness: .85, roughness: .25 }), stone = M({ color: 0xe9e5dd, roughness: .55 }), earth = M({ color: 0x3b2a1e, roughness: 1 }), trunk = M({ color: 0x6d5238, roughness: .9 }), leaves = [0x6fa84e, 0x86bd5c, 0x558f42].map(c => M({ color: c, roughness: .95, emissive: c, emissiveIntensity: .12 })), ico = new T.IcosahedronGeometry(1, 1), ico0 = new T.IcosahedronGeometry(1, 0);
+    for (let f = 0; f < 3; f++) { const y = f < 2 ? FLOOR_Y[f + 1] - .44 : 19.42; for (const s of [-1, 1]) { box(80, .06, CZ - 5.5 + .4, ceil, 0, y, s * (CZ + 5.5) / 2); if (f === 2) box(80, .06, SD + 1, ceil, 0, y, s * (CZ + SD / 2 + .5)); { const y0 = FLOOR_Y[f] + 5.15; box(80, y - y0, .12, band, 0, (y + y0) / 2, s * (CZ + .12)); box(80, .05, .08, led, 0, y0 + .05, s * (CZ + .02)) } for (const z of [6.6, 9.9]) box(76, .03, .16, led, 0, y - .04, s * z); for (let x = -36; x <= 36; x += 4) box(.5, .03, .5, led, x, y - .04, s * 8.25) } if (f < 2) for (const s of [-1, 1]) box(16, .06, 11, ceil, s * 32, y, 0);
+      if (f) for (const s of [-1, 1]) { const e = FLOOR_Y[f] - .2; box(48.2, .62, .1, band, 0, e, s * 5.44); box(48.2, .05, .13, led, 0, e - .3, s * 5.43); box(.1, .62, 11, band, s * 23.94, e, 0); box(.13, .05, 11, led, s * 23.93, e - .3, 0) } }
+    // claustras en bois + grand mur végétal aux deux bouts
+    for (const s of [-1, 1]) for (let z = -18; z <= 18; z += .62) { if (Math.abs(z) < 7.4 && s < 0) continue; box(.14, 19, .2, wood, s * 39.66, 9.6, z) }
+    const plant = (x, z, f, h, r) => { const y = FLOOR_Y[f]; const pt = new T.Mesh(new T.CylinderGeometry(r, r * .86, .8, 24), stone); pt.position.set(x, y + .4, z); G.add(pt); const er = new T.Mesh(new T.CylinderGeometry(r * .9, r * .9, .04, 24), earth); er.position.set(x, y + .79, z); G.add(er); const tr = new T.Mesh(new T.CylinderGeometry(.07, .13, h, 8), trunk); tr.position.set(x, y + .8 + h / 2, z); G.add(tr);
+      for (let k = 0; k < 34; k++) { const a = k * 2.4, u = k / 33, yy = (u - .5) * 1.5 * r, rr = Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * r * (.55 + (k * 7 % 5) * .12), l = new T.Mesh(ico0, leaves[k % 3]), s = r * (.24 + (k * 13 % 7) * .025); l.position.set(x + Math.cos(a) * rr, y + .8 + h + yy + r * .35, z + Math.sin(a) * rr); l.scale.set(s, s * .8, s); l.rotation.set(k, a, k * 2); G.add(l) } };
+    for (const x of [-20, 20]) { plant(x, 0, 0, 3.4, 1.5); BL.push([x, 0, 2.6]); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, b = box(.92, .09, .62, wood, x + Math.cos(a) * 2.1, .46, Math.sin(a) * 2.1); b.rotation.y = -a + Math.PI / 2 } const ft = new T.Mesh(new T.CylinderGeometry(1.75, 1.75, .42, 24), stone); ft.position.set(x, .21, 0); G.add(ft) }
+    for (const x of [-29, 29]) for (const z of [-4.2, 4.2]) { if (x * z > 0) continue; plant(x, z, 0, 1.3, .7); BL.push([x, z, 1]) }
+    for (const f of [1, 2]) for (let x = -20; x <= 20; x += 8) for (const s of [-1, 1]) { box(1.7, .55, .45, stone, x, FLOOR_Y[f] + .28, s * 5.95); for (let k = 0; k < 5; k++) { const l = new T.Mesh(ico, leaves[(k + f) % 3]); l.position.set(x - .66 + k * .33, FLOOR_Y[f] + .66 + (k % 2) * .08, s * 5.95); l.scale.setScalar(.27); G.add(l) } }
+    // suspensions lumineuses dans l'atrium, à des hauteurs différentes
+    for (let k = 0; k < 15; k++) { const x = -21 + k * 3, z = ((k * 37) % 7 - 3) * 1.05, y = 11 + ((k * 53) % 9) * .62, s = new T.Mesh(new T.SphereGeometry(.34 + (k % 3) * .1, 16, 12), led); s.position.set(x, y, z); G.add(s); box(.02, 19.4 - y, .02, brass, x, (19.4 + y) / 2, z); const rg = new T.Mesh(new T.TorusGeometry(.52 + (k % 3) * .1, .025, 6, 28), brass); rg.position.set(x, y, z); rg.rotation.x = 1.57; G.add(rg) }
+    // fontaine à étages
+    for (const [r, h, y] of [[1.5, .22, 1.15], [.8, .18, 1.75]]) { const v = new T.Mesh(new T.CylinderGeometry(r, r * .7, h, 28), stone); v.position.set(0, y, 0); G.add(v); const w = new T.Mesh(new T.CircleGeometry(r * .92, 28).rotateX(-Math.PI / 2), M({ color: 0x3aa6c9, roughness: .05, metalness: .3 })); w.position.set(0, y + h / 2 + .01, 0); G.add(w) } const fu = new T.Mesh(new T.CylinderGeometry(.22, .3, 1.9, 14), stone); fu.position.y = 1; G.add(fu);
+    const jet = M({ color: 0xdff3fb, transparent: true, opacity: .5, roughness: .1 }); for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283, t = new T.Mesh(new T.TorusGeometry(.75, .03, 5, 12, Math.PI), jet); t.position.set(Math.cos(a) * 1.95, .75, Math.sin(a) * 1.95); t.rotation.y = -a; G.add(t) } const j0 = new T.Mesh(new T.CylinderGeometry(.03, .07, 1.1, 8), jet); j0.position.y = 2.4; G.add(j0) }
   const light = c => { const L = new T.Color(c); return L.getHSL({}).l > .55 ? '#111111' : '#ffffff' };
 
 
@@ -142,15 +169,17 @@ export function makeMall(X) {
       for (let k = 0, d = z0 + .2; d < z1 - .1; d += .4, k++) { const z = side * (CZ + d), ry = dx > 0 ? -Math.PI / 2 : Math.PI / 2; inst('shoe', Gm.shoe, xw - dx * .12, y + .49 + r * .56, z, ry, pal[(k + r) % pal.length]); inst('sole', Gm.sole, xw - dx * .12, y + .485 + r * .56, z, ry, 0xf2f2f2) } } }
   function finishInst() {
     const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), sc = new T.Vector3(), col = new T.Color();
-    for (const k in INST) { const { geo, list } = INST[k]; const mat = M({ color: 0xffffff, roughness: /bag|handle|watch/.test(k) ? .35 : .85, metalness: k === 'watch' ? .7 : 0, transparent: k === 'bottle', opacity: k === 'bottle' ? .85 : 1 });
-      const im = new T.InstancedMesh(geo, mat, list.length); list.forEach(([x, y, z, ry, c, s], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); col.setHex(hx(c)); im.setColorAt(i, col) });
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.receiveShadow = true; G.add(im) }
+    const ZN = []; for (const k in INST) { const { geo, list } = INST[k]; const mat = M({ color: 0xffffff, roughness: /bag|handle|watch/.test(k) ? .35 : .85, metalness: k === 'watch' ? .7 : 0, transparent: k === 'bottle', opacity: k === 'bottle' ? .85 : 1 });
+      const Z = new Map(); for (const e1 of list) { const kz = (e1[1] > 12.7 ? 2 : e1[1] > 6.2 ? 1 : 0) + ',' + Math.round(e1[0] / 12) + ',' + Math.sign(e1[2]); (Z.get(kz) || Z.set(kz, []).get(kz)).push(e1) }   // un paquet par boutique : seules les boutiques proches sont dessinées
+      for (const [kz, L2] of Z) { const im = new T.InstancedMesh(geo, mat, L2.length); L2.forEach(([x, y, z, ry, c, s], i) => { e.set(0, ry, 0); q.setFromEuler(e); v.set(x, y, z); sc.setScalar(s); m4.compose(v, q, sc); im.setMatrixAt(i, m4); col.setHex(hx(c)); im.setColorAt(i, col) });
+        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; im.receiveShadow = true; im.computeBoundingSphere(); const [f, xx] = kz.split(',').map(Number); ZN.push({ im, f, x: xx * 12 }); G.add(im) } }
+    G.userData.zones = ZN;
   }
   // ---- repérage : panneaux drapeau, totems « vous êtes ici », bandes de couleur du niveau ----
   function bladeSign(f, sx, side, name, bg) { const L = LEVELS[f];
     const t = tex(512, 160, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = L[2]; g.fillRect(0, 0, 26, h); g.fillStyle = bg === '#f5f5f7' || bg === '#ffffff' ? '#111' : bg; g.fillRect(26, h - 14, w, 14);
       g.fillStyle = '#111'; let s = 64; g.font = `800 ${s}px Barlow, Arial`; while (g.measureText(name).width > w - 70 && s > 22) { s -= 4; g.font = `800 ${s}px Barlow, Arial` } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2 + 13, h / 2 - 4) });
-    const m = new T.Mesh(new T.PlaneGeometry(2.1, .66), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })); m.position.set(sx + SW / 2 - 1.2, FLOOR_Y[f] + 4.15, side * (CZ - .75)); m.rotation.y = Math.PI / 2; G.add(m);
+    const m = new T.Mesh(new T.PlaneGeometry(2.1, .66), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })); m.position.set(sx + SW / 2 - 1.2, FLOOR_Y[f] + 4.15, side * (CZ - .75)); m.rotation.y = Math.PI / 2; G.add(m); dbl(m);
     box(.04, .5, .04, M({ color: 0x222222 }), sx + SW / 2 - 1.2, FLOOR_Y[f] + 4.7, side * (CZ - .75)) }
   function totem(f, x, z, ry) { const L = LEVELS[f], list = SH[f];
     const t = tex(512, 1024, (g, w, h) => { g.fillStyle = '#16181d'; g.fillRect(0, 0, w, h); g.fillStyle = L[2]; g.fillRect(0, 0, w, 150);
@@ -164,24 +193,26 @@ export function makeMall(X) {
     for (const sz of [-1, 1]) box(76, .025, .35, c, 0, y + .013, sz * (CZ - .35));
     // grand numéro du niveau au-dessus des escalators
     const t = tex(512, 192, (g, w, h) => { g.fillStyle = L[2]; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 92px Barlow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(L[0], w / 2, 70); g.font = '700 38px Barlow, Arial'; g.fillText(LT[f], w / 2, 150) });
-    for (const sx of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(5.4, 2), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })); m.position.set(sx * 39.3, y + 4.4, 0); m.rotation.y = Math.PI / 2; G.add(m) }
+    for (const sx of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(5.4, 2), new T.MeshBasicMaterial({ map: t, side: T.DoubleSide })); m.position.set(sx * 39.3, y + 4.4, 0); m.rotation.y = -sx * Math.PI / 2; G.add(m) }
   }
 
   function build() {
     if (G) return; G = new T.Group(); G.position.set(MO.x, 0, MO.z); V.S.add(G); G.visible = false;
     // sol en marbre clair, plafonds, verrière
-    const marble = tex(512, 512, (g, w, h) => { g.fillStyle = '#e9e6e1'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#e3dfd8' : '#efece7'; g.fillRect(i * 128, j * 128, 128, 128) }
-      g.strokeStyle = 'rgba(150,140,130,.25)'; for (let k = 0; k < 40; k++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let s = 0; s < 6; s++) { x += (Math.random() - .5) * 60; y += (Math.random() - .5) * 60; g.lineTo(x, y) } g.stroke() } });
-    marble.wrapS = marble.wrapT = T.RepeatWrapping; marble.repeat.set(10, 5);
-    const floorM = M({ map: marble, roughness: .25, metalness: .05 }), ceilM = M({ color: 0xf4f4f2, roughness: .9 }), wallM = M({ color: 0xdedbd6, roughness: .8 });
+    const marble = tex(1024, 1024, (g, w, h) => { const n = 8, s = w / n; g.fillStyle = '#d9cfc0'; g.fillRect(0, 0, w, h); for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const k = (Math.random() - .5) * 12, dk = a === 0 || b === 0, C = dk ? [150, 133, 112] : [219, 209, 194]; g.fillStyle = `rgb(${C.map(v => v + k | 0)})`; g.fillRect(a * s, b * s, s, s) }
+      for (let k = 0; k < 9000; k++) { const v = 90 + Math.random() * 150 | 0; g.fillStyle = `rgba(${v},${v - 12},${v - 28},.20)`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, .8 + Math.random() * 2.2, 0, 7); g.fill() } for (let k = 0; k < 26; k++) { g.strokeStyle = `rgba(150,128,100,${.06 + Math.random() * .12})`; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let q = 0; q < 7; q++) { x += (Math.random() - .5) * 150; y += (Math.random() - .5) * 150; g.lineTo(x, y) } g.stroke() }
+      g.strokeStyle = 'rgba(110,94,74,.35)'; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k <= n; k++) { g.moveTo(k * s, 0); g.lineTo(k * s, h); g.moveTo(0, k * s); g.lineTo(w, k * s) } g.stroke(); g.fillStyle = '#b8924f'; for (const k of [s - 2, w - 2]) { g.fillRect(k, 0, 4, h); g.fillRect(0, k, w, 4) } });
+    marble.wrapS = marble.wrapT = T.RepeatWrapping;
+    const floorM = M({ map: marble, roughness: .17, metalness: .02 }), ceilM = M({ color: 0xf4f4f2, roughness: .9 }), wallM = M({ color: 0xdedbd6, roughness: .8 });
     const railM = M({ color: 0xbfe3ee, transparent: true, opacity: .35, roughness: .05, metalness: .2 }), steel = M({ color: 0xc9ccd0, metalness: .8, roughness: .3 });
     const L = 80, Wd = 2 * (CZ + SD + 1);
+    const fbox = (w, h, d, mt, x, y, z) => { const g = new T.BoxGeometry(w, h, d).translate(x, y, z); g.setAttribute('uv', new T.BufferAttribute(worldUV(g, 1 / 8), 2)); const o = new T.Mesh(g, mt); o.receiveShadow = true; G.add(o); return o };
     for (let f = 0; f < 3; f++) {
       const y = FLOOR_Y[f];
-      if (f === 0) box(L, .2, Wd, floorM, 0, y - .1, 0);
+      if (f === 0) fbox(L, .2, Wd, floorM, 0, y - .1, 0);
       else { // dalle percée par l'atrium
-        box(L, .4, Wd / 2 - 5.5, floorM, 0, y - .2, (Wd / 2 + 5.5) / 2); box(L, .4, Wd / 2 - 5.5, floorM, 0, y - .2, -(Wd / 2 + 5.5) / 2);
-        box(L / 2 - 24, .4, 11, floorM, (L / 2 + 24) / 2, y - .2, 0); box(L / 2 - 24, .4, 11, floorM, -(L / 2 + 24) / 2, y - .2, 0);
+        fbox(L, .4, Wd / 2 - 5.5, floorM, 0, y - .2, (Wd / 2 + 5.5) / 2); fbox(L, .4, Wd / 2 - 5.5, floorM, 0, y - .2, -(Wd / 2 + 5.5) / 2);
+        fbox(L / 2 - 24, .4, 11, floorM, (L / 2 + 24) / 2, y - .2, 0); fbox(L / 2 - 24, .4, 11, floorM, -(L / 2 + 24) / 2, y - .2, 0);
         // garde-corps vitrés autour de l'atrium
         for (const sz of [-1, 1]) { box(48, 1.05, .06, railM, 0, y + .55, sz * 5.5); box(48, .06, .12, steel, 0, y + 1.1, sz * 5.5) }
         for (const sx of [-1, 1]) { box(.06, 1.05, 11, railM, sx * 24, y + .55, 0); box(.12, .06, 11, steel, sx * 24, y + 1.1, 0) }
@@ -190,7 +221,7 @@ export function makeMall(X) {
       // magasins des deux côtés
       SH[f].forEach((S, i) => { const side = i < 6 ? -1 : 1, sx = XS[i % 6]; shopFront(f, sx, side, S) });
       // spots lumineux au plafond du couloir
-      for (let x = -36; x <= 36; x += 8) for (const z of [-8.5, 8.5]) box(1.2, .08, 1.2, M({ color: 0xffffff, emissive: 0xfff6e0, emissiveIntensity: 1 }), x, y + 6.3, z);
+      for (let x = -36; x <= 36; x += 8) for (const z of [-8.5, 8.5]) box(1.2, .08, 1.2, M({ color: 0xffffff, emissive: 0xfff6e0, emissiveIntensity: 1 }), x, y + (f === 2 ? 6.3 : 5.9), z);
     }
     for (let f = 0; f < 3; f++) { levelDecor(f); totem(f, -32, -7.5, 0); totem(f, 32, 7.5, Math.PI); if (f === 0) totem(0, -35, 6.5, Math.PI / 2) }
     // murs du bout + verrière
@@ -204,17 +235,17 @@ export function makeMall(X) {
     // fontaine + palmiers au rez-de-chaussée
     const fon = new T.Mesh(new T.CylinderGeometry(3.2, 3.4, .7, 32), M({ color: 0xdcd6cc, roughness: .6 })); fon.position.set(0, .35, 0); G.add(fon);
     const eau = new T.Mesh(new T.CircleGeometry(2.9, 32).rotateX(-Math.PI / 2), M({ color: 0x3aa6c9, roughness: .05, metalness: .3 })); eau.position.set(0, .66, 0); G.add(eau);
-    for (const x of [-14, 14]) { const pot = box(1.4, .9, 1.4, M({ color: 0x2b2b2e }), x, .45, 0); const tr = new T.Mesh(new T.CylinderGeometry(.15, .2, 4, 8), M({ color: 0x6b4f33 })); tr.position.set(x, 2.8, 0); G.add(tr);
-      for (let k = 0; k < 7; k++) { const lf = new T.Mesh(new T.ConeGeometry(.35, 2.4, 4), M({ color: 0x2f6b2c })); lf.position.set(x, 4.6, 0); lf.rotation.set(1.1, k * .9, 0); lf.translateY(.9); G.add(lf) } }
+    decor();
     // espace restauration autour de la fontaine : tables, chaises, on s'assoit pour manger
     { const wood = M({ color: 0x8a6440, roughness: .6 }), whiteM = M({ color: 0xf3f1ec, roughness: .4 }), met = M({ color: 0x2b2d31, metalness: .6, roughness: .4 });
       for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) { const tx = sx * (10 + (k % 2) * 6), tz = k < 2 ? -3.4 : 3.4;
         const t1 = new T.Mesh(new T.CylinderGeometry(.5, .5, .05, 20), whiteM); t1.position.set(tx, .75, tz); G.add(t1); const pd = new T.Mesh(new T.CylinderGeometry(.05, .25, .74, 10), met); pd.position.set(tx, .37, tz); G.add(pd);
-        for (const [ox, oz] of [[.85, 0], [-.85, 0], [0, .85], [0, -.85]]) { const ry = Math.atan2(-ox, -oz), cx = tx + ox, cz = tz + oz; box(.44, .05, .44, wood, cx, .46, cz).rotation.y = ry; const bk = box(.44, .45, .05, wood, cx - Math.sin(ry) * .22, .7, cz - Math.cos(ry) * .22); bk.rotation.y = ry; chairs.push({ x: cx, z: cz, ry, f: 0 }) } }
+        for (const [ox, oz] of [[.85, 0], [-.85, 0], [0, .85], [0, -.85]]) { const ry = Math.atan2(-ox, -oz), cx = tx + ox, cz = tz + oz; box(.44, .05, .44, wood, cx, .46, cz).rotation.y = ry; const bk = box(.44, .45, .05, wood, cx - Math.sin(ry) * .22, .7, cz - Math.cos(ry) * .22); bk.rotation.y = ry; for (const [lx, lz] of [[-.18, -.18], [.18, -.18], [-.18, .18], [.18, .18]]) { const c0 = Math.cos(ry), s0 = Math.sin(ry); box(.035, .46, .035, met, cx + lx * c0 + lz * s0, .23, cz - lx * s0 + lz * c0) } chairs.push({ x: cx, z: cz, ry, f: 0 }) } }
       V.mallSpots.push({ x: -13, z: 0, f: 0, r: 5, kind: 'mall', a: 'sit', ic: '🍽️ S\'asseoir et manger' }, { x: 13, z: 0, f: 0, r: 5, kind: 'mall', a: 'sit', ic: '🍽️ S\'asseoir et manger' }) }
     // passants qui font les boutiques
     finishInst();
     if (PD) partDieu(L, Wd, steel);
+    fuse(new Set(doors.flatMap(d => [d.L, d.R])));
     for (let k = 0; k < 14; k++) { const P = X.makePerson(X.randLook()); const f = k % 3; P.g.position.set(MO.x - 34 + Math.random() * 68, FLOOR_Y[f], MO.z + (Math.random() < .5 ? -1 : 1) * (6.5 + Math.random() * 3.5)); V.S.add(P.g); npcs.push({ P, f, dir: Math.random() < .5 ? -1 : 1, sp: .8 + Math.random() * .7, pause: 0 }) }
   }
   function shopFront(f, sx, side, S) {
@@ -237,7 +268,7 @@ export function makeMall(X) {
     // devanture : 2 vitrines + porte au milieu (2 panneaux coulissants), enseigne lumineuse
     for (const dx of [-1, 1]) box(SW / 2 - 1.6, 3.6, .06, glass, sx + dx * (SW / 4 + .8), y + 1.8, zf);
     box(SW, .35, .3, frame, sx, y + 3.75, zf); for (const dx of [-1, 1]) box(.3, 3.6, .3, frame, sx + dx * SW / 2, y + 1.8, zf);
-    const sg = new T.Mesh(new T.PlaneGeometry(SW - 1, 1.1), M({ map: signTex(name, bg, light(bg)), emissive: 0xffffff, emissiveIntensity: .25, emissiveMap: null }));
+    const sg = new T.Mesh(new T.PlaneGeometry(SW - 1, 1.1), new T.MeshBasicMaterial({ map: shopSign(name, bg, light(bg)), toneMapped: false }));
     sg.position.set(sx, y + 4.6, zf - side * .02); sg.rotation.y = side < 0 ? 0 : Math.PI; G.add(sg);
     const dglass = M({ color: 0xa9cfdc, transparent: true, opacity: .5, roughness: .03, metalness: .3 }), dL = box(1.55, 3.1, .05, dglass, sx - .78, y + 1.55, zf), dR = box(1.55, 3.1, .05, dglass, sx + .78, y + 1.55, zf);
     { const st = M({ color: 0x2b2e34, metalness: .7, roughness: .3 }), chrome = M({ color: 0xdfe3e8, metalness: .9, roughness: .15 }), stk = M({ map: signTex('POUSSEZ', '#ffffff', '#111111'), transparent: true });
@@ -272,11 +303,11 @@ export function makeMall(X) {
   function partDieu(L, Wd, steel) {
     const wood = M({ color: 0xd8b98c, roughness: .7 }), white = M({ color: 0xf6f5f2, roughness: .6 });
     for (let x = -38; x <= 38; x += 1.1) { box(.32, .32, Wd - 26, wood, x, 19.2, 0); }
-    for (const sz of [-1, 1]) { box(L, 2.2, .3, white, 0, 18.2, sz * 6.4); for (let x = -36; x <= 36; x += 6) box(.5, 18, .5, white, x, 9, sz * 6.1) }
+    for (const sz of [-1, 1]) { box(L, 2.2, .3, white, 0, 18.2, sz * 6.4); for (let x = -36; x <= 36; x += 6) box(.32, 18, .32, white, x, 9, sz * 5.9) }
     const t = tex(1024, 160, (g, w, h) => { g.fillStyle = '#111'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 92px Barlow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Westfield · LA PART-DIEU', w / 2, h / 2 + 4) });
     for (const sz of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(16, 2.5), new T.MeshBasicMaterial({ map: t })); m.position.set(0, 17.2, sz * 6.25); m.rotation.y = sz < 0 ? 0 : Math.PI; G.add(m) }
     const pc = tex(512, 96, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = '800 52px Barlow, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PLACE CENTRALE', w / 2, h / 2 + 3) });
-    for (const sx of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(5, .95), new T.MeshBasicMaterial({ map: pc, side: T.DoubleSide })); m.position.set(sx * 4, 3.4, 0); m.rotation.y = Math.PI / 2; G.add(m); box(.06, 3.4, .06, steel, sx * 4, 1.7, 0) }
+    for (const sx of [-1, 1]) { const m = new T.Mesh(new T.PlaneGeometry(5, .95), new T.MeshBasicMaterial({ map: pc, side: T.DoubleSide })); m.position.set(sx * 4, 3.4, 0); m.rotation.y = Math.PI / 2; G.add(m); dbl(m); box(.06, 3.4, .06, steel, sx * 4, 1.7, 0) }
     // piano de la Place Centrale
     const pn = new T.Group(); pn.position.set(-7, 0, 3.2); G.add(pn); box(1.5, .95, .6, M({ color: 0x0c0c0c, roughness: .2, metalness: .3 }), 0, .9, 0, pn); box(1.4, .05, .25, M({ color: 0xffffff }), 0, .98, .38, pn); box(1.5, .9, .1, M({ color: 0x0c0c0c, roughness: .2 }), 0, 1.4, -.25, pn);
   }
@@ -303,7 +334,7 @@ export function makeMall(X) {
     SW = SZ[0]; SD = SZ[1]; const sw = SW, sd = SD;
     G = new T.Group(); G.position.set(SO.x, 0, SO.z); V.S.add(G); O0 = SO;
     shopFront(0, 0, -1, S); box(SW + 2, .1, 6, M({ color: 0x9a958d }), 0, -.05, -CZ + 3); finishInst();
-    const sp = V.mallSpots.splice(S0); const d = doors.splice(D0)[0]; if (d) { d.L.position.x = -.78 - 1.5; d.R.position.x = .78 + 1.5 }
+    const sp = V.mallSpots.splice(S0); const d = doors.splice(D0)[0]; if (d) { d.L.position.x = -.78 - 1.5; d.R.position.x = .78 + 1.5 } fuse(new Set());
     sNpcs = npcs.splice(N0);
     // des clients : assis aux tables dans les restos, qui flânent dans les rayons ailleurs
     { const food = ty[0] === '#' && ty !== '#supermarche', kx = sw / 11, kd = sd / 8, n = Math.max(3, Math.min(10, Math.round(sw * sd / 28)));
@@ -322,7 +353,7 @@ export function makeMall(X) {
 
   // collisions : couloir + intérieurs de magasins, on ne passe que par les portes ; l'atrium est vide aux étages
   function allowed(x, z, f) {
-    if (Math.abs(x) < 38.5 && Math.abs(z) < CZ - .3) return !(f > 0 && Math.abs(x) < 24.3 && Math.abs(z) < 5.8) && !(f === 0 && Math.hypot(x, z) < 3.7);
+    if (Math.abs(x) < 38.5 && Math.abs(z) < CZ - .3) return !(f > 0 && Math.abs(x) < 24.3 && Math.abs(z) < 5.8) && !(f === 0 && (Math.hypot(x, z) < 3.7 || BL.some(b => Math.hypot(x - b[0], z - b[1]) < b[2])));
     for (const sx of XS) { if (Math.abs(x - sx) < 1.3 && Math.abs(z) < CZ + .5) { const dd = doors.find(q => q.f === f && q.x === sx && Math.sign(q.z) === Math.sign(z)); if (!dd || dd.o > .55 || Math.abs(z) > CZ + .15 && Math.abs(z) < CZ + .5 && false) return true; if (Math.abs(z) < CZ - .25) return true; if (Math.abs(z) > CZ + .25) return true; return false }
       if (Math.abs(x - sx) < SW / 2 - .5 && Math.abs(z) > CZ + .3 && Math.abs(z) < CZ + SD - .6) return true }
     return false;
@@ -385,6 +416,8 @@ export function makeMall(X) {
     storeTick(dt); if (!G) return; const inMall = V.inside && V.room && V.room.id === 'mall'; G.visible = inMall; for (const n of npcs) n.P.g.visible = inMall;
     if (!inMall) return;
     const p = V.me.g.position, lx = p.x - MO.x, lz = p.z - MO.z;
+    // rayons : visibles seulement près de toi (même étage) ou juste en face
+    { const f = V.mallF || 0, k = V.mob ? 20 : 34; for (const z of G.userData.zones || []) z.im.visible = z.f === f ? Math.abs(z.x - lx) < k : Math.abs(z.f - f) === 1 && Math.abs(z.x - lx) < k * .6 }
     // escalator en cours
     if (V.riding) { const R = V.riding; R.t = Math.min(1, R.t + dt / 2.6); p.x = MO.x + R.xa + (R.xb - R.xa) * R.t; p.z = MO.z + R.E.z; p.y = R.from + (R.to - R.from) * R.t; V.me.g.rotation.y = R.xb > R.xa ? Math.PI / 2 : -Math.PI / 2;
       if (R.t >= 1) { V.riding = null; p.x += Math.sign(R.xb - R.xa) * 2; V.mallPrev = { x: p.x, z: p.z }; roomSpots(); X.toastV(`${LEVELS[V.mallF][0]} · ${LEVELS[V.mallF][1]} — ${LT[V.mallF]}`) } }

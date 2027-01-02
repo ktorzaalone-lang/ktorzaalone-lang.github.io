@@ -143,7 +143,7 @@ function physTick(dt) {
   for (const b of brk) if (b.fall && b.fall.t < 1) { const F = b.fall; F.t = Math.min(1, F.t + dt * 2.2); const e = F.t * F.t; b.g.rotation[F.ax] = F.s * e * 1.5; b.g.position.x = AP.x * 0 + b.x + F.dx * e; b.g.position.z = b.z + F.dz * e; b.g.position.y = -e * .1 }
 }
 export function apTick(dt) {
-  const V = X.V; if (!V.inside || !V.room || V.room.id !== 'appart') return; try { physTick(dt) } catch (e) {} const p = V.me.g.position, lx = p.x - AP.x, lz = p.z - AP.z;
+  const V = X && X.V; if (!V || !V.inside || !V.room || V.room.id !== 'appart') return; try { physTick(dt) } catch (e) {} const p = V.me.g.position, lx = p.x - AP.x, lz = p.z - AP.z;
   // caméra : elle reste dans la pièce où tu es (jamais derrière un mur)
   const zone = lx > 20 ? [26.3, 33.7, -3.7, 6.3] : lz > 5 ? [-2.7, 2.7, 4.2, 7.8] : lx < 1 ? [-6.8, .8, -4.8, 4.8] : lz < 1 ? [1.2, 6.8, -4.8, .8] : [1.2, 6.8, 1.2, 4.8]; V.room.cam = zone;
   V.room.name = lx > 20 ? '🏢 Hall de l\'immeuble' : lz > 5 ? '🚪 Palier' : '🏠 ' + (V.apName || 'Appartement');

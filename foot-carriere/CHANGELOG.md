@@ -1,3 +1,12 @@
+## v25.0
+- Villes refaites : trottoirs en dalles visibles partout (avant, l'herbe passait par-dessus dès 15-20 m), bitume propre sans grosses fissures, nuages dans le ciel.
+- Vitrines redessinées : boulangerie, café, fleuriste, librairie, pharmacie, bistrot, bijouterie… avec stores et lumière. Style propre à Paris, Marseille et Lyon.
+- Toits en zinc ou en tuiles, cheminées, antennes ; immeubles du reste de la carte avec boutiques, étages et vrai toit.
+- Jardins bordés, fleurs, arbres d'alignement, bancs, poubelles, jardinières, kiosques, abribus, colonnes à affiches (Paris).
+- Centre commercial refait : plafonds blancs et rubans de lumière, sol en pierre, arbres, fontaine à étages, suspensions, claustras en bois, enseignes nettes ; bien plus léger à afficher.
+- Correction : la ville plantait dans toutes les villes sans plan réel (Lille, Lens, Rennes…).
+- Nuits un peu moins sombres.
+
 ## v24.5
 - Ville : ombres plus douces (elles étaient presque noires sur la route).
 - Netteté automatique : elle n'est plus trompée par les à-coups du chargement.

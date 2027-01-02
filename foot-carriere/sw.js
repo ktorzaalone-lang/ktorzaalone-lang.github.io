@@ -1,5 +1,5 @@
 // Foot Carrière : fonctionne hors connexion après la première ouverture
-const CACHE='alonek27-v24-6';
+const CACHE='alonek27-v25-0';
 // modèles 3D et images : gardés d'une mise à jour à l'autre. ⚠️ changer ce nom UNIQUEMENT si un fichier de 3d/ ou media/ a été modifié
 const ASSETS='nl-3d-1';
 const FILES=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png'];
