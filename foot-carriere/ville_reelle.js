@@ -203,8 +203,9 @@ const GR = C => C.grounds || [C.ground];
 const inGround = (C, x, z, m = 0) => GR(C).some(([a, b, c, d]) => x > a + m && x < b - m && z > c + m && z < d - m);
 export const groundsOf = GR;
 
-const cache = {};
-export async function loadReal(id) {
+const cache = {}, flying = {};
+export function loadReal(id) { return flying[id] = flying[id] || loadReal0(id).finally(() => { delete flying[id] }) }
+async function loadReal0(id) {
   const C = REAL[id]; if (!C) return null;
   if (cache[id]) return cache[id];
   const osmL = await Promise.all([].concat(C.osm).map(u => fetch(u).then(r => r.json())));
