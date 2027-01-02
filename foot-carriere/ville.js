@@ -8,11 +8,11 @@ import { addCities, CLUB_CITY, CLUB_STADE } from './villes_clubs.js';
 import { makeCar, CAR_STYLE } from './voitures3d.js';
 import { makeLoisirs, CLUBS } from './loisirs.js';
 import { makeNuit } from './nuit.js';
-import { cloudTex } from './beaute.js';
+import { cloudTex, asphalt, paving, rdc, floorTex, roofTex, blockGeo, grassTex } from './beaute.js';
 import { makeHotels, HOTELS, RESTOS } from './hotels.js';
 import { makeDoors, apTick, apVisible, apSmash, exitBuilding } from './portes.js';
 import { trip, initVoyage, makePlane, LIV } from './voyage.js';
-import { cellInst, cullCells, escapeOut, inside as realInside, makeStreetLife, inBuilding, makeTraffic, isReal, REAL, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
+import { plantTrees, cellInst, cullCells, escapeOut, inside as realInside, makeStreetLife, inBuilding, makeTraffic, isReal, REAL, loadReal, buildReal, collideReal, roadNear as realRoadNear, sidewalk as realSidewalk, walkStep, route as realRoute, drawRoads } from './ville_reelle.js';
 const T = window.__HD3.THREE;
 // ⏳ tous les modèles 3D demandés par la ville sont comptés : l'écran de chargement attend qu'ils soient vraiment là
 const PEND = { n: 0, tot: 0 };
@@ -141,7 +141,7 @@ function lightAt(t) { const h = t / 60, s = x => Math.max(0, Math.min(1, x)); re
 function setDay() {
   const f = lightAt(V.save.cal.t || 720); V.save.day = f > .5;
   const c = new T.Color(0x070b18).lerp(new T.Color(f > .2 && f < .8 ? 0xf2b27a : 0x9fd0f2), f); V.S.background.copy(c); V.S.fog.color.copy(c);
-  V.sun.intensity = .3 + 2.3 * f; V.sunDay = V.sun.intensity; V.hemi.intensity = .46 + .39 * f; if (V.S.environment) V.S.environmentIntensity = .08 + .27 * f; skyUpdate(f); if (V.bulbs) V.bulbs.color.set(f > .5 ? 0xd8d8d8 : 0xffe39a);
+  V.sun.intensity = .3 + 2.3 * f; V.sunDay = V.sun.intensity; V.hemi.intensity = .46 + .39 * f; if (V.S.environment) V.S.environmentIntensity = .08 + .27 * f; skyUpdate(f); if (V.bulbs) V.bulbs.color.set(f > .5 ? 0xd8d8d8 : 0xffe39a); for (const m of V.vitrines || []) m.emissiveIntensity = .75 * (1 - f);
 }
 function newDay(auto) {
   const k = V.save.cal; k.d++; k.done = {}; if (V.JD) V.JD.newDay(); V.save.money += salaryDay(); const dow = k.d % 7; if (V.save.ep > 0) { const it = Math.round(V.save.ep * .03 / 365); V.save.ep += it; V.save.epG = (V.save.epG || 0) + it }
@@ -500,7 +500,7 @@ async function loadRealSafe(id) {
   return null;
 }
 function buildCity(S) {
-  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.mateSpots = []; V.DOORS = null; V.stGate = null; V.extraDoors = []; V.inst = {}; V.real = null; V.lyon = null; V.traffic = null;
+  const W = new T.Group(); S.add(W); V.solids = []; V.spots = []; V.mateSpots = []; V.DOORS = null; V.stGate = null; V.extraDoors = []; V.inst = {}; V.vitrines = null; V.real = null; V.lyon = null; V.traffic = null;
   if (isReal(cityOf().id) && !(V.realR && V.realR.id === cityOf().id)) setTimeout(() => panel(`<h2>⚠️ ${cityOf().n} n'a pas pu se charger</h2><p>Le vrai quartier n'a pas pu être téléchargé${V.realErr ? ' : <small>' + V.realErr + '</small>' : ''}. Vérifie ta connexion puis réessaie.</p><button class="big" data-v="r">🔄 Réessayer</button>`, () => { closePanel(); leave(); V.api.back && V.api.back(); setTimeout(() => location.reload(), 200) }), 600);
   if (V.realR && V.realR.id === cityOf().id) { // vraie ville : plus de ville inventée
     if (V.S && V.S.fog) { const f = (V.realR.C.fog || [140, 650]).map(x => x * (V.gfx === 'perf' ? .45 : V.gfx === 'mob' ? .8 : 1)); V.S.fog.near = f[0]; V.S.fog.far = f[1]; V.cam.far = Math.max(V.gfx === 'qual' ? 900 : 520, f[1] + 150); V.cam.updateProjectionMatrix() }
@@ -510,12 +510,11 @@ function buildCity(S) {
   }
   const solid = solidRaw;
   // sol : asphalte, marquages, passages piétons, trottoirs avec bordures
-  const asph = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#2e3034'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const v = 30 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v + 4},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5) }
-    g.strokeStyle = 'rgba(15,15,17,.6)'; g.lineWidth = 1.4; for (let i = 0; i < 14; i++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - .5) * 40; y += (Math.random() - .5) * 40; g.lineTo(x, y) } g.stroke() }
-    for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(20,20,22,.35)'; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 30, 10 + Math.random() * 20, Math.random() * 3, 0, 7); g.fill() } }, [(SPAN + 400) / 14, (SPAN + 400) / 14]);
+  const an = V.aniso || 4, st = /lille|lens|brux|amiens|reims|valenc|rouen|havre|londr|manch|liver|dortm|munich|berlin|amster/i.test(cityOf().n) ? 'paris' : /nice|monaco|montp|toulo|nîmes|ajacc|basti|milan|rome|naples|turin|lisb|porto|sévil|valence|madrid|barcel|istanb/i.test(cityOf().n) ? 'marseille' : 'lyon';
+  const asph = asphalt(T, an); asph.repeat.set((SPAN + 400) / 7, (SPAN + 400) / 7); const herbe = grassTex(T, an); herbe.repeat.set(6, 6);
   const terre = new T.Mesh(new T.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x5f8a45, roughness: 1 })); terre.position.y = -.06; W.add(terre);
   const ground = new T.Mesh(new T.PlaneGeometry(SPAN + 400, SPAN + 400).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: asph, roughness: .92 })); ground.receiveShadow = true; W.add(ground);
-  const tiles = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a7a39c'; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = 150 + Math.random() * 30 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; g.fillRect(x * 32 + 1, y * 32 + 1, 30, 30) } }, [(BLOCK + 3) / 2, (BLOCK + 3) / 2]);
+  const tiles = paving(T, an, st); tiles.repeat.set((BLOCK + 3) / 6.4, (BLOCK + 3) / 6.4);
   const walk = new T.MeshStandardMaterial({ map: tiles, roughness: .9 }), curb = new T.MeshStandardMaterial({ color: 0xc9c6c0, roughness: .8 });
   const white = new T.MeshBasicMaterial({ color: 0xe9e9e4 }), yel = new T.MeshBasicMaterial({ color: 0xe8c547 });
   const dashG = new T.PlaneGeometry(3, .18).rotateX(-Math.PI / 2), nD = Math.ceil(SPAN / 7) * (N + 1) * 2, dashes = new T.InstancedMesh(dashG, white, nD); let di = 0; const mm = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), sc1 = new T.Vector3(1, 1, 1);
@@ -537,10 +536,14 @@ function buildCity(S) {
     }
   }
   dashes.count = di; zebra.count = zi; W.add(dashes); W.add(zebra);
-  const facades = cityOf().wall.map((c, k) => [c, 11 + k * 13]).map(([c, s]) => new T.MeshStandardMaterial({ map: facadeTex(c, s, false), roughness: .85 }));
+  V.bulbs0 = new T.MeshBasicMaterial({ color: 0xffe7b8 });
+  const gazon = new T.MeshStandardMaterial({ map: herbe, roughness: 1 });
+  // mêmes immeubles que les vraies villes : boutiques au rez-de-chaussée, étages, vrai toit
+  const etage = new T.MeshStandardMaterial({ map: floorTex(T, st, an), roughness: .9 }), toit = new T.MeshStandardMaterial({ map: roofTex(T, st, an), roughness: .85 }), IMM = []; etage.name = 'Facade_f';
+  const rez = [0, 1, 2, 3, 4].map(i => { const t = rdc(T, i, st, V.mob, an); t.flipY = false; t.repeat.set(.5, 1); const m = new T.MeshStandardMaterial({ map: t, roughness: .85 }); m.name = 'RDC_f' + i; m.emissiveMap = t; m.emissive = new T.Color(0xffe2b0); m.emissiveIntensity = 0; return m }); V.vitrines = rez;
+  const imm = (x, z, w, d, n) => { const h = [14, 17, 20, 23][n % 4], k = [w, d, h, n % 5].join(); let v = IMM.find(a => a.k === k); if (!v) IMM.push(v = { k, g: blockGeo(T, w, h, d, st), m: [rez[n % 5], etage, toit], L: [] }); v.L.push([x, z, n]); solidRaw(x, z, w, d) };
   const roofM = new T.MeshStandardMaterial({ color: 0x3a3b40, roughness: .9 });
-  const treeOld = (x, z) => { const t = new T.Mesh(new T.CylinderGeometry(.18, .24, 2.6, 6), new T.MeshStandardMaterial({ color: 0x5a3d26 })); t.position.set(x, 1.3, z); t.castShadow = true; W.add(t); const f = new T.Mesh(new T.IcosahedronGeometry(1.7, 0), new T.MeshStandardMaterial({ color: 0x2f6b2c, flatShading: true })); f.position.set(x, 3.6, z); f.castShadow = true; W.add(f) };
-  const tree = (x, z) => place(Math.random() < .5 ? 'arbre' : 'arbre2', x, z, Math.random() * 6.28, .85 + Math.random() * .3);
+  const buissons = [], buisson = (x, z, ry, k = 1) => buissons.push([x, z, ry, k]), arbres = [], tree = (x, z) => arbres.push([x, z]);
   const lot = (i, j) => { const [x, z] = lotCenter(i, j); const cb = new T.Mesh(new T.BoxGeometry(BLOCK + 3.4, .16, BLOCK + 3.4), curb); cb.position.set(x, .08, z); W.add(cb); const sw = new T.Mesh(new T.BoxGeometry(BLOCK + 3, .2, BLOCK + 3), walk); sw.position.set(x, .1, z); sw.receiveShadow = true; W.add(sw); return [x, z] };
   // occupation des îlots
   const plan = {};
@@ -551,15 +554,18 @@ function buildCity(S) {
     const kind = plan[i + ',' + j], [x, z] = lot(i, j);
     if (!kind) { // vrais immeubles : haussmanniens en front de rue, tours modernes, pavillons
       const type = (i * 7 + j * 3 + cityOf().n.length) % 5;
-      if (type < 3) { for (const sz of [-1, 1]) for (const sx of [-1, 1]) { place('imm_haussmann', x + sx * 10.6, z + sz * 14.5, 0, 1); solid(x + sx * 10.6, z + sz * 14.5, 20.4, 12.4) }
-        const cour = new T.Mesh(new T.PlaneGeometry(BLOCK - 2, 6).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x4a7f3c })); cour.position.set(x, .21, z); W.add(cour); for (let k = -2; k <= 2; k++) place('buisson', x + k * 7, z, k, 1) }
-      else if (type === 3) { for (const sz of [-1, 1]) for (const sx of [-1, 1]) { place('imm_moderne', x + sx * 11, z + sz * 11, sx * sz > 0 ? 0 : Math.PI / 2, 1); solid(x + sx * 11, z + sz * 11, 18.4, 18.4) } }
+      if (type < 4) { let n = i * 5 + j * 3; for (const sz of [-1, 1]) for (const sx of [-1, 1]) imm(x + sx * 10.6, z + sz * 14.5, 20.8, 12.4, n++);
+        const cour = new T.Mesh(new T.PlaneGeometry(BLOCK - 2, 14).rotateX(-Math.PI / 2), gazon); cour.position.set(x, .21, z); cour.receiveShadow = true; W.add(cour); for (let k = -2; k <= 2; k++) buisson(x + k * 7, z, k, 1); for (const k of [-1, 1]) tree(x + k * 11, z + 2.5) }
       else { for (const sz of [-1, 1]) for (const sx of [-1, 1]) { const hx = x + sx * 11, hz = z + sz * 12; place('maison', hx, hz, sz > 0 ? Math.PI : 0, 1); solid(hx + 1.5, hz, 16, 9); place('haie', hx - 3, hz - sz * 7.5, 0, 1); place('haie', hx + 3.5, hz - sz * 7.5, 0, 1) }
-        const g = new T.Mesh(new T.PlaneGeometry(BLOCK - 2, BLOCK - 2).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x4f8a3e })); g.position.set(x, .205, z); W.add(g) }
+        const g = new T.Mesh(new T.PlaneGeometry(BLOCK - 2, BLOCK - 2).rotateX(-Math.PI / 2), gazon); g.position.set(x, .205, z); W.add(g) }
       continue;
     }
+    if (/^(boulangerie|fastfood|pizzeria|apple|maillots|chaussures|immo|luxe|supermarche|centre)$/.test(kind) && kind !== 'centre') for (const sx of [-1, 1]) { const bx = x + sx * 15, bz = z + 15, bd = new T.Mesh(new T.PlaneGeometry(11, 7).rotateX(-Math.PI / 2), gazon); bd.position.set(bx, .215, bz); bd.receiveShadow = true; W.add(bd); for (let k = -2; k <= 2; k++) buisson(bx + k * 2.1, bz + 2.6, k, .7); place('banc', bx, bz - 4.6, Math.PI, 1); place('poubelle', bx + 2.2, bz - 4.5, 0, 1) }
+    if (/^(boulangerie|fastfood|pizzeria|apple|maillots|immo|luxe)$/.test(kind)) for (const sx of [-1, 1]) imm(x + sx * 10.6, z - 17, 20.8, 9, i * 3 + j + (sx > 0 ? 1 : 0));
+    if (kind === 'supermarche') for (const sx of [-1, 1]) imm(x + sx * 10.6, z - 18.4, 20.8, 6.4, i + j + (sx > 0 ? 1 : 0));
+    if (kind === 'concession' || kind === 'centre') { const w = kind === 'centre' ? 20 : 31, b = new T.Mesh(blockGeo(T, w, 9, 2, st), [rez[3], etage, toit]); b.position.set(x, .2, z - 20); b.castShadow = b.receiveShadow = true; W.add(b); solidRaw(x, z - 20, w, 2) }
     if (kind === 'city' || kind === 'parc') {
-      const grass = new T.Mesh(new T.PlaneGeometry(BLOCK, BLOCK).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x3f7f3a, roughness: 1 })); grass.position.set(x, .19, z); grass.receiveShadow = true; W.add(grass);
+      const grass = new T.Mesh(new T.PlaneGeometry(BLOCK, BLOCK).rotateX(-Math.PI / 2), gazon); grass.position.set(x, .19, z); grass.receiveShadow = true; W.add(grass);
       for (let k = 0; k < 8; k++) tree(x + (rnd() - .5) * (BLOCK - 6), z + (kind === 'parc' ? (rnd() - .5) * (BLOCK - 6) : (rnd() < .5 ? -1 : 1) * (BLOCK / 2 - 3)));
     }
     if (kind === 'gare') {
@@ -616,18 +622,28 @@ function buildCity(S) {
     }
     if (kind && kind.startsWith('h_')) { // maisons à vendre / à toi
       const H = HOUSES.find(h => 'h_' + h.id === kind), hx = x, hz = z;
-      const lawn = new T.Mesh(new T.PlaneGeometry(BLOCK, BLOCK).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x4c8f3f, roughness: 1 })); lawn.position.set(hx, .19, hz); lawn.receiveShadow = true; W.add(lawn);
-      let body;
-      if (H.kind === 'appart') { body = new T.Mesh(new T.BoxGeometry(16, 18, 14), facades[2]); body.position.set(hx, 9, hz - 4); solid(hx, hz - 4, 16, 14) }
-      else if (H.kind === 'tour') { body = new T.Mesh(new T.BoxGeometry(14, 46, 14), new T.MeshStandardMaterial({ map: facadeTex('#9fb4c8', 77, false), metalness: .3, roughness: .3 })); body.position.set(hx, 23, hz - 4); solid(hx, hz - 4, 14, 14) }
-      else {
-        const w = H.kind === 'villa' ? 20 : 13; body = new T.Mesh(new T.BoxGeometry(w, 6, 11), new T.MeshStandardMaterial({ color: H.kind === 'villa' ? 0xf4f1ea : 0xe7d3b5, roughness: .8 })); body.position.set(hx, 3, hz - 6); solid(hx, hz - 6, w, 11);
-        const roof = new T.Mesh(new T.ConeGeometry(w * .78, 4, 4), new T.MeshStandardMaterial({ color: H.kind === 'villa' ? 0x6b6f78 : 0x9b3b26, flatShading: true })); roof.rotation.y = Math.PI / 4; roof.scale.z = 11 / w; roof.position.set(hx, 8, hz - 6); roof.castShadow = true; W.add(roof);
-        if (H.kind === 'villa') { const pool = new T.Mesh(new T.BoxGeometry(12, .3, 6), new T.MeshStandardMaterial({ color: 0x29b6f6, roughness: .05, metalness: .2 })); pool.position.set(hx, .25, hz + 8); W.add(pool) }
+      const M = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .8, ...o }), bx = (w, h, d, x, y, z2, m) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(hx + x, y, hz + z2); b.castShadow = b.receiveShadow = true; W.add(b); return b }, pl = (w, d, x, z2, m) => { const p = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m); p.position.set(hx + x, .215, hz + z2); p.receiveShadow = true; W.add(p) };
+      const pierre = M(0xe6ddca), bois = M(0x5b3a22, { roughness: .55 }), verre = M(0x2b4354, { roughness: .08, metalness: .35 }), noir = M(0x24262b, { roughness: .5 }), dore = M(0xc9a24a, { metalness: .7, roughness: .3 });
+      // vraie entrée : encadrement en pierre, double porte, imposte vitrée, auvent, lanternes, marche, bacs taillés
+      const entree = z0 => { bx(3.5, 3.9, .3, 0, 2.05, z0, pierre); bx(2.5, 2.5, .12, 0, 1.45, z0 + .17, bois); bx(2.5, .75, .1, 0, 3.15, z0 + .17, verre); bx(.05, 2.5, .14, 0, 1.45, z0 + .18, noir); for (const s of [-1, 1]) { bx(.85, .95, .06, s * .62, .95, z0 + .24, M(0x6d4729)); bx(.85, 1, .06, s * .62, 2.05, z0 + .24, M(0x6d4729)); bx(.06, .4, .1, s * .14, 1.45, z0 + .3, dore); bx(.22, .45, .22, s * 1.95, 2.7, z0 + .25, V.bulbs0); bx(.9, .7, .9, s * 2.7, .55, z0 + .9, M(0x8a857b)); const t = new T.Mesh(new T.IcosahedronGeometry(.62, 2), M(0x3f7434)); t.position.set(hx + s * 2.7, 1.35, hz + z0 + .9); t.castShadow = true; W.add(t) } bx(4.2, .14, 1.5, 0, 4.05, z0 + .7, noir); bx(3.2, .14, 1.1, 0, .27, z0 + .6, pierre) };
+      // jardin de devant : pelouses de chaque côté de l'allée, haies, arbres, bancs
+      for (const s of [-1, 1]) { pl(15.5, 15, s * 12.5, 13, gazon); for (let k = -3; k <= 3; k++) buisson(hx + s * 12.5 + k * 2.2, hz + 20, k, .8); for (let k = 0; k < 4; k++) buisson(hx + s * 5.4, hz + 7.5 + k * 3.4, k, .55); tree(hx + s * 15, hz + 11); place('banc', hx + s * 8, hz + 12, s > 0 ? -Math.PI / 2 : Math.PI / 2, 1) }
+      if (H.kind === 'appart' || H.kind === 'tour') {
+        const hh = H.kind === 'tour' ? 46 : 18, ww = H.kind === 'tour' ? 14 : 16, b = new T.Mesh(blockGeo(T, ww, hh, 14, st), [rez[1], etage, toit]); b.position.set(hx, .2, hz - 4); b.castShadow = b.receiveShadow = true; W.add(b); solid(hx, hz - 4, ww, 14); entree(3.05);
+        for (const s of [-1, 1]) imm(hx + s * (ww / 2 + 6.5), hz - 5, 13, 12, i + j + (s > 0 ? 2 : 0));   // immeubles voisins : une vraie rangée, pas une boîte toute seule
+      } else {
+        const vi = H.kind === 'villa', w = vi ? 20 : 13, mur = M(vi ? 0xf4f1ea : 0xead9bd), cadre = M(0xffffff);
+        pl(BLOCK - 3, 16, 0, -13, gazon); bx(w, 6, 11, 0, 3.2, -6, mur); solid(hx, hz - 6, w, 11); bx(w + .3, .5, 11.3, 0, .45, -6, pierre);
+        const fen = (x, y, ww, hh) => { bx(ww + .3, hh + .3, .12, x, y, -.47, cadre); bx(ww, hh, .1, x, y, -.41, verre); bx(.07, hh, .12, x, y, -.39, cadre); if (!vi) for (const s of [-1, 1]) bx(.55, hh + .1, .1, x + s * (ww / 2 + .45), y, -.4, M(0x4f7a8c)) };
+        if (vi) { bx(w + 1.6, .45, 12.6, 0, 6.4, -6, noir); bx(12, 3.2, 8, -3, 8.1, -7, M(0xe9e4da)); bx(13, .35, 9, -3, 9.85, -7, noir); bx(9, 2.2, .1, -3, 8.1, -2.95, verre); for (const x of [-6.6, 6.6]) fen(x, 2.9, 5, 3.6); bx(.12, 1, 6, 4, 7.1, -4, verre);
+          pl(16, 9, -12, 9, pierre); const eau = new T.Mesh(new T.PlaneGeometry(12, 6).rotateX(-Math.PI / 2), M(0x2fb4dc, { roughness: .05, metalness: .2 })); eau.position.set(hx - 12, .3, hz + 9); W.add(eau); for (const [a1, b1, c1, d1] of [[12.6, .3, 0, 3.15], [12.6, .3, 0, -3.15], [.3, 6, 6.15, 0], [.3, 6, -6.15, 0]]) bx(a1, .2, b1, -12 + c1, .32, 9 + d1, cadre); for (const k of [-1, 1]) { bx(.8, .25, 2, -12 + k * 2, .5, 14.6, cadre); bx(.8, .7, .15, -12 + k * 2, .8, 15.5, cadre) } }
+        else { const X0 = w / 2 + .6, Z0 = 6.1, Y = 6.2, P = [[-X0, Y, Z0], [X0, Y, Z0], [X0, Y, -Z0], [-X0, Y, -Z0], [-X0, Y + 3.6, 0], [X0, Y + 3.6, 0]], F = [[0, 1, 5], [0, 5, 4], [2, 3, 4], [2, 4, 5]], UVS = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]], pos = [], uv = []; F.forEach((f, q2) => f.forEach((n, r) => { pos.push(...P[n]); const u = UVS[(q2 % 2) * 3 + r]; uv.push(u[0] * 3, u[1] * 1.6) }));
+          const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); rg.computeVertexNormals(); const tm = toit.clone(); tm.side = T.DoubleSide; const rf = new T.Mesh(rg, tm); rf.position.set(hx, 0, hz - 6); rf.castShadow = true; W.add(rf);
+          const pg = new T.BufferGeometry(); pg.setAttribute('position', new T.Float32BufferAttribute([-w / 2, Y, 5.5, -w / 2, Y, -5.5, -w / 2, Y + 3.25, 0, w / 2, Y, -5.5, w / 2, Y, 5.5, w / 2, Y + 3.25, 0], 3)); pg.computeVertexNormals(); const pm = mur.clone(); pm.side = T.DoubleSide; const pi = new T.Mesh(pg, pm); pi.position.set(hx, 0, hz - 6); W.add(pi);
+          bx(1, 2.2, 1, 3.6, 9.4, -7.5, M(0xa4583c)); for (const x of [-4.3, 4.3]) { fen(x, 2, 1.7, 1.7); fen(x, 4.7, 1.5, 1.3) } fen(0, 4.9, 1.3, 1.1) }
+        entree(-.42);
       }
-      body.castShadow = body.receiveShadow = true; W.add(body);
-      const door = new T.Mesh(new T.PlaneGeometry(2, 3), new T.MeshStandardMaterial({ color: 0x5a3824 })); door.position.set(hx, 1.6, (H.kind === 'appart' || H.kind === 'tour' ? hz + 3.02 : hz - .48)); W.add(door);
-      const tag = label(H.n, '#ffd34d'); tag.position.set(hx, H.kind === 'tour' ? 48 : H.kind === 'appart' ? 20 : 11, hz - 4); tag.scale.set(6, 1.5, 1); W.add(tag); H.tag = tag;
+      const tag = label(H.n, '#ffd34d'); tag.position.set(hx, H.kind === 'tour' ? 48 : H.kind === 'appart' ? 20 : 11, hz - 4); tag.scale.set(6, 1.5, 1); tag.visible = false; W.add(tag); H.tag = tag;
       V.spots.push({ x: hx, z: hz + (H.kind === 'appart' || H.kind === 'tour' ? 5 : 1.5), r: 4, kind: 'house', house: H.id, name: H.n });
       V.homes = V.homes || {}; V.homes[H.id] = [hx, hz + 6];
     }
@@ -649,6 +665,26 @@ function buildCity(S) {
     for (let t = -BLOCK / 2 + 6; t <= BLOCK / 2 - 6; t += 6.5) if (rnd() < .45) place(CARS[(rnd() * 4) | 0], x + e + 2.3, z + t, -Math.PI / 2, 1, COLS[(rnd() * COLS.length) | 0]);
   }
   for (let k = 0; k <= N; k++) for (let l = 0; l <= N; l++) { const cx = -HALF + ROAD / 2 + k * (BLOCK + ROAD), cz = -HALF + ROAD / 2 + l * (BLOCK + ROAD); if ((k + l) % 2) continue; place('feu', cx + ROAD / 2 + .4, cz + ROAD / 2 + .4, -Math.PI / 4, 1); place('feu', cx - ROAD / 2 - .4, cz - ROAD / 2 - .4, Math.PI * .75, 1); place('panneau', cx + ROAD / 2 + .5, cz - ROAD / 2 - .5, 0, 1) }
+  for (let k = -6; k <= 6; k++) if (k && Math.abs(k * 24) < HALF - 4) tree(k * 24, HALF + 4);
+  // mer au sud
+  if (/nice|monaco|marseille|havre|brest|lorient|toulon|montp|ajacc|basti|naples|valence|lisb|porto|gên|genoa|sunder|bright|bournem|liverp|trabz|istanb|barcel/i.test(cityOf().n + ' ' + (cityOf().club || ''))) {
+  const sea = new T.Mesh(new T.PlaneGeometry(SPAN + 400, 200).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x1f7fae, roughness: .1, metalness: .2 })); sea.position.set(0, .05, HALF + 140); W.add(sea);
+  const beach = new T.Mesh(new T.PlaneGeometry(SPAN + 400, 40).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xdcc08a, roughness: 1 })); beach.position.set(0, .03, HALF + 20); W.add(beach);
+  } else { // ville sans mer : un grand parc avec son terrain de sable
+    const gp = herbe.clone(); gp.repeat.set(70, 20); const parc = new T.Mesh(new T.PlaneGeometry(SPAN + 400, 120).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: gp, roughness: 1 })); parc.position.set(0, .03, HALF + 60); parc.receiveShadow = true; W.add(parc);
+    const sable = new T.Mesh(new T.PlaneGeometry(34, 20).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xdcc08a, roughness: 1 })); sable.position.set(0, .06, HALF + 26); sable.receiveShadow = true; W.add(sable);
+    const al = new T.Mesh(new T.PlaneGeometry(SPAN, 4).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xcbbd9f, roughness: 1 })); al.position.set(0, .05, HALF + 46); W.add(al);
+    for (let k = -5; k <= 5; k++) { if (k) tree(k * 25 + 6, HALF + 28 + (k * k % 3) * 5); tree(k * 27, HALF + 54); tree(k * 24 + 9, HALF + 74 + (k & 1) * 8); buisson(k * 26 + 12, HALF + 50, k, 1.1); place('banc', k * 26 + 4, HALF + 43.4, 0, 1) }
+    for (let k = -6; k <= 6; k++) for (const q2 of [0, 1]) imm(k * 31, HALF + 104 + q2 * 28, 24, 14, ((k + 6) * 2 + q2) % 5) }
+  // la ville continue autour : plus de parking gris à l'horizon (on laisse le stade au nord, l'aéroport et sa route à l'ouest, la plage au sud)
+  { const ring = (x, z, n) => { if (x < 0 && z > -HALF && Math.abs(z - 4) < 20) return; imm(x, z, 24, 14, n % 5); if (n % 3 === 0) tree(x + 15, z + 6) };
+    let n = 0; for (let z = -HALF - 130; z < HALF - 8; z += 30) { for (let x = HALF + 16; x < HALF + 180; x += 32) ring(x, z, n++); for (let x = -HALF - 16; x > -HALF - 112; x -= 32) ring(x, z, n++); n++ }
+    for (let z = -HALF - 130; z < -HALF - 12; z += 30) for (let x = 104; x < HALF; x += 32) { ring(x, z, n++); ring(-x, z, n++) } }
+  { const m4 = new T.Matrix4(), c = new T.Color(), I = new T.InstancedMesh(new T.IcosahedronGeometry(.95, 2), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), buissons.length), P = I.geometry.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + .09 * Math.sin(x * 9 + y * 7) * Math.cos(z * 8 - y * 5); P.setXYZ(i, x * k, y * k, z * k) } I.geometry.computeVertexNormals();
+    buissons.forEach(([x, z, ry, k], i) => { I.setMatrixAt(i, m4.compose(new T.Vector3(x, .2 + .5 * k, z), new T.Quaternion().setFromAxisAngle(up, ry), new T.Vector3(k * 1.15, k * .8, k))); I.setColorAt(i, c.setHSL(.28 + (i % 4) * .01, .45, .13 + (i % 3) * .025)) }); I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); W.add(I) }
+  new X.GLTFLoader().load('3d/lyon/arbre_vrai.glb', g => { try { plantTrees(T, W, V, g, arbres) } catch (e) { console.warn('arbres', e) } }, undefined, e => console.warn('arbres', e));
+  { const M4 = new T.Matrix4(), c = new T.Color(), pal = st === 'paris' ? [0xffffff, 0xe9d9c2, 0xd9a58c, 0xf2e6d2] : [0xffffff, 0xf3d9b4, 0xeec0a0, 0xf6e7c8];
+    for (const v of IMM) { const I = new T.InstancedMesh(v.g, v.m, v.L.length); v.L.forEach(([x, z, n], i) => { I.setMatrixAt(i, M4.makeTranslation(x, .2, z)); I.setColorAt(i, c.setHex(pal[(n * 7 + (x > 0 ? 1 : 0)) % 4])) }); I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); W.add(I) } }
   finalize(W);
   // grand stade (modèle Blender, style Vélodrome) au nord de la ville
   { const C = cityOf(), sz = -HALF - 78, st = model('stade_grand', 0, sz, 0, .78, W);
@@ -666,11 +702,7 @@ function buildCity(S) {
     V.spots.push({ x: ax + 30, z: az, r: 8, kind: 'travel', mode: 'avion', name: 'Aéroport' });
     V.spots.push({ x: V.jet.x + 8, z: V.jet.z, r: 7, kind: 'pilot', name: 'Ton jet privé' });
     const road = new T.Mesh(new T.PlaneGeometry(150, ROAD).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ map: asph, roughness: .9 })); road.position.set(-HALF - 75, .012, az); W.add(road) }
-  // mer au sud
-  const sea = new T.Mesh(new T.PlaneGeometry(SPAN + 400, 200).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x1f7fae, roughness: .1, metalness: .2 })); sea.position.set(0, .05, HALF + 140); W.add(sea);
-  const beach = new T.Mesh(new T.PlaneGeometry(SPAN + 400, 40).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xdcc08a, roughness: 1 })); beach.position.set(0, .03, HALF + 20); W.add(beach);
   V.spots.push({ x: 0, z: HALF + 14, r: 7, kind: 'match', fmt: 'plage', name: 'Beach soccer' });
-  for (let k = -6; k <= 6; k++) if (k) place('arbre2', k * 24, HALF + 4, k, 1.1);
   const bs = sign('BEACH SOCCER', '#ffd23a', '#0b4a7a', 10); bs.position.set(0, 4, HALF + 8); bs.rotation.y = Math.PI; W.add(bs);
   if (V.S && V.S.fog) { V.S.fog.near = 90; V.S.fog.far = 320 }
   return W;

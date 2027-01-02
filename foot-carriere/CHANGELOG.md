@@ -1,3 +1,10 @@
+## v25.1
+- Villes sans plan réel (Lille, Nice, Rennes, Lens…) refaites : immeubles avec boutiques, dalles, vrais arbres, jardins, et la ville continue autour au lieu d'un grand parking gris.
+- Ton logement dans ces villes : vraie entrée (porte en bois, auvent, lanternes), jardin devant, maison et villa refaites, immeuble voisin de chaque côté ; plus d'étiquettes qui flottent.
+- Les villes sans mer ont un grand parc à la place de la plage.
+- Vitrines des immeubles du fond remises à l'endroit dans toutes les villes ; enseignes en miroir des passages couverts corrigées.
+- Vitrines allumées la nuit.
+
 ## v25.0
 - Villes refaites : trottoirs en dalles visibles partout (avant, l'herbe passait par-dessus dès 15-20 m), bitume propre sans grosses fissures, nuages dans le ciel.
 - Vitrines redessinées : boulangerie, café, fleuriste, librairie, pharmacie, bistrot, bijouterie… avec stores et lumière. Style propre à Paris, Marseille et Lyon.

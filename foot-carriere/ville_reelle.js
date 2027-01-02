@@ -377,6 +377,18 @@ function landmarkPoint(R, lat, lon, k = 0) {
   return { x: px, z: pz, face: Math.atan2(dx, dz) };
 }
 
+// vrais arbres (feuillage en images), posés d'un coup ; sert aussi aux villes sans plan réel
+export function plantTrees(T, W, V, arb, trees) {
+    arb.scene.updateMatrixWorld(true); const meshes = []; arb.scene.traverse(o => { if (o.isMesh) { meshes.push(o); const m = o.material; if (m && m.map && /feuille/i.test(m.name) && !m.userData.w) { m.userData.w = 1; try { const im = m.map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q2 = c.getContext('2d'); q2.beginPath(); q2.ellipse(c.width * .5, c.height * .46, c.width * .46, c.height * .4, 0, 0, 7); q2.clip(); q2.drawImage(im, 0, 0); const t2 = new T.CanvasTexture(c); t2.flipY = m.map.flipY; t2.colorSpace = T.SRGBColorSpace; t2.anisotropy = 4; t2.wrapS = m.map.wrapS; t2.wrapT = m.map.wrapT; m.map = t2 } catch (e) { console.warn('feuilles', e) } m.color.setRGB(1.5, 1.45, 1.15);   // feuillage plus clair, sans brindilles noires qui dépassent
+      m.alphaTest = .5; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true } } });
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p3 = new T.Vector3(), up = new T.Vector3(0, 1, 0); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const ms = trees.map(([x, z]) => { const k = .85 + rnd() * .4; q.setFromAxisAngle(up, rnd() * 6.28); s.set(k, k, k); p3.set(x, 0, z); return m4.compose(p3, q, s).clone() });
+    const ims = []; for (const me of meshes) { const C2 = cellInst(T, W, me.geometry, me.material, ms.length, i => me.matrixWorld.clone().premultiply(ms[i]), { far: 330, cast: true }); ims.push({ parts: C2.parts, map: C2.map, full: C2.M }) }
+    // cacher / remontrer un arbre (celui qui est entre la caméra et toi) : on retrouve sa case et sa place dedans
+    const Z0 = new T.Matrix4().makeScale(0, 0, 0), dirty = new Set();
+    V.treesI = { ims, pos: trees, hid: new Set(), put(i, hide) { for (const o of ims) { const im = o.parts[o.map[i * 2]]; im.setMatrixAt(o.map[i * 2 + 1], hide ? Z0 : o.full[i]); dirty.add(im) } }, flush() { for (const im of dirty) im.instanceMatrix.needsUpdate = true; dirty.clear() } };
+}
+
 // silhouette de la ville au loin : des pâtés d'immeubles simples tout autour, hors de la zone où l'on peut aller (plus de grand plat d'herbe à l'horizon)
 function skyline(R, W, T) {
   const C = R.C, BB = Array.isArray(C.bounds[0]) ? C.bounds : [C.bounds], D = 620, ST = 40;
@@ -586,19 +598,10 @@ export function buildReal(R, W, T, X, V, H) {
       g.setAttribute('uv', new T.BufferAttribute(uv, 2)); V.roadK = k } catch (e) { console.warn('uv routes', e) } };
   for (const u of C.glb) load(u).then(gl => { const roofs = []; gl.scene.updateMatrixWorld(true); gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; if (o.material && /asphalt/i.test(o.material.name) && !o.material.userData.w) { const m = o.material; m.userData.w = 1; m.map = LK.asp; m.normalMap = m.roughnessMap = m.metalnessMap = null; m.metalness = 0; m.roughness = .92; m.color.set(0xffffff); worldMap(m, 1 / 7); m.needsUpdate = true } o.castShadow = !/Routes/i.test(o.name); const m = o.material; if (m && o.geometry.attributes.color && !/Routes|Eau|Gazon|asphalt/i.test(m.name + o.name)) m.vertexColors = true;   // chaque immeuble a sa teinte (pierre, ocre, rose, gris…)
       if (m) { if (m.map) m.map.anisotropy = V.aniso || 4; if (m.metalness > .3 && !/Eau/i.test(m.name)) { m.metalness = .1; m.roughness = .3; m.emissive = new T.Color(0x0b1a26) } if (/Eau|Gazon/i.test(m.name)) { m.side = T.DoubleSide; o.castShadow = false } if (/Eau/i.test(m.name)) { m.color.setRGB(.08, .32, .40); m.metalness = .2; m.roughness = .12 }
-        { const rd = /^RDC_(\d)/.exec(m.name); if (rd && !m.userData.w) { m.userData.w = 1; m.map = LK.shop(+rd[1]); m.roughness = .8; m.needsUpdate = true } if (rd) try { BX.unmirror(T, o, (x, z) => inBuilding(R, x, z)) } catch (e) { console.warn('enseignes', e) } }
+        { const rd = /^RDC_(\d)/.exec(m.name); if (rd && !m.userData.w) { m.userData.w = 1; m.map = LK.shop(+rd[1]); m.roughness = .8; BX.readable(m); m.needsUpdate = true } }
         if (/toit/i.test(m.name) && !m.userData.w) { m.userData.w = 1; m.map = LK.roof; m.color.set(0xffffff); m.metalness = 0; worldMap(m, 1 / 4); m.needsUpdate = true }
         if (/toit|mansarde/i.test(m.name) && V.gfx !== 'perf') roofs.push(o) } } }); W.add(gl.scene); gl.scene.updateMatrixWorld(true); for (const o of roofs) if (/toit/i.test(o.material.name)) try { BX.dressRoof(T, W, o, LK.st, cellInst, V.mob) } catch (e) { console.warn('toits', e) } }).catch(e => console.warn('ville réelle', u, e));
-  load(C.tree).then(arb => {
-    arb.scene.updateMatrixWorld(true); const meshes = []; arb.scene.traverse(o => { if (o.isMesh) { meshes.push(o); const m = o.material; if (m && m.map && /feuille/i.test(m.name) && !m.userData.w) { m.userData.w = 1; try { const im = m.map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q2 = c.getContext('2d'); q2.beginPath(); q2.ellipse(c.width * .5, c.height * .46, c.width * .46, c.height * .4, 0, 0, 7); q2.clip(); q2.drawImage(im, 0, 0); const t2 = new T.CanvasTexture(c); t2.flipY = m.map.flipY; t2.colorSpace = T.SRGBColorSpace; t2.anisotropy = 4; t2.wrapS = m.map.wrapS; t2.wrapT = m.map.wrapT; m.map = t2 } catch (e) { console.warn('feuilles', e) } m.color.setRGB(1.5, 1.45, 1.15);   // feuillage plus clair, sans brindilles noires qui dépassent
-      m.alphaTest = .5; m.transparent = false; m.side = T.DoubleSide; m.depthWrite = true } } });
-    const m4 = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), p3 = new T.Vector3(), up = new T.Vector3(0, 1, 0); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const ms = R.trees.map(([x, z]) => { const k = .85 + rnd() * .4; q.setFromAxisAngle(up, rnd() * 6.28); s.set(k, k, k); p3.set(x, 0, z); return m4.compose(p3, q, s).clone() });
-    const ims = []; for (const me of meshes) { const C2 = cellInst(T, W, me.geometry, me.material, ms.length, i => me.matrixWorld.clone().premultiply(ms[i]), { far: 330, cast: true }); ims.push({ parts: C2.parts, map: C2.map, full: C2.M }) }
-    // cacher / remontrer un arbre (celui qui est entre la caméra et toi) : on retrouve sa case et sa place dedans
-    const Z0 = new T.Matrix4().makeScale(0, 0, 0), dirty = new Set();
-    V.treesI = { ims, pos: R.trees, hid: new Set(), put(i, hide) { for (const o of ims) { const im = o.parts[o.map[i * 2]]; im.setMatrixAt(o.map[i * 2 + 1], hide ? Z0 : o.full[i]); dirty.add(im) } }, flush() { for (const im of dirty) im.instanceMatrix.needsUpdate = true; dirty.clear() } };
-  }).catch(e => console.warn('arbres', e));
+  load(C.tree).then(arb => plantTrees(T, W, V, arb, R.trees)).catch(e => console.warn('arbres', e));
   // le stade du club (Blender) + centre d'entraînement + terrains
   load(S.glb).then(gl => { gl.scene.position.set(S.x, 0, S.z); gl.scene.traverse(o => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = true } }); W.add(gl.scene) }).catch(e => console.warn('stade', e));
   V.solids.push({ x0: S.x - S.w / 2, x1: S.x + S.w / 2, z0: S.z - S.d / 2, z1: S.z + S.d / 2 });
