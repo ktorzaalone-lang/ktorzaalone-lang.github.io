@@ -1,3 +1,7 @@
+## v24.5
+- Ville : ombres plus douces (elles étaient presque noires sur la route).
+- Netteté automatique : elle n'est plus trompée par les à-coups du chargement.
+
 ## v24.4
 - Image bien plus nette sur téléphone, en match et en ville (la netteté de départ passe de 1,1 à 1,7 en match et de 0,85 à 1,5 en ville).
 - Netteté automatique refaite : avant, le jeu devenait flou même quand ça n'accélérait rien (par exemple en mode économie d'énergie, où l'iPhone est limité à 30 images/s). Maintenant il teste, et remet l'image nette si la baisse ne sert à rien.

@@ -580,7 +580,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function fnv(s){let h=0x811c9dc5;for(const b of new TextEncoder().encode(s)){h^=b;h=Math.imul(h,0x01000193)>>>0}return h>>>0}
 function RNG(seed){let a=(seed>>>0)||1;const f=()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};return{f,range:(x,y)=>x+(y-x)*f(),below:n=>Math.floor(f()*n)}}
 let R=RNG(Date.now()&0xffffffff);
-const APP_VER='24.4';
+const APP_VER='24.5';
 
 // =====================================================================  données
 function parse(src){
@@ -3850,14 +3850,17 @@ function hdArena(name){HD.arenas=HD.arenas||{};if(HD.arenas[name]!==undefined)re
         const b=new T.Mesh(new T.CylinderGeometry(r,r,2*D.GW+2*r,12),cm);b.rotation.x=Math.PI/2;b.position.set(X,D.GH,0);b.castShadow=true;root.add(b)}}
     root.visible=false;HD.S.add(root);HD.arenas[name]=root;HD.vo=null},undefined,e=>{console.warn(name,e)});return null}
 // 🎚️ netteté automatique : on ne baisse la qualité que si ça accélère VRAIMENT. Si le téléphone est bloqué à 30 images/s (économie d'énergie, chauffe) ou limité ailleurs, on rend l'image nette.
-window.mkGov=function(o){const G={pr:o.start,t:0,n:0,skip:20,wait:0,hold:20,cap:o.max,good:0,test:null};
+window.mkGov=function(o){const G={pr:o.start,f:[],s:0,start:5,skip:0,wait:0,hold:20,cap:o.max,good:0,bad:0,calm:0,test:null};
   const set=p=>{p=Math.round(Math.max(o.min,Math.min(G.cap,p))*100)/100;if(Math.abs(p-G.pr)<.01)return false;G.pr=p;o.apply(p);G.skip=8;return true};
-  G.tick=dt=>{if(!(dt>0))return;if(dt>=.05){G.slow=(G.slow||0)+1}if(G.skip>0){G.skip--;G.t=G.n=0;return}G.t+=dt;G.n++;if(G.wait>0)G.wait-=dt;if(G.t<1.6)return;
-    const a=G.t/G.n;G.a=a;G.t=G.n=0;
-    if(G.test){const T=G.test;G.test=null;if(T.up){if(a>.021){G.cap=Math.max(o.min,T.pr);set(T.pr)}return}
-      if(a>T.a*.9){if(!T.deep&&set(Math.min(G.pr-.02,T.pr*.58))){G.test={pr:T.pr,a:T.a,deep:1};return}/* un seul cran ne suffit pas toujours : on essaie franchement plus bas avant de conclure */set(T.pr);G.wait=G.hold;G.hold=Math.min(240,G.hold*3);return}/* aucun gain : on remet l'image nette */}
-    if(a>.0235){G.good=0;if(G.wait>0||G.pr<=o.min+.01)return;const p=G.pr;if(set(p*.78))G.test={pr:p,a}}
-    else if(a<.0185&&G.pr<G.cap-.01){if(++G.good>=5){G.good=0;const p=G.pr;if(set(p+.15))G.test={up:1,pr:p,a}}}else G.good=0};
+  G.tick=dt=>{if(!(dt>0))return;if(G.start>0){G.start-=dt;return}/* on ne juge pas pendant le chargement */if(G.skip>0){G.skip--;G.f=[];G.s=0;return}
+    G.f.push(dt);G.s+=dt;if(G.wait>0)G.wait-=dt;if(G.s<1.6)return;
+    const f=G.f.sort((x,y)=>x-y),n=f.length,k=Math.max(1,Math.floor(n*.8));let a=0;for(let q=0;q<k;q++)a+=f[q];a/=k;G.a=a;G.f=[];G.s=0;/* moyenne sans les à-coups */
+    if(G.test){const T=G.test;G.test=null;if(T.up){if(a>.021&&a>T.a*1.1){G.cap=Math.max(o.min,T.pr);set(T.pr);G.wait=G.hold}return}
+      if(a>T.a*.88){if(!T.deep&&set(Math.min(G.pr-.02,T.pr*.58))){G.test={pr:T.pr,a:T.a,deep:1};return}/* un seul cran ne suffit pas toujours : on essaie franchement plus bas avant de conclure */set(T.pr);G.wait=G.hold;G.hold=Math.min(240,G.hold*3)}
+      G.calm=0;return}
+    if(a>.0235){G.good=0;if(++G.bad>=2&&G.wait<=0&&G.pr>o.min+.01){G.bad=0;const p=G.pr;if(set(p*.78)){G.test={pr:p,a};return}}}else G.bad=0;
+    const up=a<.0185?5:25;/* à l'aise : on remonte vite ; bloqué à 30 images/s : on retente plus tard */
+    if(G.pr<G.cap-.01&&(a<.0185||G.pr<=o.min+.01||G.wait>0)){if(++G.good>=up){G.good=0;const p=G.pr;if(set(p+(a<.0185?.15:.3)))G.test={up:1,pr:p,a}}}else if(a<.0185)G.good=0};
   return G};
 function hdInit(){if(HD.st!=='off')return;const X=window.__HD3;if(!X)return;HD.st='loading';const T=X.THREE;HD.T=T;HD.lo=matchMedia('(pointer:coarse)').matches||(navigator.hardwareConcurrency||8)<=4;HD.dprMax=Math.min(devicePixelRatio||1,getLS('fc_gfx','auto')==='perf'?1.1:2);HD.dpr=Math.min(HD.dprMax,HD.lo&&getLS('fc_gfx','auto')!=='qual'?1.7:2);HD.ft=0;HD.fn=0;
   try{
